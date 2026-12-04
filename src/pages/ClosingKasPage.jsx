@@ -8,7 +8,6 @@ import {
   Archive, ChevronDown, ChevronRight
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { useAuth } from '../context/AuthContext';
 
 const PECAHAN = [
   { key: 'lembar100rb', label: 'Rp 100.000', nilai: 100000 },
@@ -72,7 +71,7 @@ const TotalSelisihCard = ({ kasSummary }) => {
         <div className="mt-2 p-3 bg-red-50 rounded-xl flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-red-600">⚠️ Total Cash Minus Bulan Ini</p>
-            <p className="text-xs text-red-400">Reset setiap akhir bulan (tutup buku)</p>
+            <p className="text-xs text-red-400">Auto reset setiap awal bulan baru</p>
           </div>
           <p className="text-sm sm:text-base font-black text-red-600 flex-shrink-0">-{formatRupiah(allMinus)}</p>
         </div>
@@ -107,7 +106,6 @@ const CashPlusMinusCard = ({ cashPlus = 0, cashMinus = 0, netCash = 0, label = '
 );
 
 export default function ClosingPage() {
-  const { isAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState('cash');
   const [tanggal, setTanggal] = useState(new Date().toISOString().slice(0, 10));
   const [shift, setShift] = useState('full');
@@ -144,11 +142,10 @@ export default function ClosingPage() {
   const [arsipLoading, setArsipLoading] = useState(false);
   const [arsipLoaded, setArsipLoaded] = useState(false);
   const [expandedBulan, setExpandedBulan] = useState({}); // { 'tahun-bulan': true }
+  const [kasSnapshotArsip, setKasSnapshotArsip] = useState([]); // [{ bulan, tahun, totalCashMinus, totalCashPlus }]
   const [kasSummary, setKasSummary] = useState(null);
 const [uangPlusSetor, setUangPlusSetor] = useState('');
 const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tutup minus produk
-const [showResetMinus, setShowResetMinus] = useState(false);
-const [resetting, setResetting] = useState(false);
 
   // FIXED: Auto-save input closing produk ke sessionStorage
   useEffect(() => {
@@ -210,10 +207,21 @@ const [resetting, setResetting] = useState(false);
     finally { setArsipLoading(false); }
   };
 
+  // Snapshot Cash Minus/Plus per bulan arsip — gagal = card tidak tampil
+  const loadKasSnapshotArsip = async () => {
+    try {
+      const snapRes = await closingKasAPI.getKasSnapshotArsip();
+      if (snapRes.data.success) setKasSnapshotArsip(snapRes.data.data || []);
+    } catch (e) {}
+  };
+
   // Ganti tab; arsip hanya dimuat saat tab Arsip pertama kali dibuka
   const handleTabChange = (id) => {
     setActiveTab(id);
-    if (id === 'arsip' && !arsipLoaded && !arsipLoading) loadArsip();
+    if (id === 'arsip' && !arsipLoaded && !arsipLoading) {
+      loadArsip();
+      loadKasSnapshotArsip();
+    }
   };
 
   const toggleBulan = (key) => setExpandedBulan(prev => ({ ...prev, [key]: !prev[key] }));
@@ -377,16 +385,6 @@ const [resetting, setResetting] = useState(false);
       <PageHeader title="Closing" subtitle="Closing kas harian, stok produk, dan riwayat" />
 
       <TotalSelisihCard kasSummary={kasSummary} />
-
-      {/* Reset Cash Minus — tutup buku bulanan (admin only) */}
-      {isAdmin && (
-        <div className="flex justify-end mb-2">
-          <button onClick={() => setShowResetMinus(true)}
-            className="btn btn-outline py-1.5 px-3 text-xs text-red-500 border-red-200 hover:bg-red-50">
-            🗓️ <span className="hidden sm:inline">Reset Cash Minus </span>(Tutup Buku)
-          </button>
-        </div>
-      )}
 
       <div className="border-b border-slate-100 mb-6 overflow-x-auto">
         <div className="flex gap-0 w-max sm:w-auto">
@@ -697,6 +695,26 @@ const [resetting, setResetting] = useState(false);
                     </button>
                     {open && (
                       <div className="border-t border-slate-100">
+                        {(() => {
+                          const snap = kasSnapshotArsip && kasSnapshotArsip.find(
+                            // snapshot pakai bulan 0-11, arsip closing pakai 1-12
+                            s => (Number(s.bulan) + 1) === Number(g.bulan) && Number(s.tahun) === Number(g.tahun)
+                          );
+                          if (!(snap && snap.totalCashMinus != null)) return null;
+                          return (
+                            <div style={{ margin: '12px 16px', padding: '10px 14px', background: '#fff5f5', borderRadius: 8, border: '1px solid #fecaca' }}>
+                              <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 4 }}>Total Cash Minus Bulan Ini</div>
+                              <div style={{ fontSize: 18, fontWeight: 700, color: '#dc2626' }}>
+                                -Rp {snap.totalCashMinus?.toLocaleString('id-ID')}
+                              </div>
+                              {snap.totalCashPlus > 0 && (
+                                <div style={{ fontSize: 12, color: '#16a34a', marginTop: 2 }}>
+                                  Cash Plus: +Rp {snap.totalCashPlus?.toLocaleString('id-ID')}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
                         {renderClosingTable(items, `Tidak ada closing di ${g.label}`)}
                       </div>
                     )}
@@ -740,23 +758,25 @@ const [resetting, setResetting] = useState(false);
           const sisaSetelahTutup = Math.max(0, totalCashPlus - cpUsed);
           const setor         = Math.min(parseInt(uangPlusSetor) || 0, sisaSetelahTutup);
           const netSetelah    = cashPlusProduk + cpUsed - cashMinusProduk;
+          // Rugi bersih stok (stok-plus mengimbangi stok-minus) = batas maksimal Cash Plus yang boleh dipakai
+          const rugiBersih    = Math.max(0, cashMinusProduk - cashPlusProduk);
           return (
             <>
               <CashPlusMinusCard variant="produk" label="Nilai Selisih Stok" cashPlus={cashPlusProduk} cashMinus={cashMinusProduk} netCash={netSetelah} />
 
               {/* 1. Pakai Cash Plus untuk tutup selisih minus */}
-              {totalCashPlus > 0 && cashMinusProduk > 0 && (
+              {totalCashPlus > 0 && rugiBersih > 0 && (
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 my-3">
                   <p className="text-xs font-bold text-amber-700 mb-1">&#128176; 1. Pakai Cash Plus untuk Tutup Selisih Minus (opsional)</p>
                   <p className="text-xs text-amber-600 mb-2">Cash Plus tersedia: <span className="font-bold">{formatRupiah(totalCashPlus)}</span></p>
                   <input
                     type="text" inputMode="numeric"
                     className="input text-sm"
-                    placeholder={`Maks ${formatRupiah(Math.min(totalCashPlus, cashMinusProduk))}`}
+                    placeholder={`Maks ${formatRupiah(Math.min(totalCashPlus, rugiBersih))}`}
                     value={cashPlusUsed ? Number(cashPlusUsed).toLocaleString('id-ID') : ''}
                     onChange={e => {
                       const raw = e.target.value.replace(/\D/g, '');
-                      const max = Math.min(totalCashPlus, cashMinusProduk);
+                      const max = Math.min(totalCashPlus, rugiBersih);
                       const capped = raw && parseInt(raw) > max ? String(max) : raw;
                       setCashPlusUsed(capped);
                       // Sesuaikan setor agar tidak melebihi sisa Cash Plus
@@ -908,38 +928,6 @@ const [resetting, setResetting] = useState(false);
           </div>
         )}
       </Modal>
-      <Modal open={showResetMinus} onClose={() => setShowResetMinus(false)} title="Reset — Tutup Buku Bulanan" size="sm">
-  <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 mb-4">
-    <p className="text-sm font-bold text-orange-700 mb-2">⚠️ Tutup Buku Bulanan</p>
-    <div className="space-y-1.5 text-xs text-orange-700">
-      <div className="flex justify-between">
-        <span>Cash Plus terkumpul</span>
-        <span className="font-bold">+{formatRupiah(kasSummary?.totalCashPlus || 0)}</span>
-      </div>
-      <div className="flex justify-between">
-        <span>Cash Minus terkumpul</span>
-        <span className="font-bold">-{formatRupiah(kasSummary?.totalCashMinus || 0)}</span>
-      </div>
-    </div>
-    <p className="text-xs text-orange-500 mt-3">Semua nilai di atas akan direset ke Rp 0 setelah tutup buku.</p>
-  </div>
-  <div className="flex gap-3">
-    <button className="btn btn-outline flex-1" onClick={() => setShowResetMinus(false)}>Batal</button>
-    <button className="btn btn-danger flex-1" disabled={resetting} onClick={async () => {
-      setResetting(true);
-      try {
-        const { data } = await closingKasAPI.resetCashMinus();
-        toast.success(data.message || '✅ Tutup buku berhasil!');
-        setShowResetMinus(false);
-        loadKasSummary();
-      } catch (err) { toast.error(err.response?.data?.message || 'Gagal reset'); }
-      finally { setResetting(false); }
-    }}>
-      {resetting ? <Loader2 size={16} className="animate-spin" /> : null}
-      {resetting ? 'Memproses...' : '✅ Tutup Buku Sekarang'}
-    </button>
-  </div>
-</Modal>
     </div>
   );
 }

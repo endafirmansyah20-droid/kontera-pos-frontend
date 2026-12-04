@@ -213,6 +213,7 @@ export const closingKasAPI = {
   create: (d) => api.post('/closing-kas', d),
   getRiwayat: (p) => api.get('/closing-kas/riwayat', { params: p }),
   getArsip: (p) => api.get('/closing-kas/arsip', { params: p }),
+  getKasSnapshotArsip: () => api.get('/closing-kas/kas-snapshot-arsip'),
   getDetail: (id) => api.get(`/closing-kas/${id}`),
   resetCashMinus: () => api.post('/closing-kas/reset-cash-minus'),
 };
