@@ -4,7 +4,8 @@ import { formatRupiah, formatDateTime } from '../utils/helpers';
 import { PageHeader, Modal, Loader, EmptyState } from '../components/UI';
 import {
   Calculator, CheckCircle2, TrendingUp, TrendingDown,
-  History, Eye, Loader2, DollarSign, Package, Search
+  History, Eye, Loader2, DollarSign, Package, Search,
+  Archive, ChevronDown, ChevronRight
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
@@ -139,6 +140,10 @@ export default function ClosingPage() {
   const [showDetail, setShowDetail] = useState(false);
   const [selectedClosing, setSelectedClosing] = useState(null);
   const [filterType, setFilterType] = useState('semua');
+  const [arsip, setArsip] = useState([]);                // [{ label, jumlah, totalCashPlus, totalCashMinus, items }]
+  const [arsipLoading, setArsipLoading] = useState(false);
+  const [arsipLoaded, setArsipLoaded] = useState(false);
+  const [expandedBulan, setExpandedBulan] = useState({}); // { 'tahun-bulan': true }
   const [kasSummary, setKasSummary] = useState(null);
 const [uangPlusSetor, setUangPlusSetor] = useState('');
 const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tutup minus produk
@@ -194,6 +199,24 @@ const [resetting, setResetting] = useState(false);
       setRiwayat(data.data || []);
     } catch {} finally { setRiwayatLoading(false); }
   };
+
+  const loadArsip = async () => {
+    setArsipLoading(true);
+    try {
+      const { data } = await closingKasAPI.getArsip();
+      setArsip(Array.isArray(data.data) ? data.data : []);
+      setArsipLoaded(true);
+    } catch { toast.error('Gagal memuat arsip closing'); }
+    finally { setArsipLoading(false); }
+  };
+
+  // Ganti tab; arsip hanya dimuat saat tab Arsip pertama kali dibuka
+  const handleTabChange = (id) => {
+    setActiveTab(id);
+    if (id === 'arsip' && !arsipLoaded && !arsipLoading) loadArsip();
+  };
+
+  const toggleBulan = (key) => setExpandedBulan(prev => ({ ...prev, [key]: !prev[key] }));
 
   const loadKasSummary = async () => {
   try {
@@ -300,7 +323,54 @@ const [resetting, setResetting] = useState(false);
     } catch { toast.error('Gagal memuat detail'); }
   };
 
-  const filteredRiwayat = filterType === 'semua' ? riwayat : riwayat.filter(r => r.type === filterType || (!r.type && filterType === 'cash'));
+  const matchFilter = (r) => filterType === 'semua' || r.type === filterType || (!r.type && filterType === 'cash');
+  const filteredRiwayat = riwayat.filter(matchFilter);
+  const labelBulanIni = new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
+
+  const filterButtons = (
+    <div className="flex gap-2 mb-4 flex-wrap">
+      {[{ id: 'semua', label: 'Semua' }, { id: 'cash', label: '💵 Cash' }, { id: 'produk', label: '📦 Produk' }].map(f => (
+        <button key={f.id} onClick={() => setFilterType(f.id)} className={`btn ${filterType === f.id ? 'btn-primary' : 'btn-outline'} py-2 text-xs sm:text-sm`}>{f.label}</button>
+      ))}
+    </div>
+  );
+
+  // Tabel closing — dipakai tab Riwayat dan tiap bulan di tab Arsip
+  const renderClosingTable = (list, emptyMessage) => (
+    <div className="table-wrap">
+      <table className="table">
+        <thead>
+          <tr><th>Tanggal</th><th>Tipe</th><th>Shift</th><th>Kasir</th><th>Lebih ⬆️</th><th>Kurang ⬇️</th><th>Net</th><th>Status</th><th>Aksi</th></tr>
+        </thead>
+        <tbody className="bg-white">
+          {list.length === 0
+            ? <tr><td colSpan={9}><EmptyState message={emptyMessage} /></td></tr>
+            : list.map(c => {
+              const isCash = !c.type || c.type === 'cash';
+              const net = c.netCash || 0;
+              return (
+                <tr key={c._id}>
+                  <td className="text-xs text-slate-500">{formatDateTime(c.createdAt)}</td>
+                  <td><span className={`badge ${isCash ? 'badge-blue' : 'badge-purple'}`}>{isCash ? '💵 Cash' : '📦 Produk'}</span></td>
+                  <td><span className="badge badge-gray capitalize">{c.shift}</span></td>
+                  <td className="font-medium text-sm">{c.createdByName}</td>
+                  <td className="text-green-600 font-bold text-sm">+{formatRupiah(c.cashPlus || 0)}</td>
+                  <td className="text-red-500 font-bold text-sm">-{formatRupiah(c.cashMinus || 0)}</td>
+                  <td><span className={`font-black text-sm ${net >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>{net > 0 ? '+' : ''}{formatRupiah(net)}</span></td>
+                  <td>
+                    {isCash
+                      ? <span className={`badge ${c.statusSelisih === 'sesuai' ? 'badge-green' : c.statusSelisih === 'lebih' ? 'badge-blue' : 'badge-red'}`}>{c.statusSelisih === 'sesuai' ? '✅ Sesuai' : c.statusSelisih === 'lebih' ? '⬆️ Lebih' : '⬇️ Kurang'}</span>
+                      : <span className={`badge ${!c.totalSelisihProduk ? 'badge-green' : 'badge-red'}`}>{!c.totalSelisihProduk ? '✅ Sesuai' : `⚠️ ${c.totalSelisihProduk} selisih`}</span>}
+                  </td>
+                  <td><button onClick={() => openDetail(c._id)} className="btn btn-outline py-1 px-2 text-xs"><Eye size={12} /> Detail</button></td>
+                </tr>
+              );
+            })
+          }
+        </tbody>
+      </table>
+    </div>
+  );
 
   return (
     <div className="animate-fade-in-up min-w-0 pb-24 lg:pb-0">
@@ -324,10 +394,11 @@ const [resetting, setResetting] = useState(false);
             { id: 'cash',    label: 'Closing Cash',    icon: Calculator },
             { id: 'produk',  label: 'Closing Produk',  icon: Package },
             { id: 'riwayat', label: 'Riwayat Closing', icon: History },
+            { id: 'arsip',   label: 'Arsip Closing',   icon: Archive },
           ].map(tab => {
             const Icon = tab.icon;
             return (
-              <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+              <button key={tab.id} onClick={() => handleTabChange(tab.id)}
                 className={`flex items-center gap-2 px-3 sm:px-5 py-3 text-xs sm:text-sm font-semibold border-b-2 transition -mb-px whitespace-nowrap flex-shrink-0 ${activeTab === tab.id ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
                 <Icon size={15} /> {tab.label}
               </button>
@@ -585,44 +656,53 @@ const [resetting, setResetting] = useState(false);
 
       {activeTab === 'riwayat' && (
         <div className="min-w-0">
-          <div className="flex gap-2 mb-4 flex-wrap">
-            {[{ id: 'semua', label: 'Semua' }, { id: 'cash', label: '💵 Cash' }, { id: 'produk', label: '📦 Produk' }].map(f => (
-              <button key={f.id} onClick={() => setFilterType(f.id)} className={`btn ${filterType === f.id ? 'btn-primary' : 'btn-outline'} py-2 text-xs sm:text-sm`}>{f.label}</button>
-            ))}
+          <h3 className="font-bold text-slate-800 text-sm sm:text-base mb-3">Riwayat Closing — {labelBulanIni}</h3>
+          {filterButtons}
+          {riwayatLoading ? <Loader /> : renderClosingTable(filteredRiwayat, `Belum ada closing di ${labelBulanIni}`)}
+        </div>
+      )}
+
+      {activeTab === 'arsip' && (
+        <div className="min-w-0">
+          <div className="mb-3">
+            <h3 className="font-bold text-slate-800 text-sm sm:text-base">Arsip Closing</h3>
+            <p className="text-[11px] sm:text-xs text-slate-400">Closing 3 bulan sebelumnya, dikelompokkan per bulan. Closing bulan ini ada di tab Riwayat.</p>
           </div>
-          {riwayatLoading ? <Loader /> : (
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr><th>Tanggal</th><th>Tipe</th><th>Shift</th><th>Kasir</th><th>Lebih ⬆️</th><th>Kurang ⬇️</th><th>Net</th><th>Status</th><th>Aksi</th></tr>
-                </thead>
-                <tbody className="bg-white">
-                  {filteredRiwayat.length === 0
-                    ? <tr><td colSpan={9}><EmptyState message="Belum ada riwayat closing" /></td></tr>
-                    : filteredRiwayat.map(c => {
-                      const isCash = !c.type || c.type === 'cash';
-                      const net = c.netCash || 0;
-                      return (
-                        <tr key={c._id}>
-                          <td className="text-xs text-slate-500">{formatDateTime(c.createdAt)}</td>
-                          <td><span className={`badge ${isCash ? 'badge-blue' : 'badge-purple'}`}>{isCash ? '💵 Cash' : '📦 Produk'}</span></td>
-                          <td><span className="badge badge-gray capitalize">{c.shift}</span></td>
-                          <td className="font-medium text-sm">{c.createdByName}</td>
-                          <td className="text-green-600 font-bold text-sm">+{formatRupiah(c.cashPlus || 0)}</td>
-                          <td className="text-red-500 font-bold text-sm">-{formatRupiah(c.cashMinus || 0)}</td>
-                          <td><span className={`font-black text-sm ${net >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>{net > 0 ? '+' : ''}{formatRupiah(net)}</span></td>
-                          <td>
-                            {isCash
-                              ? <span className={`badge ${c.statusSelisih === 'sesuai' ? 'badge-green' : c.statusSelisih === 'lebih' ? 'badge-blue' : 'badge-red'}`}>{c.statusSelisih === 'sesuai' ? '✅ Sesuai' : c.statusSelisih === 'lebih' ? '⬆️ Lebih' : '⬇️ Kurang'}</span>
-                              : <span className={`badge ${!c.totalSelisihProduk ? 'badge-green' : 'badge-red'}`}>{!c.totalSelisihProduk ? '✅ Sesuai' : `⚠️ ${c.totalSelisihProduk} selisih`}</span>}
-                          </td>
-                          <td><button onClick={() => openDetail(c._id)} className="btn btn-outline py-1 px-2 text-xs"><Eye size={12} /> Detail</button></td>
-                        </tr>
-                      );
-                    })
-                  }
-                </tbody>
-              </table>
+          {filterButtons}
+          {arsipLoading ? <Loader /> : arsip.length === 0 ? (
+            <div className="card"><EmptyState message="Belum ada arsip closing" /></div>
+          ) : (
+            <div className="space-y-3">
+              {arsip.map(g => {
+                const key = `${g.tahun}-${g.bulan}`;
+                const open = !!expandedBulan[key];
+                const items = (g.items || []).filter(matchFilter);
+                const plus  = items.reduce((s, c) => s + (c.cashPlus  || 0), 0);
+                const minus = items.reduce((s, c) => s + (c.cashMinus || 0), 0);
+                const net   = plus - minus;
+                return (
+                  <div key={key} className="card !p-0 overflow-hidden">
+                    <button onClick={() => toggleBulan(key)}
+                      className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50 transition">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {open ? <ChevronDown size={16} className="text-slate-400 flex-shrink-0" /> : <ChevronRight size={16} className="text-slate-400 flex-shrink-0" />}
+                        <span className="font-semibold text-slate-700 text-sm truncate">{g.label}</span>
+                        <span className="badge badge-gray flex-shrink-0">{items.length} closing</span>
+                      </div>
+                      <div className="flex items-center gap-3 text-xs sm:text-sm flex-shrink-0">
+                        <span className="hidden sm:inline text-green-600 font-bold">+{formatRupiah(plus)}</span>
+                        <span className="hidden sm:inline text-red-500 font-bold">-{formatRupiah(minus)}</span>
+                        <span className={`font-black ${net >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>{net > 0 ? '+' : ''}{formatRupiah(net)}</span>
+                      </div>
+                    </button>
+                    {open && (
+                      <div className="border-t border-slate-100">
+                        {renderClosingTable(items, `Tidak ada closing di ${g.label}`)}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
