@@ -1041,6 +1041,15 @@ function TabArsip({ canEdit }) {
 
   const openEdit = (d) => { setEditData(d); setModalOpen(true); };
 
+  // Summary modal detail — dari catatan keuangan bulan terpilih
+  const detailKas = finDetailData
+    .filter(f => f.type === 'pemasukan')
+    .reduce((s, f) => s + (Number(f.amount) || 0), 0);
+  const detailPengeluaran = finDetailData
+    .filter(f => f.type === 'pengeluaran')
+    .reduce((s, f) => s + (Number(f.amount) || 0), 0);
+  const detailLaba = detailKas - detailPengeluaran;
+
   // Summary rekap bulanan
   const totalBulan       = merged.length;
   const totalTx          = merged.reduce((s, m) => s + (Number(m.jumlahTx)    || 0), 0);
@@ -1177,6 +1186,35 @@ function TabArsip({ canEdit }) {
         title={`Detail Arsip — ${detailLabel}`}
         size="xl"
       >
+        {/* Summary keuangan bulan ini — style sama dengan tab Keuangan Servis */}
+        {!detailLoading && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+            {[
+              { label: 'Kas Tunai',         val: detailKas,         color: 'blue',
+                sub: 'Total pemasukan bulan ini' },
+              { label: 'Total Pengeluaran', val: detailPengeluaran, color: 'orange',
+                sub: 'Sparepart & operasional' },
+              { label: 'Laba Bersih',       val: detailLaba,
+                color: detailLaba >= 0 ? 'green' : 'red',
+                sub: 'Kas Tunai − Pengeluaran' },
+            ].map(({ label, val, color, sub }) => {
+              const colorMap = {
+                blue:   'bg-blue-50 border-blue-100 text-blue-700',
+                green:  'bg-green-50 border-green-100 text-green-700',
+                orange: 'bg-orange-50 border-orange-100 text-orange-700',
+                red:    'bg-red-50 border-red-100 text-red-600',
+              };
+              return (
+                <div key={label} className={`rounded-xl border p-3 min-w-0 ${colorMap[color]}`}>
+                  <p className="text-xs font-semibold text-slate-500 mb-1 truncate">{label}</p>
+                  <p className="text-sm font-bold truncate">{formatRupiah(val)}</p>
+                  <p className="text-xs text-slate-400 mt-0.5 truncate">{sub}</p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         {/* Tab switcher di dalam modal */}
         <div className="flex gap-1 mb-3 border-b border-slate-200">
           {[
