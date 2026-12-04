@@ -766,9 +766,14 @@ function TabKeuangan({ isAdmin }) {
       {/* Header + tombol tambah */}
       <div className="flex items-center justify-between gap-2 mb-3">
         <h3 className="text-sm font-bold text-slate-700">Catatan Keuangan Servis</h3>
-        <button className="btn btn-primary py-2 px-3 text-xs flex-shrink-0" onClick={() => setModalOpen(true)}>
-          <Plus size={14} /> <span className="hidden sm:inline">Tambah </span>Catatan
-        </button>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <button className="btn btn-outline py-2 px-3 text-xs" title="Refresh" onClick={load} disabled={loading}>
+            <RefreshCw size={14} /> <span className="hidden sm:inline">Refresh</span>
+          </button>
+          <button className="btn btn-primary py-2 px-3 text-xs" onClick={() => setModalOpen(true)}>
+            <Plus size={14} /> <span className="hidden sm:inline">Tambah </span>Catatan
+          </button>
+        </div>
       </div>
 
       {loading ? <Loader /> : (
@@ -3389,11 +3394,18 @@ export default function ServicePage() {
         subtitle="Manajemen servis & keuangan bengkel HP"
         actions={
           tab === 'transaksi' && (
-            <button className="btn btn-primary" onClick={() => {
-              window.dispatchEvent(new CustomEvent('service:new'));
-            }}>
-              <Plus size={16} /> <span className="hidden sm:inline">Input </span>Servis
-            </button>
+            <div className="flex items-center gap-2">
+              <button className="btn btn-outline" title="Refresh" onClick={() => {
+                window.dispatchEvent(new CustomEvent('service:refresh'));
+              }}>
+                <RefreshCw size={16} /> <span className="hidden sm:inline">Refresh</span>
+              </button>
+              <button className="btn btn-primary" onClick={() => {
+                window.dispatchEvent(new CustomEvent('service:new'));
+              }}>
+                <Plus size={16} /> <span className="hidden sm:inline">Input </span>Servis
+              </button>
+            </div>
           )
         }
       />
@@ -3465,6 +3477,12 @@ function TabTransaksiWithRef({ isAdmin }) {
     return () => window.removeEventListener('service:new', handler);
   }, []);
 
+  // Listen event refresh dari tombol header
+  useEffect(() => {
+    window.addEventListener('service:refresh', load);
+    return () => window.removeEventListener('service:refresh', load);
+  }, [load]);
+
   const openEdit   = (d) => { setEditData(d); setDetailOpen(false); setModalOpen(true); };
   const openDetail = (d) => { setDetailData(d); setDetailOpen(true); };
 
@@ -3532,9 +3550,7 @@ function TabTransaksiWithRef({ isAdmin }) {
               {s.label}
             </button>
           ))}
-          <button className="btn btn-outline py-2 px-3 flex-shrink-0 sm:hidden" onClick={load}><RefreshCw size={14} /></button>
         </div>
-        <button className="btn btn-outline py-2 px-3 hidden sm:inline-flex" onClick={load}><RefreshCw size={14} /></button>
       </div>
 
       {loading ? <Loader /> : (
