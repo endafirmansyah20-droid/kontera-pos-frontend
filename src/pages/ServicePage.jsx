@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { serviceAPI, customerAPI, authAPI, sparepartAPI, servicePriceAPI } from '../services/api';
-import { formatRupiah, formatDate, formatDateTime, thisMonthRange } from '../utils/helpers';
+import { formatRupiah, formatDate, formatDateTime } from '../utils/helpers';
 import { PageHeader, Modal, Loader, EmptyState, ConfirmDialog, RupiahInput } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
@@ -10,7 +10,7 @@ import {
   CheckCircle, Clock, AlertCircle, XCircle, Package,
   TrendingUp, TrendingDown, DollarSign, ChevronRight, ChevronDown,
   Smartphone, User, Phone, FileText, X, Boxes, PackagePlus, EyeOff, Eye,
-  History, ShoppingCart, ChevronLeft, Tag, Lock
+  History, ShoppingCart, ChevronLeft, Tag
 } from 'lucide-react';
 
 // ─── Konstanta ────────────────────────────────────────────────
@@ -666,7 +666,6 @@ function TabTransaksi({ isAdmin }) {
 // ══════════════════════════════════════════════════════════════
 function TabKeuangan({ isAdmin }) {
   const [finance, setFinance]   = useState([]);
-  const [autoTx, setAutoTx]     = useState([]); // transaksi servis diambil + lunas bulan ini
   const [summary, setSummary]   = useState(null);
   const [loading, setLoading]   = useState(true);
   const [form, setForm]         = useState(defaultFinForm);
@@ -678,55 +677,17 @@ function TabKeuangan({ isAdmin }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const { startDate, endDate } = thisMonthRange();
-      const [f, s, tx] = await Promise.all([
+      const [f, s] = await Promise.all([
         serviceAPI.getFinance(),
         serviceAPI.getSummary(),
-        serviceAPI.getAll({ status: 'diambil', isPaid: true, startDate, endDate }),
       ]);
       setFinance(f.data.data || []);
       setSummary(s.data.data);
-      const list = tx.data?.data || [];
-      setAutoTx(Array.isArray(list) ? list : []);
     } catch { toast.error('Gagal memuat data keuangan'); }
     finally { setLoading(false); }
   }, []);
 
   useEffect(() => { load(); }, [load]);
-
-  // Gabungan: catatan keuangan manual + histori pemasukan servis (readonly)
-  const mergedRows = useMemo(() => {
-    const manual = (finance || []).map(f => ({
-      _key:    `fin-${f._id}`,
-      _auto:   false,
-      _raw:    f,
-      type:    f.type,
-      category: f.category,
-      description: f.description,
-      amount:  Number(f.amount) || 0,
-      date:    f.date,
-    }));
-    const auto = (autoTx || []).map(t => {
-      const nominal = Number(t.totalCost) > 0
-        ? Number(t.totalCost)
-        : (Number(t.serviceFee) || 0) + (Number(t.partsCost) || 0);
-      return {
-        _key:    `tx-${t._id}`,
-        _auto:   true,
-        _raw:    t,
-        type:    'pemasukan',
-        category: 'Servis',
-        description: `${t.invoiceNumber || '-'} - ${t.customerName || '-'}`,
-        amount:  nominal,
-        date:    t.paidAt || t.updatedAt || t.createdAt,
-      };
-    });
-    return [...manual, ...auto].sort((a, b) => {
-      const da = new Date(a.date || 0).getTime();
-      const db = new Date(b.date || 0).getTime();
-      return db - da;
-    });
-  }, [finance, autoTx]);
 
   const setF = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
@@ -827,40 +788,31 @@ function TabKeuangan({ isAdmin }) {
                   </tr>
                 </thead>
                 <tbody className="bg-white">
-                  {mergedRows.length === 0
+                  {finance.length === 0
                     ? <tr><td colSpan={6}><EmptyState message="Belum ada catatan keuangan servis" /></td></tr>
-                    : mergedRows.map(r => (
-                      <tr key={r._key} className={r._auto ? 'bg-slate-50/40' : ''}>
-                        <td className="text-xs text-slate-400">{formatDate(r.date)}</td>
+                    : finance.map(f => (
+                      <tr key={f._id}>
+                        <td className="text-xs text-slate-400">{formatDate(f.date)}</td>
                         <td>
-                          <span className={`badge ${r.type === 'pemasukan' ? 'badge-green' : 'badge-red'}`}>
-                            {r.type === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran'}
+                          <span className={`badge ${f.type === 'pemasukan' ? 'badge-green' : 'badge-red'}`}>
+                            {f.type === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran'}
                           </span>
                         </td>
-                        <td className="text-xs text-slate-500 capitalize">{r.category}</td>
-                        <td className="text-sm text-slate-700">
-                          <div className="flex items-center gap-1.5">
-                            <span>{r.description}</span>
-                            {r._auto && (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500" title="Dari transaksi servis — readonly">
-                                <Lock size={10} /> Auto
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className={`text-right font-bold text-sm ${r.type === 'pemasukan' ? 'text-green-600' : 'text-red-500'}`}>
-                          {r.type === 'pemasukan' ? '+' : '-'}{formatRupiah(r.amount)}
+                        <td className="text-xs text-slate-500 capitalize">{f.category}</td>
+                        <td className="text-sm text-slate-700">{f.description}</td>
+                        <td className={`text-right font-bold text-sm ${f.type === 'pemasukan' ? 'text-green-600' : 'text-red-500'}`}>
+                          {f.type === 'pemasukan' ? '+' : '-'}{formatRupiah(Number(f.amount) || 0)}
                         </td>
                         {isAdmin && (
                           <td>
-                            {r._auto ? (
+                            {f.isAuto ? (
                               <span className="text-[10px] text-slate-300">—</span>
                             ) : (
                               <div className="flex gap-1">
-                                <button onClick={() => handleEdit(r._raw)} className="btn btn-outline py-1 px-2 text-xs text-blue-500">
+                                <button onClick={() => handleEdit(f)} className="btn btn-outline py-1 px-2 text-xs text-blue-500">
                                   <Pencil size={12} />
                                 </button>
-                                <button onClick={() => setDelConfirm(r._raw)} className="btn btn-outline py-1 px-2 text-xs text-red-500">
+                                <button onClick={() => setDelConfirm(f)} className="btn btn-outline py-1 px-2 text-xs text-red-500">
                                   <Trash2 size={12} />
                                 </button>
                               </div>
@@ -877,35 +829,28 @@ function TabKeuangan({ isAdmin }) {
 
           {/* Mobile — kartu */}
           <div className="sm:hidden space-y-2">
-            {mergedRows.length === 0
+            {finance.length === 0
               ? <div className="card"><EmptyState message="Belum ada catatan keuangan servis" /></div>
-              : mergedRows.map(r => (
-                <div key={r._key} className={`card !p-3 ${r._auto ? 'bg-slate-50/40' : ''}`}>
+              : finance.map(f => (
+                <div key={f._id} className="card !p-3">
                   <div className="flex items-start justify-between gap-2 mb-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className={`badge ${r.type === 'pemasukan' ? 'badge-green' : 'badge-red'} flex-shrink-0`}>
-                        {r.type === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran'}
-                      </span>
-                      {r._auto && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500" title="Dari transaksi servis — readonly">
-                          <Lock size={10} /> Auto
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-slate-400 flex-shrink-0">{formatDate(r.date)}</p>
-                  </div>
-                  <p className="text-sm text-slate-700 mb-0.5">{r.description}</p>
-                  <p className="text-[11px] text-slate-500 capitalize mb-2">Kategori: {r.category}</p>
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                    <span className={`font-bold text-base ${r.type === 'pemasukan' ? 'text-green-600' : 'text-red-500'}`}>
-                      {r.type === 'pemasukan' ? '+' : '-'}{formatRupiah(r.amount)}
+                    <span className={`badge ${f.type === 'pemasukan' ? 'badge-green' : 'badge-red'} flex-shrink-0`}>
+                      {f.type === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran'}
                     </span>
-                    {isAdmin && !r._auto && (
+                    <p className="text-[11px] text-slate-400 flex-shrink-0">{formatDate(f.date)}</p>
+                  </div>
+                  <p className="text-sm text-slate-700 mb-0.5">{f.description}</p>
+                  <p className="text-[11px] text-slate-500 capitalize mb-2">Kategori: {f.category}</p>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <span className={`font-bold text-base ${f.type === 'pemasukan' ? 'text-green-600' : 'text-red-500'}`}>
+                      {f.type === 'pemasukan' ? '+' : '-'}{formatRupiah(Number(f.amount) || 0)}
+                    </span>
+                    {isAdmin && !f.isAuto && (
                       <div className="flex gap-1 flex-shrink-0">
-                        <button onClick={() => handleEdit(r._raw)} className="btn btn-outline py-1.5 px-2.5 text-xs text-blue-500">
+                        <button onClick={() => handleEdit(f)} className="btn btn-outline py-1.5 px-2.5 text-xs text-blue-500">
                           <Pencil size={13} />
                         </button>
-                        <button onClick={() => setDelConfirm(r._raw)} className="btn btn-outline py-1.5 px-2.5 text-xs text-red-500">
+                        <button onClick={() => setDelConfirm(f)} className="btn btn-outline py-1.5 px-2.5 text-xs text-red-500">
                           <Trash2 size={13} />
                         </button>
                       </div>
