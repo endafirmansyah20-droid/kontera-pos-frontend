@@ -83,6 +83,8 @@ export default function SaldoPage() {
   const [mutasi, setMutasi] = useState([]);
   const [mutasiLoading, setMutasiLoading] = useState(false);
   const [showMutasi, setShowMutasi] = useState(false);
+  const [mutasiPage, setMutasiPage] = useState(1);
+  const [mutasiPages, setMutasiPages] = useState(1);
 
   // Top Up
   const [showTopUp, setShowTopUp] = useState(false);
@@ -146,13 +148,15 @@ export default function SaldoPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const loadMutasi = async (akun) => {
+  const loadMutasi = async (akun, page = 1) => {
     setSelectedAkun(akun);
     setShowMutasi(true);
     setMutasiLoading(true);
     try {
-      const { data } = await saldoAPI.getMutasi(akun.akunId);
+      const { data } = await saldoAPI.getMutasi(akun.akunId, { page, limit: 50 });
       setMutasi(data.data || []);
+      setMutasiPages(data.pages || 1);
+      setMutasiPage(page);
     } catch { toast.error('Gagal memuat mutasi'); }
     finally { setMutasiLoading(false); }
   };
@@ -515,6 +519,15 @@ export default function SaldoPage() {
                 );
               })
             }
+          </div>
+        )}
+        {mutasiPages > 1 && (
+          <div className="flex items-center justify-between mt-4 pt-4 border-t border-slate-100">
+            <p className="text-xs text-slate-400">Hal {mutasiPage} / {mutasiPages}</p>
+            <div className="flex gap-2">
+              <button className="btn btn-outline py-1.5 px-3 text-xs" onClick={() => loadMutasi(selectedAkun, mutasiPage - 1)} disabled={mutasiLoading || mutasiPage <= 1}>← Sebelumnya</button>
+              <button className="btn btn-outline py-1.5 px-3 text-xs" onClick={() => loadMutasi(selectedAkun, mutasiPage + 1)} disabled={mutasiLoading || mutasiPage >= mutasiPages}>Berikutnya →</button>
+            </div>
           </div>
         )}
       </Modal>
