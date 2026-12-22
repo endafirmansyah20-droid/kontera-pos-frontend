@@ -4,6 +4,16 @@ export const formatRupiah = (amount) => {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
 };
 
+// Peringatan kalau harga modal lebih tinggi dari harga ecer / grosir.
+// hargaGrosir 0 = produk tidak punya harga grosir. Return '' kalau aman.
+export const peringatanRugi = (modal, hargaEcer, hargaGrosir) => {
+  const m = Number(modal) || 0;
+  const bagian = [];
+  if (Number(hargaEcer) > 0 && m > Number(hargaEcer)) bagian.push(`harga ecer ${formatRupiah(hargaEcer)}`);
+  if (Number(hargaGrosir) > 0 && m > Number(hargaGrosir)) bagian.push(`harga grosir ${formatRupiah(hargaGrosir)}`);
+  return bagian.length ? `Modal lebih tinggi dari ${bagian.join(' dan ')}` : '';
+};
+
 // Format angka
 export const formatNumber = (n) => new Intl.NumberFormat('id-ID').format(n || 0);
 

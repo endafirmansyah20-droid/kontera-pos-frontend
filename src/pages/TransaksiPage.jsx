@@ -842,6 +842,7 @@ export default function TransaksiPage() {
         maxQty: product.type === 'fisik' ? product.stock : 999,
         targetNumber: '', sumberDana: null,
         isGrosir: useGrosir,
+        modalStok: product.type === 'fisik' ? (product.currentPurchasePrice || 0) : 0, // hanya untuk tanda "di bawah modal"
       }];
     });
   }, [modeGrosir]);
@@ -892,7 +893,7 @@ export default function TransaksiPage() {
     setLoading(true);
     try {
       const { data } = await transactionAPI.create({
-        items: cart.map(item => ({ ...item, purchasePrice: item.purchasePrice || item.sellPrice })),
+        items: cart.map(({ modalStok, ...item }) => ({ ...item, purchasePrice: item.purchasePrice || item.sellPrice })),
         customerName: customerName || 'Umum',
         customerId: selectedMember?._id || null,
         paymentMethod, amountPaid: parseInt(amountPaid) || total, discount: discountAmt,
@@ -938,6 +939,7 @@ export default function TransaksiPage() {
       setSelectedMember(null); setMemberSearch(''); setMemberResults([]);
       setRedeemDiskon(0); setRedeemPoints(''); setShowRedeemInput(false);
       setAkunTransfer(''); setAkunQris('');
+      setPaymentMethod('cash'); // balik ke Tunai supaya transaksi berikutnya tidak ikut tercatat hutang
       toast.success(`✅ ${data.data.invoiceNumber} berhasil!`);
       if (data.earnedPoints > 0) {
         setTimeout(() => toast.success(`⭐ +${data.earnedPoints} poin untuk ${customerName}!`, { duration: 4000 }), 800);
@@ -1182,6 +1184,11 @@ export default function TransaksiPage() {
           {item.type === 'jasa' && <span className="badge badge-green text-xs mb-1">Jasa</span>}
           {item.sumberDana && <p className="text-xs text-blue-500 mb-0.5 truncate">{item.sumberDanaIcon} {item.sumberDanaLabel}</p>}
           {item.targetNumber && <p className="text-xs text-slate-400 mb-1 truncate">→ {item.targetNumber}</p>}
+          {item.modalStok > item.sellPrice && (
+            <p className="text-xs font-semibold text-red-600 flex items-center gap-1 mb-0.5">
+              <AlertTriangle size={12} className="flex-shrink-0" /> Harga di bawah modal, tanyakan owner dulu
+            </p>
+          )}
           <div className="flex items-center justify-between mt-1 gap-2">
             <div className="flex items-center gap-1.5">
               <button onClick={() => updateQty(idx, -1)} className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center hover:bg-slate-100 active:scale-95"><Minus size={14} /></button>

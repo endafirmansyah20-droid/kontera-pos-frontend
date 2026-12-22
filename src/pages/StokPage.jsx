@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { productAPI, settingsAPI, saldoAPI, pembelianAPI } from '../services/api';
-import { formatRupiah, formatDateTime, CATEGORY_LABELS, CATEGORY_COLORS } from '../utils/helpers';
+import { formatRupiah, formatDateTime, CATEGORY_LABELS, CATEGORY_COLORS, peringatanRugi } from '../utils/helpers';
 import { Modal, PageHeader, EmptyState, Loader, SearchInput } from '../components/UI';
 import {
   Plus, Edit3, Trash2, Package, Search, History,
@@ -92,6 +92,7 @@ const [bataling, setBataling] = useState(false);
       if (category !== 'semua') params.category = category;
       const { data } = await productAPI.getAll({ ...params, limit: 200 });
       setProducts(data.data || []);
+      window.dispatchEvent(new Event('stok-berubah')); // Layout cek ulang peringatan harga rugi
     } catch { toast.error('Gagal memuat produk'); }
     finally { setLoading(false); }
   }, [search, category]);
@@ -215,6 +216,7 @@ const [bataling, setBataling] = useState(false);
       hargaModalBaru: hargaModal,
       hargaModalLama: hargaModal,
       hargaJualSekarang: product.sellPrice,
+      hargaGrosir: product.hargaGrosir || 0,
       expiryDate: '',
     }];
   });
@@ -301,8 +303,11 @@ const [bataling, setBataling] = useState(false);
     if (editPembelianForm.items.length === 0) return toast.error('Minimal 1 item!');
     setSavingEditPembelian(true);
     try {
-      await pembelianAPI.edit(selectedEditPembelian._id, editPembelianForm);
+      const { data } = await pembelianAPI.edit(selectedEditPembelian._id, editPembelianForm);
       toast.success('Pembelian berhasil diupdate! ✅');
+      if (data.modalTidakBerubah?.length > 0) {
+        toast(`Modal di stok tidak berubah, stok dari pembelian ini sudah habis: ${data.modalTidakBerubah.join(', ')}`, { icon: 'ℹ️', duration: 6000 });
+      }
       setShowEditPembelian(false);
       loadRiwayatPembelian();
       load();
@@ -737,6 +742,12 @@ const [bataling, setBataling] = useState(false);
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-semibold pointer-events-none">Rp</span>
               <input className="input pl-10" inputMode="numeric" placeholder="0" value={formatDisp(stockForm.purchasePrice)} onChange={e => setStockForm(f => ({ ...f, purchasePrice: e.target.value.replace(/\D/g, '') }))} />
             </div>
+            {peringatanRugi(stockForm.purchasePrice, selectedProduct?.sellPrice, selectedProduct?.hargaGrosir) && (
+              <div className="mt-1.5 text-xs px-2 py-1.5 rounded-lg flex items-start gap-1.5 bg-red-50 text-red-600 font-semibold">
+                <AlertTriangle size={12} className="mt-0.5 flex-shrink-0" />
+                <span>{peringatanRugi(stockForm.purchasePrice, selectedProduct?.sellPrice, selectedProduct?.hargaGrosir)}. Beri tahu owner.</span>
+              </div>
+            )}
           </div>
           <div>
             <label className="label">Catatan</label>
@@ -901,7 +912,12 @@ const [bataling, setBataling] = useState(false);
                           Modal {parseInt(item.hargaModalBaru) > item.hargaModalLama ? 'naik' : 'turun'} → perlu review harga jual!
                         </div>
                       )}
-                      
+                      {peringatanRugi(item.hargaModalBaru, item.hargaJualSekarang, item.hargaGrosir) && (
+                        <div className="mt-2 text-xs px-2 py-1.5 rounded-lg flex items-start gap-1.5 bg-red-50 text-red-600 font-semibold">
+                          <AlertTriangle size={12} className="mt-0.5 flex-shrink-0" />
+                          <span>{peringatanRugi(item.hargaModalBaru, item.hargaJualSekarang, item.hargaGrosir)}. Beri tahu owner.</span>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -965,6 +981,12 @@ const [bataling, setBataling] = useState(false);
                 <div className="bg-slate-50 rounded-lg p-2 text-center"><p className="text-slate-400">Modal Baru</p><p className={`font-bold ${p.selisihModal > 0 ? 'text-red-600' : 'text-green-600'}`}>{formatRupiah(p.hargaModalBaru)}</p></div>
                 <div className="bg-slate-50 rounded-lg p-2 text-center"><p className="text-slate-400">Harga Jual</p><p className="font-bold text-blue-600">{formatRupiah(p.hargaJualSekarang)}</p></div>
               </div>
+              {peringatanRugi(p.hargaModalBaru, p.hargaJualSekarang, p.hargaGrosir) && (
+                <div className="mb-2 text-xs px-2 py-1.5 rounded-lg flex items-start gap-1.5 bg-red-50 text-red-600 font-semibold">
+                  <AlertTriangle size={12} className="mt-0.5 flex-shrink-0" />
+                  <span>{peringatanRugi(p.hargaModalBaru, p.hargaJualSekarang, p.hargaGrosir)}. Beri tahu owner.</span>
+                </div>
+              )}
               <div>
                 <label className="label text-xs">Update Harga Jual Baru (Rp)</label>
                 <div className="relative">

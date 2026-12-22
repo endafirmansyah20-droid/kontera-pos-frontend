@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Bell, RefreshCw, Filter, CreditCard, Package, Ban, Wrench,
-  Coins, Calculator, Inbox,
+  Coins, Calculator, Inbox, TrendingDown,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { notificationAPI } from '../services/api';
@@ -17,6 +17,7 @@ const HERO_GRADIENT = 'linear-gradient(120deg, #26215C 0%, #3C3489 50%, #7F77DD 
 const CATEGORIES = [
   ['',                    'Semua',        Bell],
   ['subscription',        'Subscription', CreditCard],
+  ['harga_rugi',          'Harga Rugi',   TrendingDown],
   ['low_stock',           'Stok',         Package],
   ['void_besar',          'Void',         Ban],
   ['service_pending',     'Service',      Wrench],

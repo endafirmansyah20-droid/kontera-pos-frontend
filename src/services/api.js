@@ -82,6 +82,7 @@ export const productAPI = {
   getAll:          (p)     => api.get('/products', { params: p }),
   getByCode:       (code)  => api.get(`/products/by-code/${code}`),
   getLowStock:     ()      => api.get('/products/low-stock'),
+  getHargaRugi:    ()      => api.get('/products/harga-rugi'),
   create:          (d)     => api.post('/products', d),
   update:          (id, d) => api.put(`/products/${id}`, d),
   delete:          (id)    => api.delete(`/products/${id}`),

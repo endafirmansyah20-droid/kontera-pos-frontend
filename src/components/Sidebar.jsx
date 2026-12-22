@@ -51,7 +51,7 @@ const navItems = [
 
 const BOTTOM_NAV_KEYS = ['/dashboard', '/transaksi', '/stok', '/saldo', '/absensi', '/owner'];
 
-export default function Sidebar({ lowStockCount = 0 }) {
+export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
   const { user, logout, isAdmin, isSuperAdmin, isOwner, cabang, darkMode, toggleDarkMode } = useAuth();
   const navigate  = useNavigate();
   const location  = useLocation();
@@ -263,6 +263,8 @@ export default function Sidebar({ lowStockCount = 0 }) {
           <span className="text-xs font-semibold text-violet-300/60 uppercase tracking-wider">
             {activeNav.find(i => i.to === location.pathname)?.label || ''}
           </span>
+          <div className="flex items-center gap-2">
+          {notifBell}
           <div className="relative">
             <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center text-white text-xs font-bold">
               {user?.name?.[0]?.toUpperCase()}
@@ -273,6 +275,7 @@ export default function Sidebar({ lowStockCount = 0 }) {
                 {lowStockCount + pendingPayment > 9 ? '9+' : lowStockCount + pendingPayment}
               </span>
             )}
+          </div>
           </div>
         </div>
       </div>

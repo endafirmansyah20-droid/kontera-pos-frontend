@@ -4,7 +4,7 @@ import Sidebar from './Sidebar';
 import { productAPI, notificationAPI } from '../services/api';
 import {
   AlertTriangle, X, Package, Bell, RefreshCw, Calendar,
-  Info, AlertCircle, ArrowRight,
+  Info, AlertCircle, ArrowRight, TrendingDown,
 } from 'lucide-react';
 import { formatRupiah } from '../utils/helpers';
 import { useAuth } from '../context/AuthContext';
@@ -13,7 +13,7 @@ import { useAuth } from '../context/AuthContext';
 function LowStockAlert({ products, onClose }) {
   if (!products || products.length === 0) return null;
   return (
-    <div className="fixed top-4 right-4 z-50 w-80 animate-fade-in-up">
+    <div className="animate-fade-in-up">
       <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-orange-200 dark:border-orange-700 overflow-hidden">
         {/* Header */}
         <div className="bg-orange-500 px-4 py-3 flex items-center justify-between">
@@ -52,6 +52,51 @@ function LowStockAlert({ products, onClose }) {
         <div className="px-4 py-2.5 bg-orange-50 dark:bg-orange-900/20 border-t border-orange-100 dark:border-orange-800">
           <p className="text-xs text-orange-600 dark:text-orange-400">
             ⚡ Segera lakukan restock untuk menghindari kehabisan stok
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Peringatan Harga Rugi (admin) ────────────────────────────────
+// Modal stok lebih tinggi dari harga ecer / grosir.
+function HargaRugiAlert({ products, onClose }) {
+  if (!products || products.length === 0) return null;
+  return (
+    <div className="animate-fade-in-up">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-red-200 dark:border-red-700 overflow-hidden">
+        <div className="bg-red-500 px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <TrendingDown size={18} className="text-white" />
+            <span className="text-white font-bold text-sm">Harga Rugi!</span>
+            <span className="bg-white text-red-600 text-xs font-black px-2 py-0.5 rounded-full">
+              {products.length}
+            </span>
+          </div>
+          <button onClick={onClose} aria-label="Tutup peringatan harga rugi" className="text-white/80 hover:text-white transition">
+            <X size={18} />
+          </button>
+        </div>
+        <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700">
+          {products.map(p => (
+            <div key={p._id} className="px-4 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">{p.name}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 shrink-0">Modal {formatRupiah(p.modal)}</p>
+              </div>
+              {p.rugiEcer > 0 && (
+                <p className="text-xs text-red-600 dark:text-red-400">Ecer {formatRupiah(p.sellPrice)} → rugi {formatRupiah(p.rugiEcer)}/pcs</p>
+              )}
+              {p.rugiGrosir > 0 && (
+                <p className="text-xs text-red-600 dark:text-red-400">Grosir {formatRupiah(p.hargaGrosir)} → rugi {formatRupiah(p.rugiGrosir)}/pcs</p>
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="px-4 py-2.5 bg-red-50 dark:bg-red-900/20 border-t border-red-100 dark:border-red-800">
+          <p className="text-xs text-red-600 dark:text-red-400">
+            Modal lebih tinggi dari harga jual. Naikkan harganya di menu Stok.
           </p>
         </div>
       </div>
@@ -115,7 +160,22 @@ export function formatRelativeID(iso) {
 
 const LAST_SEEN_KEY = 'ownerNotifLastSeenAt';
 
-function NotifBell() {
+// true di layar lebar (breakpoint `lg` Tailwind). Dipakai supaya hanya satu
+// lonceng yang aktif: di top bar desktop ATAU di header HP, tidak dobel polling.
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => setIsDesktop(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return isDesktop;
+}
+
+// mobile: ikon gelap (header HP putih) dan ketuk langsung ke halaman Notifikasi.
+function NotifBell({ mobile = false }) {
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [open, setOpen]   = useState(false);
@@ -156,6 +216,13 @@ function NotifBell() {
   }, 0);
 
   const handleToggle = () => {
+    if (mobile) {
+      const now = new Date().toISOString();
+      localStorage.setItem(LAST_SEEN_KEY, now);
+      setLastSeenAt(now);
+      navigate('/owner/notifikasi');
+      return;
+    }
     setOpen(o => {
       const next = !o;
       if (next) {
@@ -178,7 +245,7 @@ function NotifBell() {
           border: 'none', cursor: 'pointer', padding: 6, borderRadius: 8,
           display: 'flex', alignItems: 'center',
         }}>
-        <Bell size={18} strokeWidth={1.8} style={{ color: '#fff' }} />
+        <Bell size={mobile ? 22 : 18} strokeWidth={1.8} style={{ color: mobile ? '#334155' : '#fff' }} />
         {unreadCount > 0 && (
           <span style={{
             position: 'absolute', top: 0, right: 0,
@@ -280,7 +347,7 @@ function NotifBell() {
   );
 }
 
-function OwnerTopBar({ user }) {
+function OwnerTopBar({ user, showBell }) {
   const location = useLocation();
   const title = OWNER_TITLE_MAP[location.pathname] || 'Dashboard';
   const dateStr = new Intl.DateTimeFormat('id-ID', {
@@ -327,7 +394,7 @@ function OwnerTopBar({ user }) {
 
       {/* Kanan: notifikasi + avatar */}
       <div className="flex items-center gap-3">
-        <NotifBell />
+        {showBell && <NotifBell />}
         <button type="button" onClick={() => window.location.reload()}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold text-white"
           style={{ background: '#3C3489', border: 'none', cursor: 'pointer' }}>
@@ -348,11 +415,14 @@ function OwnerTopBar({ user }) {
 }
 
 export default function Layout({ children }) {
-  const { isOwner, isSuperAdmin, user } = useAuth();
+  const { isOwner, isSuperAdmin, isAdmin, user } = useAuth();
+  const isDesktop = useIsDesktop();
   const userId = user?._id;
   const [lowStockCount, setLowStockCount]       = useState(0);
   const [lowStockProducts, setLowStockProducts] = useState([]);
   const [showAlert, setShowAlert]               = useState(false);
+  const [hargaRugi, setHargaRugi]               = useState([]);
+  const [showRugi, setShowRugi]                 = useState(false);
 
   const checkLowStock = useCallback(async () => {
     if (isOwner || isSuperAdmin) return; // Owner & SuperAdmin tidak punya produk langsung
@@ -384,6 +454,41 @@ export default function Layout({ children }) {
     // eslint-disable-next-line
   }, [userId, isOwner, isSuperAdmin]);
 
+  // Peringatan harga rugi — khusus admin toko. Muncul lagi kalau ada produk
+  // rugi yang belum pernah ditutup di session ini.
+  const cekRugi = isAdmin && !isOwner && !isSuperAdmin;
+  useEffect(() => {
+    if (!userId || !cekRugi) return;
+    const check = async () => {
+      try {
+        const r = await productAPI.getHargaRugi();
+        const products = r.data.data || [];
+        setHargaRugi(products);
+        // Hanya ingat yang masih rugi: kalau sudah diperbaiki lalu rugi lagi, muncul lagi
+        const ditutup = JSON.parse(sessionStorage.getItem('hargaRugiDismissed') || '[]')
+          .filter(id => products.some(p => p._id === id));
+        sessionStorage.setItem('hargaRugiDismissed', JSON.stringify(ditutup));
+        setShowRugi(products.some(p => !ditutup.includes(p._id)));
+      } catch { /* silent */ }
+    };
+    const timeout  = setTimeout(check, 500);
+    const interval = setInterval(check, 10 * 60 * 1000);
+    // Dikirim StokPage tiap selesai memuat produk; ditunda supaya ketikan
+    // pencarian yang beruntun hanya memicu satu pengecekan.
+    let tunda;
+    const onStok = () => { clearTimeout(tunda); tunda = setTimeout(check, 800); };
+    window.addEventListener('stok-berubah', onStok);
+    return () => {
+      clearTimeout(timeout); clearTimeout(tunda); clearInterval(interval);
+      window.removeEventListener('stok-berubah', onStok);
+    };
+  }, [userId, cekRugi]);
+
+  const handleCloseRugi = () => {
+    setShowRugi(false);
+    sessionStorage.setItem('hargaRugiDismissed', JSON.stringify(hargaRugi.map(p => p._id)));
+  };
+
   const handleCloseAlert = () => {
     setShowAlert(false);
     sessionStorage.setItem('lowStockDismissed', '1');
@@ -391,7 +496,10 @@ export default function Layout({ children }) {
 
   return (
     <div className="min-h-screen dark:bg-slate-900 flex transition-colors duration-200">
-      <Sidebar lowStockCount={lowStockCount} />
+      <Sidebar
+        lowStockCount={lowStockCount + hargaRugi.length}
+        notifBell={isOwner && !isDesktop ? <NotifBell mobile /> : null}
+      />
       <main
         className="flex-1 lg:ml-60 min-h-screen min-w-0 max-w-full overflow-x-hidden mobile-pt lg:pt-0"
         // Owner UI (Fase-2 redesign) dark-only: HERO_GRADIENT panels + white
@@ -407,15 +515,18 @@ export default function Layout({ children }) {
             background: 'linear-gradient(90deg, #3C3489 0%, #F59E0B 100%)',
           }} />
         )}
-        {isOwner && <OwnerTopBar user={user} />}
+        {isOwner && <OwnerTopBar user={user} showBell={isDesktop} />}
         <div className="p-4 lg:p-6 max-w-screen-2xl mx-auto mobile-pb lg:pb-6 min-w-0">
           {children}
         </div>
       </main>
 
-      {/* Notifikasi stok menipis */}
-      {showAlert && (
-        <LowStockAlert products={lowStockProducts} onClose={handleCloseAlert} />
+      {/* Peringatan harga rugi + stok menipis (bertumpuk) */}
+      {(showRugi || showAlert) && (
+        <div className="fixed top-4 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] overflow-y-auto space-y-3">
+          {showRugi  && <HargaRugiAlert products={hargaRugi} onClose={handleCloseRugi} />}
+          {showAlert && <LowStockAlert products={lowStockProducts} onClose={handleCloseAlert} />}
+        </div>
       )}
     </div>
   );
