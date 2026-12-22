@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import ReactDOM from 'react-dom';
 import { dashboardAPI, cabangAPI, transactionAPI } from '../services/api';
 import { formatRupiah, formatNumber } from '../utils/helpers';
 import { Loader, EmptyState } from '../components/UI';
@@ -9,7 +8,7 @@ import {
   TrendingUp, TrendingDown, ShoppingCart,
   AlertTriangle, DollarSign, RefreshCw, Building2,
   BarChart2, Users, BarChart3,
-  Target, Edit2, Sparkles, ArrowUpRight,
+  Target, Sparkles, ArrowUpRight,
   Calendar, Clock, Star, CreditCard
 } from 'lucide-react';
 import api from '../services/api';
@@ -17,7 +16,6 @@ import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis,
   CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell
 } from 'recharts';
-import toast from 'react-hot-toast';
 
 const R = (v) => formatRupiah(v || 0);
 const PALETTE = ['#6366f1','#22c55e','#f59e0b','#ec4899','#14b8a6','#f97316','#8b5cf6'];
@@ -294,16 +292,9 @@ function SuperAdminDashboard({ subscriptions, cabangList, loading, onRefresh }) 
 // cabang, di-populate backend ke response /auth/me. Tidak ada fetch tambahan
 // ke /dashboard/target-omset: dua sumber bikin nilai tidak stabil.
 // Pencapaian omset bulan ini di-passing dari parent (data.month.revenue).
-//
-// Save: POST /dashboard/target-omset dengan BOTH { targetOmset, targetTransaksi }
-// supaya field yang tidak diedit tidak ter-reset ke 0 di backend (default pakai
-// nilai lama dari cabang). Setelah sukses, fetchMe() supaya cabang di context
-// ikut terupdate dan widget reflect nilai baru.
+// Read-only: target hanya diubah Owner lewat halaman detail cabang.
 function TargetOmsetWidget({ monthRevenue = 0 }) {
-  const { isAdmin, cabang, fetchMe } = useAuth();
-  const [showEdit, setShowEdit] = useState(false);
-  const [inputVal, setInputVal] = useState('');
-  const [saving, setSaving]     = useState(false);
+  const { cabang } = useAuth();
 
   const now = new Date();
   const bulan    = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
@@ -311,30 +302,12 @@ function TargetOmsetWidget({ monthRevenue = 0 }) {
   const sisaHari = Math.max(lastDay - now.getDate(), 0);
 
   const targetOmset     = Number(cabang?.targetOmset)     || 0;
-  const targetTransaksi = Number(cabang?.targetTransaksi) || 0;
   const omsetBulanIni   = Number(monthRevenue)            || 0;
   const pct = targetOmset > 0
     ? Math.min(Math.round((omsetBulanIni / targetOmset) * 100), 999)
     : 0;
   const barColor = pct>=100?'#22c55e':pct>=70?'#3b82f6':pct>=40?'#f59e0b':'#ef4444';
   const barGradient = pct>=100?'from-emerald-400 to-emerald-500':pct>=70?'from-blue-400 to-blue-500':pct>=40?'from-amber-400 to-amber-500':'from-red-400 to-red-500';
-
-  const handleSave = async () => {
-    const val = parseInt(inputVal.replace(/\D/g, '')) || 0;
-    if (!val) return toast.error('Masukkan nominal target terlebih dahulu');
-    setSaving(true);
-    try {
-      // Kirim BOTH — targetTransaksi dari cabang supaya tidak ter-reset ke 0.
-      await api.post('/dashboard/target-omset', {
-        targetOmset: val,
-        targetTransaksi,
-      });
-      toast.success('Target omset disimpan!');
-      setShowEdit(false); setInputVal('');
-      await fetchMe();
-    } catch (err) { toast.error(err.response?.data?.message || 'Gagal menyimpan target'); }
-    finally { setSaving(false); }
-  };
 
   return (
     <>
@@ -349,12 +322,6 @@ function TargetOmsetWidget({ monthRevenue = 0 }) {
               <p className="text-xs text-slate-400">{bulan} · {sisaHari} hari lagi</p>
             </div>
           </div>
-          {isAdmin && (
-            <button onClick={() => { setInputVal(targetOmset?.toString()||''); setShowEdit(true); }}
-              className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-xl transition-all">
-              <Edit2 size={12} /> {targetOmset>0?'Ubah':'Set Target'}
-            </button>
-          )}
         </div>
 
         {targetOmset > 0 ? (
@@ -380,40 +347,10 @@ function TargetOmsetWidget({ monthRevenue = 0 }) {
         ) : (
           <div className="text-center py-3">
             <p className="text-sm text-slate-400 mb-2">Belum ada target omset yang ditetapkan</p>
-            {isAdmin && (
-              <button onClick={()=>setShowEdit(true)} className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-xl transition-all">
-                <Target size={12} /> Set Target Sekarang
-              </button>
-            )}
+            <p className="text-xs text-slate-400">Target diatur oleh Owner</p>
           </div>
         )}
       </div>
-
-      {showEdit && ReactDOM.createPortal(
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[9999] p-4">
-          <div className="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl">
-            <h3 className="font-bold text-slate-800 mb-1">Set Target Omset</h3>
-            <p className="text-xs text-slate-400 mb-4">Target omset untuk {bulan}</p>
-            <div className="mb-4">
-              <label className="label">Nominal Target (Rp)</label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-semibold">Rp</span>
-                <input className="input pl-10" inputMode="numeric" placeholder="0"
-                  value={inputVal ? new Intl.NumberFormat('id-ID').format(parseInt(inputVal.replace(/\D/g,'')||'0')) : ''}
-                  onChange={e => setInputVal(e.target.value.replace(/\D/g,''))} autoFocus />
-              </div>
-              <p className="text-xs text-slate-400 mt-1">Contoh: 10.000.000 untuk target Rp 10 juta</p>
-            </div>
-            <div className="flex gap-2">
-              <button className="btn btn-outline flex-1" onClick={()=>setShowEdit(false)}>Batal</button>
-              <button className="btn btn-primary flex-1" onClick={handleSave} disabled={saving}>
-                {saving ? 'Menyimpan...' : 'Simpan'}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
     </>
   );
 }
@@ -423,22 +360,15 @@ function TargetOmsetWidget({ monthRevenue = 0 }) {
 // detail cabang, di-populate backend ke response /auth/me. Tidak ada fetch
 // tambahan ke /dashboard/target-omset: dua sumber bikin nilai tidak stabil.
 // Pencapaian di-passing dari parent (data.month.transactions).
-//
-// Save: POST /dashboard/target-omset dengan BOTH { targetOmset, targetTransaksi }
-// supaya targetOmset tidak ter-reset ke 0 di backend (default pakai nilai lama
-// dari cabang). Setelah sukses, fetchMe() supaya cabang di context ikut terupdate.
+// Read-only: target hanya diubah Owner lewat halaman detail cabang.
 function TargetTransaksiWidget({ monthTransactions = 0 }) {
-  const { isAdmin, cabang, fetchMe } = useAuth();
-  const [showEdit, setShowEdit] = useState(false);
-  const [inputVal, setInputVal] = useState('');
-  const [saving, setSaving]     = useState(false);
+  const { cabang } = useAuth();
 
   const now = new Date();
   const bulan    = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
   const lastDay  = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const sisaHari = Math.max(lastDay - now.getDate(), 0);
 
-  const targetOmset       = Number(cabang?.targetOmset)     || 0;
   const targetTransaksi   = Number(cabang?.targetTransaksi) || 0;
   const transaksiBulanIni = Number(monthTransactions)       || 0;
   const pct = targetTransaksi > 0
@@ -446,23 +376,6 @@ function TargetTransaksiWidget({ monthTransactions = 0 }) {
     : 0;
   const barColor = pct>=100?'#22c55e':pct>=70?'#3b82f6':pct>=40?'#f59e0b':'#ef4444';
   const barGradient = pct>=100?'from-emerald-400 to-emerald-500':pct>=70?'from-blue-400 to-blue-500':pct>=40?'from-amber-400 to-amber-500':'from-red-400 to-red-500';
-
-  const handleSave = async () => {
-    const val = parseInt(inputVal.replace(/\D/g, '')) || 0;
-    if (!val) return toast.error('Masukkan jumlah target terlebih dahulu');
-    setSaving(true);
-    try {
-      // Kirim BOTH — targetOmset dari cabang supaya tidak ter-reset ke 0.
-      await api.post('/dashboard/target-omset', {
-        targetOmset,
-        targetTransaksi: val,
-      });
-      toast.success('Target transaksi disimpan!');
-      setShowEdit(false); setInputVal('');
-      await fetchMe();
-    } catch (err) { toast.error(err.response?.data?.message || 'Gagal menyimpan target'); }
-    finally { setSaving(false); }
-  };
 
   return (
     <>
@@ -477,12 +390,6 @@ function TargetTransaksiWidget({ monthTransactions = 0 }) {
               <p className="text-xs text-slate-400">{bulan} · {sisaHari} hari lagi</p>
             </div>
           </div>
-          {isAdmin && (
-            <button onClick={() => { setInputVal(targetTransaksi?.toString()||''); setShowEdit(true); }}
-              className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-violet-600 hover:bg-violet-50 px-3 py-1.5 rounded-xl transition-all">
-              <Edit2 size={12} /> {targetTransaksi>0?'Ubah':'Set Target'}
-            </button>
-          )}
         </div>
 
         {targetTransaksi > 0 ? (
@@ -508,37 +415,10 @@ function TargetTransaksiWidget({ monthTransactions = 0 }) {
         ) : (
           <div className="text-center py-3">
             <p className="text-sm text-slate-400 mb-2">Belum ada target transaksi yang ditetapkan</p>
-            {isAdmin && (
-              <button onClick={()=>setShowEdit(true)} className="inline-flex items-center gap-1.5 text-xs font-bold text-violet-600 hover:bg-violet-50 px-3 py-1.5 rounded-xl transition-all">
-                <Target size={12} /> Set Target Sekarang
-              </button>
-            )}
+            <p className="text-xs text-slate-400">Target diatur oleh Owner</p>
           </div>
         )}
       </div>
-
-      {showEdit && ReactDOM.createPortal(
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[9999] p-4">
-          <div className="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl">
-            <h3 className="font-bold text-slate-800 mb-1">Set Target Transaksi</h3>
-            <p className="text-xs text-slate-400 mb-4">Target jumlah transaksi untuk {bulan}</p>
-            <div className="mb-4">
-              <label className="label">Jumlah Transaksi</label>
-              <input className="input" inputMode="numeric" placeholder="0"
-                value={inputVal ? new Intl.NumberFormat('id-ID').format(parseInt(inputVal.replace(/\D/g,'')||'0')) : ''}
-                onChange={e => setInputVal(e.target.value.replace(/\D/g,''))} autoFocus />
-              <p className="text-xs text-slate-400 mt-1">Contoh: 500 untuk target 500 transaksi</p>
-            </div>
-            <div className="flex gap-2">
-              <button className="btn btn-outline flex-1" onClick={()=>setShowEdit(false)}>Batal</button>
-              <button className="btn btn-primary flex-1" onClick={handleSave} disabled={saving}>
-                {saving ? 'Menyimpan...' : 'Simpan'}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
     </>
   );
 }
