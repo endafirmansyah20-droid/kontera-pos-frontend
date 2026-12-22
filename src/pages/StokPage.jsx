@@ -1,11 +1,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { productAPI, settingsAPI, saldoAPI, pembelianAPI } from '../services/api';
-import { formatRupiah, formatDateTime, CATEGORY_LABELS, CATEGORY_COLORS, peringatanRugi } from '../utils/helpers';
+import { formatRupiah, formatDate, formatDateTime, CATEGORY_LABELS, CATEGORY_COLORS, peringatanRugi } from '../utils/helpers';
 import { Modal, PageHeader, EmptyState, Loader, SearchInput } from '../components/UI';
 import {
   Plus, Edit3, Trash2, Package, Search, History,
   AlertTriangle, BarChart2, Loader2, RefreshCw,
-  PackagePlus, X, Check, Eye
+  PackagePlus, X, Check, Eye, ChevronDown
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
@@ -28,6 +28,11 @@ const defaultForm = {
   pointValue: 0, // poin per transaksi produk ini
 };
 
+// Stok yang masih ada, dipisah per tanggal masuk (urut terlama = terjual duluan)
+const rincianStok = (p) => (p?.stockBatches || [])
+  .filter(b => b.remainingQty > 0)
+  .sort((a, b) => new Date(a.receivedDate) - new Date(b.receivedDate));
+
 export default function StokPage() {
   const { isAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState('stok');
@@ -45,6 +50,7 @@ export default function StokPage() {
   const [showModal, setShowModal] = useState(false);
   const [showStockModal, setShowStockModal] = useState(false);
   const [showLogsModal, setShowLogsModal] = useState(false);
+  const [showRincianModal, setShowRincianModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [editProduct, setEditProduct] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -148,6 +154,8 @@ const [bataling, setBataling] = useState(false);
     setStockForm({ quantity: '', purchasePrice: String(p.purchasePrice || ''), notes: '', expiryDate: '' });
     setShowStockModal(true);
   };
+
+  const openRincian = (p) => { setSelectedProduct(p); setShowRincianModal(true); };
 
   const openLogs = async (p) => {
     setSelectedProduct(p);
@@ -334,6 +342,9 @@ const [bataling, setBataling] = useState(false);
     return arr;
   })();
 
+  // Kolom Expired hanya ditampilkan kalau ada barang yang punya tanggal expired
+  const adaExpired = displayProducts.some(p => (p.stockBatches || []).some(b => b.remainingQty > 0 && b.expiryDate));
+
   return (
     <div className="animate-fade-in-up">
       <PageHeader title="Stok Barang" subtitle="Manajemen produk & stok"
@@ -384,13 +395,18 @@ const [bataling, setBataling] = useState(false);
             <>
               {/* Desktop / tablet — tabel (scroll horizontal di dalam wrapper) */}
               <div className="table-wrap hidden sm:block max-w-full">
-                <table className="table">
+                <table className="table !text-[13px]">
                   <thead>
-                    <tr><th>Kode</th><th>Nama Produk</th><th>Kategori</th><th>Tipe</th><th>Harga Jual</th><th>Modal</th><th>Stok</th><th>Min. Stok</th><th>Expired</th><th>Aksi</th></tr>
+                    <tr>
+                      {['Kode', 'Nama Produk', 'Kategori', 'Tipe', 'Ecer', 'Grosir', 'Modal', 'Stok', 'Min', ...(adaExpired ? ['Expired'] : [])].map(h => (
+                        <th key={h} className={`!px-2 !py-2 !tracking-normal ${h === 'Tipe' ? 'hidden 2xl:table-cell' : ''}`}>{h}</th>
+                      ))}
+                      <th className="!px-2 !py-2 !tracking-normal sticky right-0 border-l border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">Aksi</th>
+                    </tr>
                   </thead>
                   <tbody className="bg-white">
                     {displayProducts.length === 0
-                      ? <tr><td colSpan={10}><EmptyState message="Tidak ada produk" /></td></tr>
+                      ? <tr><td colSpan={11}><EmptyState message="Tidak ada produk" /></td></tr>
                       : displayProducts.map(p => {
                         const activeBatches = (p.stockBatches || []).filter(b => b.remainingQty > 0 && b.expiryDate);
                         const today = new Date(); today.setHours(0,0,0,0);
@@ -401,43 +417,50 @@ const [bataling, setBataling] = useState(false);
 
                         return (
                         <tr key={p._id} className={isExpired ? 'bg-red-50 dark:bg-red-900/20' : ''}>
-                          <td>
+                          <td className="!px-2 !py-2">
                             <code className="text-xs font-mono bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200 px-1.5 py-0.5 rounded">{p.code}</code>
-                            {p.provider && <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{p.provider}</p>}
                           </td>
-                          <td className="font-medium text-slate-700 dark:text-slate-100">{p.name}</td>
-                          <td><span className={`badge ${CATEGORY_COLORS?.[p.category] || 'badge-gray'}`}>{CATEGORY_LABELS?.[p.category] || p.category}</span></td>
-                          <td><span className={`badge ${p.type === 'fisik' ? 'badge-blue' : p.type === 'jasa' ? 'badge-green' : 'badge-purple'}`}>{p.type}</span></td>
-                          <td className="font-bold text-blue-600 dark:text-blue-400">{formatRupiah(p.sellPrice)}</td>
-                          <td className="text-slate-500 dark:text-slate-400">{formatRupiah(p.purchasePrice)}</td>
-                          <td>
+                          <td className="!px-2 !py-2 !whitespace-normal min-w-[170px] leading-tight font-medium text-slate-700 dark:text-slate-100">
+                            {p.name}{p.provider && <span className="text-xs font-normal text-slate-400 dark:text-slate-500"> · {p.provider}</span>}
+                          </td>
+                          <td className="!px-2 !py-2"><span className={`badge !px-2 ${CATEGORY_COLORS?.[p.category] || 'badge-gray'}`}>{CATEGORY_LABELS?.[p.category] || p.category}</span></td>
+                          <td className="!px-2 !py-2 hidden 2xl:table-cell"><span className={`badge !px-2 ${p.type === 'fisik' ? 'badge-blue' : p.type === 'jasa' ? 'badge-green' : 'badge-purple'}`}>{p.type}</span></td>
+                          <td className="!px-2 !py-2 whitespace-nowrap font-bold text-blue-600 dark:text-blue-400">{formatRupiah(p.sellPrice)}</td>
+                          <td className="!px-2 !py-2 whitespace-nowrap font-bold text-emerald-600 dark:text-emerald-400">
+                            {p.hargaGrosir > 0 ? formatRupiah(p.hargaGrosir) : <span className="text-slate-300 dark:text-slate-500 text-xs font-normal">—</span>}
+                          </td>
+                          <td className="!px-2 !py-2 whitespace-nowrap text-slate-500 dark:text-slate-400">{formatRupiah(p.purchasePrice)}</td>
+                          <td className="!px-2 !py-2 whitespace-nowrap">
                             {p.type === 'fisik'
-                              ? <span className={`badge ${p.stock <= 0 ? 'badge-red' : p.stock <= (p.minStock || settings?.lowStockThreshold || 5) ? 'badge-yellow' : 'badge-green'}`}>{p.stock} {p.unit || 'pcs'}</span>
+                              ? <button type="button" onClick={() => openRincian(p)} title="Rincian Stok"
+                                  className={`badge inline-flex items-center gap-1 whitespace-nowrap ${p.stock <= 0 ? 'badge-red' : p.stock <= (p.minStock || settings?.lowStockThreshold || 5) ? 'badge-yellow' : 'badge-green'}`}>
+                                  {p.stock} {p.unit || 'pcs'} <ChevronDown size={12} />
+                                </button>
                               : <span className="text-slate-300 dark:text-slate-500 text-xs">∞</span>}
                           </td>
-                          <td className="text-slate-500 dark:text-slate-400 text-sm">{p.type === 'fisik' ? p.minStock || 5 : '—'}</td>
-                          <td>
+                          <td className="!px-2 !py-2 text-slate-500 dark:text-slate-400">{p.type === 'fisik' ? p.minStock || 5 : '—'}</td>
+                          {adaExpired && <td className="!px-2 !py-2">
                             {nearestExp ? (
-                              <span className={`badge text-xs ${isExpired ? 'badge-red' : isSoonExp ? 'badge-yellow' : 'badge-green'}`}>
-                                {isExpired ? '⚠️ Expired' : isSoonExp ? '⏳ Segera' : '✓ OK'}
-                                <span className="ml-1 font-normal">
+                              <span className={`badge !px-2 ${isExpired ? 'badge-red' : isSoonExp ? 'badge-yellow' : 'badge-green'}`}>
+                                {isExpired ? '⚠️' : isSoonExp ? '⏳' : '✓'}
+                                <span className="font-normal">
                                   {new Date(nearestExp.expiryDate).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'2-digit' })}
                                 </span>
                               </span>
                             ) : (
                               <span className="text-slate-300 dark:text-slate-500 text-xs">—</span>
                             )}
-                          </td>
-                          <td>
+                          </td>}
+                          <td className="!px-2 !py-2 sticky right-0 border-l border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800">
                             <div className="flex gap-1">
-                              {p.type === 'fisik' && (
-                                <button onClick={() => openStock(p)} className="btn btn-success py-1 px-2 text-xs" title="Tambah Stok"><PackagePlus size={13} /></button>
+                              {isAdmin && p.type === 'fisik' && (
+                                <button onClick={() => openStock(p)} className="btn btn-success !py-1 !px-1.5 text-xs" title="Tambah Stok"><PackagePlus size={13} /></button>
                               )}
-                              <button onClick={() => openLogs(p)} className="btn btn-outline py-1 px-2 text-xs" title="Log Stok"><BarChart2 size={13} /></button>
+                              <button onClick={() => openLogs(p)} className="btn btn-outline !py-1 !px-1.5 text-xs" title="Log Stok"><BarChart2 size={13} /></button>
                               {isAdmin && (
                                 <>
-                                  <button onClick={() => openEdit(p)} className="btn btn-outline py-1 px-2 text-xs"><Edit3 size={13} /></button>
-                                  <button onClick={() => { setSelectedProduct(p); setShowDeleteConfirm(true); }} className="btn btn-danger py-1 px-2 text-xs"><Trash2 size={13} /></button>
+                                  <button onClick={() => openEdit(p)} className="btn btn-outline !py-1 !px-1.5 text-xs"><Edit3 size={13} /></button>
+                                  <button onClick={() => { setSelectedProduct(p); setShowDeleteConfirm(true); }} className="btn btn-danger !py-1 !px-1.5 text-xs"><Trash2 size={13} /></button>
                                 </>
                               )}
                             </div>
@@ -472,9 +495,10 @@ const [bataling, setBataling] = useState(false);
                             {p.provider && <p className="text-xs text-slate-400 dark:text-slate-500">{p.provider}</p>}
                           </div>
                           {p.type === 'fisik'
-                            ? <span className={`badge flex-shrink-0 ${p.stock <= 0 ? 'badge-red' : lowStock ? 'badge-yellow' : 'badge-green'}`}>
-                                {p.stock} {p.unit || 'pcs'}
-                              </span>
+                            ? <button type="button" onClick={() => openRincian(p)} title="Rincian Stok"
+                                className={`badge inline-flex items-center gap-1 flex-shrink-0 !py-1.5 ${p.stock <= 0 ? 'badge-red' : lowStock ? 'badge-yellow' : 'badge-green'}`}>
+                                {p.stock} {p.unit || 'pcs'} <ChevronDown size={14} />
+                              </button>
                             : <span className="badge badge-gray flex-shrink-0">∞</span>
                           }
                         </div>
@@ -489,12 +513,15 @@ const [bataling, setBataling] = useState(false);
                         </div>
                         <div className="flex items-end justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-700">
                           <div className="min-w-0">
-                            <p className="text-[11px] text-slate-400 dark:text-slate-500">Harga Jual</p>
+                            <p className="text-[11px] text-slate-400 dark:text-slate-500">Harga Ecer</p>
                             <p className="font-bold text-blue-600 dark:text-blue-400 text-base leading-tight">{formatRupiah(p.sellPrice)}</p>
+                            {p.hargaGrosir > 0 && (
+                              <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">Grosir: {formatRupiah(p.hargaGrosir)}</p>
+                            )}
                             <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Modal: {formatRupiah(p.purchasePrice)}</p>
                           </div>
                           <div className="flex flex-wrap gap-1 justify-end flex-shrink-0">
-                            {p.type === 'fisik' && (
+                            {isAdmin && p.type === 'fisik' && (
                               <button onClick={() => openStock(p)} className="btn btn-success py-1.5 px-2.5 text-xs" title="Tambah Stok"><PackagePlus size={13} /></button>
                             )}
                             <button onClick={() => openLogs(p)} className="btn btn-outline py-1.5 px-2.5 text-xs" title="Log Stok"><BarChart2 size={13} /></button>
@@ -778,6 +805,48 @@ const [bataling, setBataling] = useState(false);
             {saving ? 'Menyimpan...' : 'Tambah Stok'}
           </button>
         </div>
+      </Modal>
+
+      {/* ── Modal: Rincian Stok per tanggal masuk ── */}
+      <Modal open={showRincianModal} onClose={() => setShowRincianModal(false)} title={`Rincian Stok: ${selectedProduct?.name}`} size="md">
+        {(() => {
+          const unit = selectedProduct?.unit || 'pcs';
+          const rincian = rincianStok(selectedProduct);
+          const belumTercatat = (selectedProduct?.stock || 0) - rincian.reduce((s, b) => s + b.remainingQty, 0);
+          return (
+            <>
+              <div className="flex justify-between items-center p-3 bg-slate-50 rounded-xl mb-4">
+                <span className="text-sm text-slate-500">Stok Saat Ini</span>
+                <span className="text-lg font-black">{selectedProduct?.stock} {unit}</span>
+              </div>
+              <div className="max-h-80 overflow-y-auto space-y-2">
+                {rincian.length === 0 && belumTercatat <= 0 && <EmptyState message="Stok kosong" />}
+                {rincian.map((b, i) => (
+                  <div key={b._id || i} className="flex items-start justify-between gap-3 p-3 border border-slate-100 rounded-xl">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-700">{formatDate(b.receivedDate)}</p>
+                      <p className="text-xs text-slate-500">Modal {formatRupiah(b.purchasePrice)}</p>
+                      {b.notes && <p className="text-xs text-slate-400 break-words">{b.notes}</p>}
+                      {b.expiryDate && <p className="text-xs text-slate-400">Expired {formatDate(b.expiryDate)}</p>}
+                      {i === 0 && rincian.length > 1 && <span className="badge badge-blue text-xs mt-1">Terjual duluan</span>}
+                    </div>
+                    <div className="text-right flex-shrink-0">
+                      <p className="text-sm font-black text-slate-700">Sisa {b.remainingQty} {unit}</p>
+                      {b.quantity >= b.remainingQty && <p className="text-xs text-slate-400">dari {b.quantity} {unit}</p>}
+                    </div>
+                  </div>
+                ))}
+                {belumTercatat > 0 && (
+                  <div className="flex justify-between gap-3 p-3 border border-slate-100 rounded-xl text-sm text-slate-500">
+                    <span>Tanpa catatan tanggal</span>
+                    <span className="font-bold flex-shrink-0">{belumTercatat} {unit}</span>
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-slate-400 mt-3">Pembelian yang stoknya sudah habis tidak tampil di sini, lihat di Riwayat Pembelian.</p>
+            </>
+          );
+        })()}
       </Modal>
 
       {/* ── Modal: Log Stok ── */}
