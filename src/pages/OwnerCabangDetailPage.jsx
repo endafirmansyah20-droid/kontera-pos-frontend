@@ -1,19 +1,16 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Building2, MapPin, Phone, Calendar,
   DollarSign, TrendingUp, ShoppingCart, Users,
-  Power, History, ShoppingBag, ArrowRight,
-  CheckCircle2, AlertTriangle, Package, Calculator, Ban,
-  Target, Save,
+  Power, Package, Target, Save,
+  Wallet, Wallet2, BarChart3, Wrench, FileText, Fingerprint,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api, { ownerAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { formatRupiah, formatDateTime } from '../utils/helpers';
+import { formatRupiah } from '../utils/helpers';
 import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
-
-const PAGE_SIZE = 20;
 
 const fmtRp = v => formatRupiah(v || 0);
 
@@ -99,35 +96,19 @@ function ActiveBadge({ active }) {
   );
 }
 
-// ─── Quick stat card (mirip MetricCard di dashboard) ────────────
-function StatCard({ label, value, icon: Icon, accent = 'violet' }) {
-  const meta = {
-    violet: { bg: 'rgba(127,119,221,0.25)', color: '#7c3aed' },
-    green:  { bg: 'rgba(16,185,129,0.22)',  color: '#047857' },
-    amber:  { bg: 'rgba(239,159,39,0.25)',  color: '#b45309' },
-    blue:   { bg: 'rgba(59,130,246,0.22)',  color: '#2563eb' },
-  }[accent];
+// ─── Kartu angka (warnanya sama dengan kartu Dashboard) ─────────
+const WARNA_KARTU = {
+  blue:   'from-blue-400 via-blue-500 to-blue-600',
+  green:  'from-emerald-400 via-emerald-500 to-teal-600',
+  violet: 'from-violet-400 via-violet-500 to-purple-600',
+  amber:  'from-amber-400 via-amber-500 to-orange-600',
+};
+function StatCard({ label, value, icon: Icon, accent }) {
   return (
-    <div style={{
-      background: CARD_BG,
-      border: '1px solid #e2e8f0',
-      borderRadius: 12, padding: 14,
-    }}>
-      <div style={{
-        width: 32, height: 32, borderRadius: 8,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: meta.bg, color: meta.color, marginBottom: 10,
-      }}>
-        <Icon size={16} />
-      </div>
-      <p style={{
-        fontSize: 10, fontWeight: 600, letterSpacing: '0.05em',
-        color: meta.color, margin: 0, textTransform: 'uppercase',
-      }}>{label}</p>
-      <p className="break-all" style={{
-        fontSize: 15, fontWeight: 700, lineHeight: 1.2,
-        color: '#1e293b', margin: '4px 0 0',
-      }}>{value}</p>
+    <div className={`rounded-xl text-white bg-gradient-to-br p-4 ${WARNA_KARTU[accent]}`}>
+      <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-white/20 mb-3"><Icon size={18} /></div>
+      <p className="text-xs font-semibold">{label}</p>
+      <p className="text-base sm:text-lg font-bold leading-tight mt-1 break-words">{value}</p>
     </div>
   );
 }
@@ -157,411 +138,62 @@ function Sparkline({ data, color = '#7c3aed', height = 44 }) {
   );
 }
 
-// ─── Tab bar ────────────────────────────────────────────────────
-const TABS = [
-  ['karyawan',  'Karyawan',          Users],
-  ['closing',   'Riwayat Closing',   History],
-  ['pembelian', 'Riwayat Pembelian', ShoppingBag],
+// ─── Tombol pintas: membuka menu lain, langsung untuk toko ini ──
+// `semua: false` = halamannya hanya mengenal toko yang langganannya aktif.
+const PINTASAN = [
+  { to: '/owner/stok',      label: 'Stok',       icon: Package,     warna: '#b45309', semua: true  },
+  { to: '/owner/saldo',     label: 'Saldo',      icon: Wallet,      warna: '#2563eb', semua: true  },
+  { to: '/owner/penjualan', label: 'Penjualan',  icon: BarChart3,   warna: '#7c3aed', semua: false },
+  { to: '/owner/service',   label: 'Service HP', icon: Wrench,      warna: '#0f766e', semua: false },
+  { to: '/keuangan',        label: 'Keuangan',   icon: Wallet2,     warna: '#047857', semua: false },
+  { to: '/owner/laporan',   label: 'Laporan',    icon: FileText,    warna: '#c2410c', semua: false },
+  { to: '/owner/karyawan',  label: 'Karyawan',   icon: Users,       warna: '#be185d', semua: true  },
+  { to: '/owner/absensi',   label: 'Absensi',    icon: Fingerprint, warna: '#4338ca', semua: false },
 ];
-function TabBar({ activeTab, onChange }) {
+
+function Pintasan({ cabangId, langgananAktif }) {
   return (
-    <div className="flex gap-2 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap min-w-0 max-w-full">
-      {TABS.map(([key, label, Icon]) => {
-        const active = activeTab === key;
-        return (
-          <button key={key} type="button" onClick={() => onChange(key)}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              padding: '8px 14px', borderRadius: 999,
-              fontSize: 12, fontWeight: 600, cursor: 'pointer',
-              background: active ? '#2563eb' : '#fff',
-              border: active ? '0.5px solid #2563eb' : '1px solid #e2e8f0',
-              color: active ? '#fff' : '#475569',
-              whiteSpace: 'nowrap', flexShrink: 0,
-              transition: 'background 0.15s',
-            }}>
-            <Icon size={13} /> {label}
-          </button>
-        );
-      })}
+    <div className="grid grid-cols-4 gap-2 sm:gap-3">
+      {PINTASAN.filter(p => p.semua || langgananAktif).map(({ to, label, icon: Icon, warna }) => (
+        <Link key={to} to={`${to}?cabang=${cabangId}`}
+          className="rounded-xl border border-slate-200 px-1 py-3 sm:py-4 flex flex-col items-center gap-2 transition-shadow hover:shadow-md"
+          style={{ background: CARD_BG }}>
+          <span className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: `${warna}1f`, color: warna }}>
+            <Icon size={20} />
+          </span>
+          <span className="text-xs sm:text-sm font-bold text-slate-800 text-center">{label}</span>
+        </Link>
+      ))}
     </div>
   );
 }
 
-// ─── Karyawan tab ───────────────────────────────────────────────
-function KaryawanTab({ cabangId }) {
-  const [users, setUsers]     = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const { data: res } = await api.get('/owner/users', { params: { cabang: cabangId } });
-      const list = res.data || [];
-      // Endpoint mungkin tidak filter server-side → filter juga di client
-      const filtered = list.filter(u => {
-        const id = u.cabang?._id || u.cabang;
-        return String(id || '') === String(cabangId);
-      });
-      setUsers(filtered);
-    } catch { toast.error('Gagal memuat karyawan cabang'); }
-    finally { setLoading(false); }
-  }, [cabangId]);
-
-  useEffect(() => { if (cabangId) load(); }, [cabangId, load]);
-
-  if (loading) {
-    return (
-      <div className="py-10 flex justify-center">
-        <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full" />
-      </div>
-    );
-  }
-  if (users.length === 0) {
-    return (
-      <div className="py-10 text-center">
-        <Users size={32} className="mx-auto mb-3" style={{ color: '#94a3b8' }} />
-        <p className="text-sm" style={{ color: '#64748b' }}>Belum ada karyawan di cabang ini</p>
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      {users.map((u, idx) => {
-        const av = AVATAR_COLORS[hashIdx(u._id || u.username || u.name || '', AVATAR_COLORS.length)];
-        const isLast = idx === users.length - 1;
-        return (
-          <div key={u._id}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 12,
-              padding: '12px 4px',
-              borderBottom: isLast ? 'none' : '1px solid #e2e8f0',
-              opacity: u.isActive ? 1 : 0.55,
-            }}>
-            <div style={{
-              width: 38, height: 38, borderRadius: '50%',
-              background: av.bg, color: av.color,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontWeight: 700, fontSize: 14, flexShrink: 0,
-              border: '1px solid #e2e8f0',
-            }}>
-              {(u.name?.[0] || '?').toUpperCase()}
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <p style={{ margin: 0, color: '#1e293b', fontSize: 13, fontWeight: 600,
-                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {u.name}
-              </p>
-              <p style={{ margin: '2px 0 0', color: '#64748b', fontSize: 11 }}>
-                @{u.username} · <span style={{ textTransform: 'capitalize' }}>{u.role}</span>
-              </p>
-            </div>
-            <ActiveBadge active={!!u.isActive} />
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-// ─── Closing tab (subset dari OwnerLaporanPage, di-filter cabang) ─
-function TypeBadge({ type }) {
-  const isProduk = type === 'produk';
-  const color = isProduk ? '#b45309' : '#2563eb';
-  const label = isProduk ? 'Produk' : 'Cash';
-  const Icon  = isProduk ? Package : Calculator;
-  return (
-    <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: 4,
-      padding: '2px 8px', borderRadius: 999,
-      fontSize: 10, fontWeight: 700, color,
-      background: `${color}22`, border: `0.5px solid ${color}55`,
-    }}>
-      <Icon size={10} /> {label}
-    </span>
-  );
-}
-function SelisihBadge({ status, selisih }) {
-  const s = status || (selisih === 0 ? 'sesuai' : selisih > 0 ? 'lebih' : 'kurang');
-  const color = s === 'sesuai' ? '#047857' : s === 'lebih' ? '#2563eb' : '#dc2626';
-  const label = s === 'sesuai' ? 'Sesuai' : s === 'lebih' ? 'Lebih' : 'Kurang';
-  const Icon  = s === 'sesuai' ? CheckCircle2 : s === 'lebih' ? TrendingUp : AlertTriangle;
-  return (
-    <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: 4,
-      padding: '2px 8px', borderRadius: 999,
-      fontSize: 10, fontWeight: 700, color,
-      background: `${color}22`, border: `0.5px solid ${color}55`,
-    }}>
-      <Icon size={10} /> {label}
-    </span>
-  );
-}
-
-function ClosingRow({ item }) {
-  const selisih = item.selisih ?? 0;
-  const sebelum = item.saldoKasSebelum ?? null;
-  const setelah = item.saldoKasSetelah ?? null;
-  return (
-    <div style={{
-      background: '#f8fafc',
-      border: '1px solid #e2e8f0',
-      borderRadius: 10, padding: 12,
-    }}>
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <TypeBadge type={item.type || 'cash'} />
-            <span style={{
-              display: 'inline-flex', padding: '1px 7px', borderRadius: 999,
-              fontSize: 10, fontWeight: 600,
-              background: '#fff',
-              border: '1px solid #e2e8f0',
-              color: '#475569', textTransform: 'capitalize',
-            }}>{item.shift || '—'}</span>
-            <span style={{ fontSize: 11, color: '#64748b' }}>
-              {formatDateTime(item.createdAt)}
-            </span>
-          </div>
-          <p className="mt-1 text-[11px] truncate" style={{ color: '#475569' }}>
-            oleh {item.createdByName || '—'}
-          </p>
-        </div>
-        <div className="text-right shrink-0">
-          <SelisihBadge status={item.statusSelisih} selisih={selisih} />
-          <p className="mt-1.5" style={{
-            fontSize: 14, fontWeight: 700,
-            color: selisih === 0 ? '#047857' : selisih > 0 ? '#2563eb' : '#dc2626',
-          }}>
-            {selisih > 0 ? '+' : ''}{fmtRp(selisih)}
-          </p>
-        </div>
-      </div>
-      {(sebelum != null || setelah != null) && (
-        <div className="mt-2 pt-2 flex items-center gap-2 text-[11px]"
-          style={{ borderTop: '1px solid #e2e8f0', color: '#475569' }}>
-          <span>Saldo Kas:</span>
-          <span style={{ color: '#1e293b', fontWeight: 600 }}>{fmtRp(sebelum)}</span>
-          <ArrowRight size={11} style={{ color: '#64748b' }} />
-          <span style={{ color: '#1e293b', fontWeight: 600 }}>{fmtRp(setelah)}</span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ClosingTab({ cabangId }) {
-  const [items, setItems]       = useState([]);
-  const [page, setPage]         = useState(1);
-  const [loading, setLoading]   = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore]   = useState(false);
-
-  const load = useCallback(async (targetPage = 1, append = false) => {
-    if (append) setLoadingMore(true); else setLoading(true);
-    try {
-      const r = await ownerAPI.getClosingRiwayat({
-        cabang: cabangId, page: targetPage, limit: PAGE_SIZE,
-      });
-      const list = r.data?.data?.items ?? r.data?.data ?? r.data ?? [];
-      const arr  = Array.isArray(list) ? list : [];
-      setHasMore(arr.length >= PAGE_SIZE);
-      if (append) {
-        setItems(prev => {
-          const seen = new Set(prev.map(x => x._id));
-          return [...prev, ...arr.filter(x => !seen.has(x._id))];
-        });
-      } else { setItems(arr); }
-    } catch {
-      toast.error('Gagal memuat riwayat closing');
-      if (!append) setItems([]);
-      setHasMore(false);
-    } finally {
-      if (append) setLoadingMore(false); else setLoading(false);
-    }
-  }, [cabangId]);
-
-  useEffect(() => { if (cabangId) { setPage(1); load(1, false); } }, [cabangId, load]);
-
-  if (loading) {
-    return (
-      <div className="py-10 flex justify-center">
-        <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full" />
-      </div>
-    );
-  }
-  if (items.length === 0) {
-    return (
-      <div className="py-10 text-center">
-        <History size={32} className="mx-auto mb-3" style={{ color: '#94a3b8' }} />
-        <p className="text-sm" style={{ color: '#64748b' }}>
-          Belum ada riwayat closing di cabang ini
-        </p>
-      </div>
-    );
-  }
-  return (
-    <>
-      <div className="space-y-2">
-        {items.map(it => <ClosingRow key={it._id} item={it} />)}
-      </div>
-      {hasMore && (
-        <div className="mt-4 flex justify-center">
-          <button type="button"
-            onClick={() => { const next = page + 1; setPage(next); load(next, true); }}
-            disabled={loadingMore}
-            style={{
-              padding: '9px 18px', borderRadius: 10,
-              background: '#fff',
-              border: '1px solid #e2e8f0',
-              color: '#1e293b', fontSize: 12, fontWeight: 600,
-              cursor: loadingMore ? 'wait' : 'pointer',
-              opacity: loadingMore ? 0.7 : 1,
-            }}>
-            {loadingMore ? 'Memuat…' : 'Muat lebih banyak'}
-          </button>
-        </div>
-      )}
-    </>
-  );
-}
-
-// ─── Pembelian tab ──────────────────────────────────────────────
-function PembelianRow({ item }) {
-  const nomorPO   = item.nomorPO || item.noPO || item.invoiceNumber || item._id?.slice(-6) || '—';
-  const totalItem = item.totalItem ?? (Array.isArray(item.items) ? item.items.length : 0);
-  const totalHarga = item.totalHarga ?? item.total ?? 0;
-  const isBatal = !!item.isBatal;
-  return (
-    <div style={{
-      background: '#f8fafc',
-      border: '1px solid #e2e8f0',
-      borderRadius: 10, padding: 12,
-      opacity: isBatal ? 0.65 : 1,
-    }}>
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span style={{
-              fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fontWeight: 700,
-              padding: '2px 8px', borderRadius: 6,
-              background: 'rgba(127,119,221,0.20)', color: '#7c3aed',
-            }}>{nomorPO}</span>
-            {isBatal && (
-              <span style={{
-                display: 'inline-flex', alignItems: 'center', gap: 4,
-                padding: '2px 8px', borderRadius: 999,
-                fontSize: 10, fontWeight: 700, color: '#dc2626',
-                background: 'rgba(248,113,113,0.15)',
-                border: '0.5px solid rgba(248,113,113,0.35)',
-              }}><Ban size={10} /> Batal</span>
-            )}
-            <span style={{ fontSize: 11, color: '#64748b' }}>
-              {formatDateTime(item.tanggal || item.createdAt)}
-            </span>
-          </div>
-          <p className="mt-1.5 text-sm font-semibold truncate" style={{ color: '#1e293b' }}>
-            {item.supplier || item.supplierName || '—'}
-          </p>
-          <p className="text-[11px] truncate" style={{ color: '#64748b' }}>
-            oleh {item.createdByName || '—'}
-          </p>
-        </div>
-        <div className="text-right shrink-0">
-          <p style={{
-            fontSize: 14, fontWeight: 700, color: '#1e293b',
-            textDecoration: isBatal ? 'line-through' : 'none',
-          }}>{fmtRp(totalHarga)}</p>
-          <p className="text-[11px]" style={{ color: '#64748b' }}>{totalItem} item</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function PembelianTab({ cabangId }) {
-  const [items, setItems]     = useState([]);
-  const [page, setPage]       = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(false);
-
-  const load = useCallback(async (targetPage = 1, append = false) => {
-    if (append) setLoadingMore(true); else setLoading(true);
-    try {
-      const r = await ownerAPI.getPembelianRiwayat({
-        cabang: cabangId, page: targetPage, limit: PAGE_SIZE,
-      });
-      const list = r.data?.data?.items ?? r.data?.data ?? r.data ?? [];
-      const arr  = Array.isArray(list) ? list : [];
-      setHasMore(arr.length >= PAGE_SIZE);
-      if (append) {
-        setItems(prev => {
-          const seen = new Set(prev.map(x => x._id));
-          return [...prev, ...arr.filter(x => !seen.has(x._id))];
-        });
-      } else { setItems(arr); }
-    } catch {
-      toast.error('Gagal memuat riwayat pembelian');
-      if (!append) setItems([]);
-      setHasMore(false);
-    } finally {
-      if (append) setLoadingMore(false); else setLoading(false);
-    }
-  }, [cabangId]);
-
-  useEffect(() => { if (cabangId) { setPage(1); load(1, false); } }, [cabangId, load]);
-
-  if (loading) {
-    return (
-      <div className="py-10 flex justify-center">
-        <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full" />
-      </div>
-    );
-  }
-  if (items.length === 0) {
-    return (
-      <div className="py-10 text-center">
-        <ShoppingBag size={32} className="mx-auto mb-3" style={{ color: '#94a3b8' }} />
-        <p className="text-sm" style={{ color: '#64748b' }}>
-          Belum ada riwayat pembelian di cabang ini
-        </p>
-      </div>
-    );
-  }
-  return (
-    <>
-      <div className="space-y-2">
-        {items.map(it => <PembelianRow key={it._id} item={it} />)}
-      </div>
-      {hasMore && (
-        <div className="mt-4 flex justify-center">
-          <button type="button"
-            onClick={() => { const next = page + 1; setPage(next); load(next, true); }}
-            disabled={loadingMore}
-            style={{
-              padding: '9px 18px', borderRadius: 10,
-              background: '#fff',
-              border: '1px solid #e2e8f0',
-              color: '#1e293b', fontSize: 12, fontWeight: 600,
-              cursor: loadingMore ? 'wait' : 'pointer',
-              opacity: loadingMore ? 0.7 : 1,
-            }}>
-            {loadingMore ? 'Memuat…' : 'Muat lebih banyak'}
-          </button>
-        </div>
-      )}
-    </>
-  );
-}
+const JudulBagian = ({ children }) => (
+  <h2 className="text-sm font-bold text-slate-800 mb-2 mt-5">{children}</h2>
+);
 
 // ─── Target Bulanan per Cabang ──────────────────────────────────
 // Owner men-set target omset & transaksi untuk cabang pada bulan berjalan.
 // Field targetOmset / targetTransaksi datang dari payload /owner/cabang-summary
 // yang di-fetch parent — tidak ada fetch tambahan di sini supaya form langsung
 // ter-prefill dengan nilai yang sudah tersimpan.
+function Capaian({ label, nilai, target, format }) {
+  const persen = Math.round((nilai / target) * 100);
+  return (
+    <div>
+      <div className="flex flex-wrap justify-between gap-x-3 text-sm">
+        <span className="text-slate-700"><b>{label}</b> {format(nilai)} dari {format(target)}</span>
+        <span className="font-bold" style={{ color: persen >= 100 ? '#047857' : '#1e293b' }}>{persen}%</span>
+      </div>
+      <div className="h-2.5 rounded-full bg-slate-200 mt-1.5 overflow-hidden">
+        <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(100, persen)}%` }} />
+      </div>
+    </div>
+  );
+}
+
 function TargetCabangSection({ cabang }) {
+  const [ubah, setUbah] = useState(false);
   const cabangId = cabang?._id;
   const [omset, setOmset]   = useState('');    // string digit only
   const [tx,    setTx]      = useState('');
@@ -614,6 +246,7 @@ function TargetCabangSection({ cabang }) {
       if (saved.bulan || saved.targetBulan) setSavedBulan(saved.bulan || saved.targetBulan);
       setOmset(String(nextOmset));
       setTx(String(nextTx));
+      setUbah(false);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Gagal menyimpan target');
     } finally { setSaving(false); }
@@ -634,38 +267,25 @@ function TargetCabangSection({ cabang }) {
   };
   const inputRpStyle = { ...inputStyle, paddingLeft: 34 };
 
-  return (
-    <div style={{
-      background: CARD_BG,
-      border: '1px solid #e2e8f0',
-      borderRadius: 12, padding: 16, marginBottom: 16,
-    }}>
-      <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
-        <div className="flex items-center gap-2">
-          <div style={{
-            width: 32, height: 32, borderRadius: 10,
-            background: 'rgba(127,119,221,0.22)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            <Target size={15} style={{ color: '#7c3aed' }} />
-          </div>
-          <div>
-            <p style={{ margin: 0, color: '#1e293b', fontSize: 13, fontWeight: 700 }}>Target Bulanan</p>
-            <p style={{ margin: '2px 0 0', color: '#64748b', fontSize: 11 }}>
-              {savedBulan ? `Berlaku untuk ${savedBulan}` : 'Berlaku untuk bulan berjalan'}
-            </p>
-          </div>
-        </div>
-        {(savedOmset > 0 || savedTx > 0) && (
-          <p style={{ margin: 0, color: '#64748b', fontSize: 11 }}>
-            Terakhir diset:
-            {' '}<span style={{ color: '#7c3aed', fontWeight: 600 }}>{fmtRp(savedOmset)}</span>
-            {' / '}
-            <span style={{ color: '#c2410c', fontWeight: 600 }}>{savedTx.toLocaleString('id-ID')} tx</span>
-          </p>
-        )}
+  const adaTarget = savedOmset > 0 || savedTx > 0;
+  if (!ubah) return (
+    <div className="rounded-xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center gap-4" style={{ background: CARD_BG }}>
+      <div className="flex-1 min-w-0 space-y-3">
+        {!adaTarget && <p className="text-sm text-slate-600">Belum ada target untuk toko ini.</p>}
+        {savedOmset > 0 && <Capaian label="Omset" nilai={cabang.bulanan?.omset || 0} target={savedOmset} format={fmtRp} />}
+        {savedTx > 0 && <Capaian label="Transaksi" nilai={cabang.bulanan?.count || 0} target={savedTx} format={v => `${v.toLocaleString('id-ID')} tx`} />}
       </div>
+      <button type="button" className="btn btn-outline justify-center" onClick={() => setUbah(true)}>
+        <Target size={15} /> {adaTarget ? 'Ubah target' : 'Isi target'}
+      </button>
+    </div>
+  );
 
+  return (
+    <div className="rounded-xl border border-slate-200 p-4" style={{ background: CARD_BG }}>
+      <p className="text-xs text-slate-600 mb-3">
+        {savedBulan ? `Berlaku untuk ${savedBulan}` : 'Berlaku untuk bulan berjalan'}
+      </p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label style={{ display: 'block', color: '#475569', fontSize: 11, fontWeight: 600, marginBottom: 6 }}>
@@ -697,7 +317,15 @@ function TargetCabangSection({ cabang }) {
         </div>
       </div>
 
-      <div className="mt-3 flex justify-end">
+      <div className="mt-3 flex justify-end gap-2">
+        <button type="button" className="btn btn-outline" disabled={saving}
+          onClick={() => {
+            setOmset(savedOmset ? String(savedOmset) : '');
+            setTx(savedTx ? String(savedTx) : '');
+            setUbah(false);
+          }}>
+          Batal
+        </button>
         <button
           type="button"
           onClick={handleSave}
@@ -727,7 +355,7 @@ export default function OwnerCabangDetailPage() {
   const [cabang, setCabang]     = useState(null); // dari cabang-summary
   const [sub, setSub]           = useState(null); // dari dashboard.subscriptions
   const [loading, setLoading]   = useState(true);
-  const [tab, setTab]           = useState('karyawan');
+  const [daftar, setDaftar]     = useState([]);   // untuk Ganti toko
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -740,6 +368,7 @@ export default function OwnerCabangDetailPage() {
       const subs = r2.data?.data?.subscriptions || [];
       const found = Array.isArray(list) ? list.find(c => String(c._id) === String(id)) : null;
       const foundSub = subs.find(s => String(s.cabang?._id) === String(id)) || null;
+      setDaftar(Array.isArray(list) ? list : []);
       setCabang(found || null);
       setSub(foundSub);
     } catch { toast.error('Gagal memuat detail cabang'); }
@@ -836,7 +465,7 @@ export default function OwnerCabangDetailPage() {
   return (
     <div className="p-4 lg:p-6 max-w-4xl mx-auto pb-24 lg:pb-6">
       {/* Back */}
-      <div className="mb-4">
+      <div className="mb-4 flex items-center justify-between gap-2">
         <button type="button" onClick={() => navigate('/owner/cabang')}
           style={{
             padding: '7px 12px', borderRadius: 10,
@@ -845,8 +474,14 @@ export default function OwnerCabangDetailPage() {
             color: '#1e293b', display: 'inline-flex', alignItems: 'center', gap: 6,
             cursor: 'pointer', fontSize: 12, fontWeight: 600,
           }}>
-          <ArrowLeft size={13} /> Kembali
+          <ArrowLeft size={13} /> <span className="whitespace-nowrap">Semua Cabang</span>
         </button>
+        {daftar.length > 1 && cabang && (
+          <select aria-label="Ganti toko" className="input w-auto min-w-0 max-w-[60%]" value={cabang._id}
+            onChange={e => navigate(`/owner/cabang/${e.target.value}`, { replace: true })}>
+            {daftar.map(c => <option key={c._id} value={c._id}>{c.nama}</option>)}
+          </select>
+        )}
       </div>
 
       {/* Header */}
@@ -923,29 +558,33 @@ export default function OwnerCabangDetailPage() {
         </div>
       </div>
 
-      {/* Target Bulanan */}
-      <TargetCabangSection cabang={cabang} />
-
-      {/* Quick stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <StatCard label="Omset Hari Ini" value={fmtRp(cabang?.harian?.omset)} icon={DollarSign} accent="violet" />
-        <StatCard label="Laba Hari Ini"  value={fmtRp(cabang?.harian?.laba)}  icon={TrendingUp} accent="green" />
-        <StatCard label="Transaksi"      value={`${cabang?.harian?.count || 0} tx`} icon={ShoppingCart} accent="amber" />
-        <StatCard label="Karyawan"       value={`${karyawanN} org`} icon={Users} accent="blue" />
+      <JudulBagian>Hari ini</JudulBagian>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <StatCard label="Omset"     value={fmtRp(cabang?.harian?.omset)} icon={DollarSign}   accent="blue" />
+        <StatCard label="Laba"      value={fmtRp(cabang?.harian?.laba)}  icon={TrendingUp}   accent="green" />
+        <StatCard label="Transaksi" value={`${cabang?.harian?.count || 0} tx`} icon={ShoppingCart} accent="violet" />
+        <StatCard label="Karyawan"  value={`${karyawanN} orang`}         icon={Users}        accent="amber" />
       </div>
+
+      {cabang && (
+        <>
+          <JudulBagian>Target bulan ini</JudulBagian>
+          <TargetCabangSection key={cabang._id} cabang={cabang} />
+        </>
+      )}
 
       {/* Sparkline 7 hari */}
       {sparklineData.length >= 2 && (
         <div style={{
           background: CARD_BG,
           border: '1px solid #e2e8f0',
-          borderRadius: 12, padding: 16, marginBottom: 16,
+          borderRadius: 12, padding: 16, marginTop: 20,
         }}>
           <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
             <div>
               <p style={{ margin: 0, color: '#1e293b', fontSize: 13, fontWeight: 700 }}>Tren Omset 7 Hari</p>
               <p style={{ margin: '2px 0 0', color: '#64748b', fontSize: 11 }}>
-                Per hari · dari cabang-summary
+                Omset per hari
               </p>
             </div>
             <p style={{ margin: 0, color: '#7c3aed', fontSize: 12, fontWeight: 700 }}>
@@ -961,19 +600,8 @@ export default function OwnerCabangDetailPage() {
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="mb-4">
-        <TabBar activeTab={tab} onChange={setTab} />
-      </div>
-
-      {/* Tab content */}
-      <div style={{
-        ...PANEL_STYLE, padding: 16,
-      }}>
-        {tab === 'karyawan'  && <KaryawanTab  cabangId={id} />}
-        {tab === 'closing'   && <ClosingTab   cabangId={id} />}
-        {tab === 'pembelian' && <PembelianTab cabangId={id} />}
-      </div>
+      <JudulBagian>Buka data toko ini</JudulBagian>
+      <Pintasan cabangId={id} langgananAktif={['aktif', 'gratis'].includes(sub?.status)} />
     </div>
   );
 }

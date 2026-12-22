@@ -7,6 +7,7 @@ import {
 import toast from 'react-hot-toast';
 import api, { ownerAPI, mediaUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import useCabangTerpilih from '../hooks/useCabangTerpilih';
 import { Modal } from '../components/UI';
 import { formatDate, formatDateTime } from '../utils/helpers';
 import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
@@ -458,7 +459,7 @@ export default function OwnerAbsensiPage() {
   const [activeCabangs, setActiveCabangs] = useState([]);
 
   const [bulan, setBulan]           = useState(bulanIniStr());
-  const [cabangId, setCabangId]     = useState('');
+  const [cabangId, setCabangId] = useCabangTerpilih();
   const [statusFilter, setStatusFilter]     = useState('');
   const [approvalFilter, setApprovalFilter] = useState('');
 

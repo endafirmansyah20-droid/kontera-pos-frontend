@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   RefreshCw, Wrench, Package, DollarSign, TrendingUp, AlertTriangle,
   Clock, MessageSquare, Users, Search, ChevronRight, Smartphone,
@@ -7,7 +6,9 @@ import {
 import toast from 'react-hot-toast';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { formatRupiah } from '../utils/helpers';
+import useCabangTerpilih from '../hooks/useCabangTerpilih';
+import { formatRupiah, formatDateTime } from '../utils/helpers';
+import { Modal, Loader } from '../components/UI';
 import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
 
 // ── Theme ──────────────────────────────────────────────────────
@@ -374,13 +375,74 @@ function ServiceTerbaruPanel({ list, loading, search, onSearch, statusFilter, on
 }
 
 // ── Page ────────────────────────────────────────────────────────
+// ── Rincian satu servis (hanya melihat) ─────────────────────────
+function ServiceDetailModal({ item, onClose }) {
+  const [data, setData]   = useState(null);
+  const [gagal, setGagal] = useState(false);
+
+  useEffect(() => {
+    let batal = false;
+    api.get(`/owner/service/${item._id}`)
+      .then(r => { if (!batal) setData(r.data.data); })
+      .catch(() => { if (!batal) setGagal(true); });
+    return () => { batal = true; };
+  }, [item._id]);
+
+  const baris = data && [
+    ['Cabang',        data.cabang?.nama],
+    ['Pelanggan',     data.customerName],
+    ['No. HP',        data.customerPhone],
+    ['Keluhan',       data.complaint],
+    ['Diagnosa',      data.diagnosis],
+    ['Teknisi',       data.technician?.name],
+    ['Diterima oleh', data.createdBy?.name],
+    ['Tanggal masuk', formatDateTime(data.receivedAt || data.createdAt)],
+    ['Sparepart',     fmtRp(data.partsCost)],
+    ['Jasa',          fmtRp(data.serviceFee)],
+  ];
+
+  return (
+    <Modal open onClose={onClose} title="Rincian Servis">
+      {gagal ? <p className="text-sm text-red-600 text-center py-6">Rincian gagal dimuat. Tutup lalu coba lagi.</p>
+        : !data ? <Loader />
+        : (
+          <>
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div className="min-w-0">
+                <p className="text-base font-bold text-slate-800 break-words">
+                  {[data.deviceBrand, data.deviceModel].filter(Boolean).join(' ') || 'Perangkat'}
+                </p>
+                {data.invoiceNumber && <p className="text-xs text-slate-500 mt-0.5">{data.invoiceNumber}</p>}
+              </div>
+              <StatusBadge status={data.status} />
+            </div>
+            <dl className="divide-y divide-slate-100">
+              {baris.map(([label, isi]) => (
+                <div key={label} className="flex justify-between gap-4 py-2 text-sm">
+                  <dt className="text-slate-500 shrink-0">{label}</dt>
+                  <dd className="text-slate-800 font-medium text-right break-words min-w-0">{isi || '—'}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="flex justify-between items-center mt-3 pt-3 border-t border-slate-200">
+              <span className="text-sm font-bold text-slate-700">Total</span>
+              <span className="text-lg font-black text-slate-800">
+                {fmtRp(data.totalCost ?? ((data.partsCost || 0) + (data.serviceFee || 0)))}
+              </span>
+            </div>
+          </>
+        )}
+    </Modal>
+  );
+}
+
 export default function OwnerServicePage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const [detail, setDetail] = useState(null);
 
   const [activeCabangs, setActiveCabangs] = useState([]);
   const [range, setRange]       = useState('today');
-  const [cabangId, setCabangId] = useState('');
+  const [cabangId, setCabangId] = useCabangTerpilih();
 
   const [summary, setSummary]     = useState(null);
   const [analytics, setAnalytics] = useState(null);
@@ -550,10 +612,11 @@ export default function OwnerServicePage() {
             onSearch={setSearch}
             statusFilter={statusFilter}
             onStatusFilter={setStatusFilter}
-            onRowClick={item => navigate(`/owner/service/${item._id}`)}
+            onRowClick={setDetail}
           />
         </div>
       )}
+      {detail && <ServiceDetailModal item={detail} onClose={() => setDetail(null)} />}
     </div>
   );
 }

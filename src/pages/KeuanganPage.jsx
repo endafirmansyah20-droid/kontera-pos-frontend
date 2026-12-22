@@ -756,7 +756,9 @@ function KeuanganOwner() {
       const subs = r.data.data?.subscriptions?.filter(s => ['aktif','gratis'].includes(s.status)) || [];
       const list = subs.map(s => s.cabang).filter(Boolean);
       setCabangs(list);
-      if (list.length > 0) setSelectedCabang(list[0]._id);
+      const dariAlamat = new URLSearchParams(window.location.search).get('cabang');
+      const awal = list.find(c => c._id === dariAlamat) || list[0];
+      if (awal) setSelectedCabang(awal._id);
     }).catch(() => {}).finally(() => setLoading(false));
   }, []);
 

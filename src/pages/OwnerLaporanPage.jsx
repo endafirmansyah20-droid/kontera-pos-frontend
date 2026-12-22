@@ -11,6 +11,7 @@ import {
 import toast from 'react-hot-toast';
 import api, { ownerAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import useCabangTerpilih from '../hooks/useCabangTerpilih';
 import { Modal } from '../components/UI';
 import { formatRupiah, formatDateTime } from '../utils/helpers';
 import { PANEL_STYLE } from '../utils/ownerTheme';
@@ -386,7 +387,7 @@ function ClosingDetailModal({ open, onClose, data, loading }) {
 }
 
 function TabRiwayatClosing({ user, activeCabangs }) {
-  const [cabangId, setCabangId]   = useState('');
+  const [cabangId, setCabangId] = useCabangTerpilih();
   const [typeFilter, setTypeFilter] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate]     = useState('');
@@ -742,7 +743,7 @@ function PembelianDetailModal({ open, onClose, data, loading }) {
 }
 
 function TabRiwayatPembelian({ user, activeCabangs }) {
-  const [cabangId, setCabangId] = useState('');
+  const [cabangId, setCabangId] = useCabangTerpilih();
   const [supplier, setSupplier] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate]   = useState('');
@@ -1196,7 +1197,7 @@ function ProportionBar({ ritelShare, grosirShare }) {
   );
 }
 
-function TabRitelGrosir({ data, loading, year, month, setMonth, reload }) {
+function TabRitelGrosir({ activeCabangs, cabangId, setCabangId, data, loading, year, month, setMonth, reload }) {
   // Extract dari breakdownMode (defensif — bisa object atau array)
   const bm = data?.breakdownMode ?? {};
   let ritel  = bm.ritel  ?? bm.retail ?? null;
@@ -1221,6 +1222,7 @@ function TabRitelGrosir({ data, loading, year, month, setMonth, reload }) {
           Perbandingan penjualan ritel vs grosir · {MONTH_FULL[month - 1]} {year}
         </p>
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <CabangDropdown value={cabangId} onChange={setCabangId} cabangs={activeCabangs} />
           <select value={month} onChange={e => setMonth(Number(e.target.value))}
             style={{ ...controlBase, cursor: 'pointer' }} title="Pilih bulan">
             {MONTH_FULL.map((n, i) => (
@@ -1278,7 +1280,7 @@ export default function OwnerLaporanPage() {
   // Bulanan: tahunan (tanpa month). RitelGrosir: per-bulan.
   const now = new Date();
   const [reportYear, setReportYear]     = useState(now.getFullYear());
-  const [reportCabang, setReportCabang] = useState('');
+  const [reportCabang, setReportCabang] = useCabangTerpilih();
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
 
   const [monthlyData, setMonthlyData]   = useState(null);
@@ -1347,6 +1349,8 @@ export default function OwnerLaporanPage() {
       )}
       {activeTab === 'ritelGrosir' && (
         <TabRitelGrosir
+          activeCabangs={activeCabangs}
+          cabangId={reportCabang} setCabangId={setReportCabang}
           data={ritelGrosirData} loading={ritelGrosirLoading}
           year={reportYear}
           month={selectedMonth} setMonth={setSelectedMonth}

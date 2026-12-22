@@ -122,6 +122,12 @@ const OWNER_TITLE_MAP = {
   '/pengaturan':      'Pengaturan',
 };
 
+// Halaman rincian (alamatnya punya id) ikut judul rinciannya sendiri.
+const ownerTitle = (pathname) => OWNER_TITLE_MAP[pathname]
+  || (pathname.startsWith('/owner/cabang/')   && 'Detail Cabang')
+  || (pathname.startsWith('/owner/karyawan/') && 'Detail Karyawan')
+  || 'KonterA';
+
 function getInitials(name = '') {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return '?';
@@ -360,7 +366,7 @@ function NotifBell({ mobile = false }) {
 
 function OwnerTopBar({ user, showBell }) {
   const location = useLocation();
-  const title = OWNER_TITLE_MAP[location.pathname] || 'Dashboard';
+  const title = ownerTitle(location.pathname);
   const dateStr = new Intl.DateTimeFormat('id-ID', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   }).format(new Date());

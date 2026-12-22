@@ -3,7 +3,7 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
   LayoutDashboard, ShoppingCart, Package, Wallet, Wallet2,
-  BarChart2, BarChart3, Users, Settings, LogOut, Smartphone, Menu, X,
+  BarChart3, Users, FileText, Settings, LogOut, Smartphone, Menu, X,
   Calculator, Wrench, Building2, ChevronRight, Store, CreditCard,
   Moon, Sun, Lock, Bell, HelpCircle, Fingerprint
 } from 'lucide-react';
@@ -19,22 +19,24 @@ const SUPER_NAV = [
   { to: '/pengaturan',    icon: Settings,        label: 'Pengaturan'    },
 ];
 
-// Nav untuk owner
+// Nav untuk owner. `grup` = judul kelompok yang tampil sebelum menu itu.
 const OWNER_NAV = [
-  { to: '/owner',           icon: LayoutDashboard, label: 'Dashboard'  },
+  { to: '/owner',           icon: LayoutDashboard, label: 'Dashboard',  grup: 'Ringkasan' },
   { to: '/owner/cabang',    icon: Building2,       label: 'Cabang'     },
-  { to: '/owner/karyawan',  icon: BarChart2,       label: 'Karyawan'   },
-  { to: '/owner/absensi',   icon: Fingerprint,     label: 'Absensi'    },
-  { to: '/owner/stok',      icon: Package,         label: 'Stok'       },
+  { to: '/owner/stok',      icon: Package,         label: 'Stok',       grup: 'Operasional' },
   { to: '/owner/saldo',     icon: Wallet,          label: 'Saldo'      },
   { to: '/owner/penjualan', icon: BarChart3,       label: 'Penjualan'  },
   { to: '/owner/service',   icon: Wrench,          label: 'Service HP' },
   { to: '/keuangan',        icon: Wallet2,         label: 'Keuangan'   },
-  { to: '/owner/laporan',   icon: BarChart3,       label: 'Laporan'    },
-  { to: '/pengaturan',      icon: Settings,        label: 'Pengaturan' },
+  { to: '/owner/laporan',   icon: FileText,        label: 'Laporan'    },
+  { to: '/owner/karyawan',  icon: Users,           label: 'Karyawan',   grup: 'Tim' },
+  { to: '/owner/absensi',   icon: Fingerprint,     label: 'Absensi'    },
+  { to: '/pengaturan',      icon: Settings,        label: 'Pengaturan', grup: 'Lainnya' },
   { to: '/owner/notifikasi',icon: Bell,            label: 'Notifikasi' },
   { to: '/owner/bantuan',   icon: HelpCircle,      label: 'Bantuan'    },
 ];
+// Menu Owner di bilah bawah HP; sisanya masuk "Lainnya".
+const OWNER_BOTTOM_KEYS = ['/owner', '/owner/cabang', '/owner/karyawan', '/owner/absensi'];
 
 // Nav untuk admin & karyawan
 const navItems = [
@@ -50,6 +52,11 @@ const navItems = [
   { to: '/pelanggan',   icon: Users,           label: 'Pelanggan' },
   { to: '/pengaturan',  icon: Settings,        label: 'Pengaturan', adminOnly: true },
 ];
+
+// Menu tetap menyala di halaman rinciannya, misalnya /owner/cabang/<id> → Cabang.
+// '/owner' harus sama persis karena menjadi awalan semua menu Owner.
+const menuAktif = (to, pathname) =>
+  pathname === to || (to !== '/owner' && pathname.startsWith(`${to}/`));
 
 const BOTTOM_NAV_KEYS = ['/dashboard', '/transaksi', '/stok', '/saldo', '/absensi', '/owner'];
 
@@ -128,15 +135,15 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
   const mainItems = isSuperAdmin
     ? SUPER_NAV.slice(0, 4)
     : isOwner
-      ? OWNER_NAV.slice(0, 4)
+      ? OWNER_NAV.filter(item => OWNER_BOTTOM_KEYS.includes(item.to))
       : activeNav.filter(item => BOTTOM_NAV_KEYS.includes(item.to));
 
   const moreItems = isSuperAdmin
     ? []
     : isOwner
-      ? OWNER_NAV.slice(4)
+      ? OWNER_NAV.filter(item => !OWNER_BOTTOM_KEYS.includes(item.to))
       : activeNav.filter(item => !BOTTOM_NAV_KEYS.includes(item.to));
-  const isMoreActive = moreItems.some(item => location.pathname === item.to);
+  const isMoreActive = moreItems.some(item => menuAktif(item.to, location.pathname));
 
   const roleLabel = isSuperAdmin
     ? '⭐ Super Admin'
@@ -179,18 +186,14 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
             </div>
           </div>
           <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-            {isOwner && (
-              <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-white/70 px-4 mb-1.5">MENU UTAMA</p>
-            )}
-            {activeNav.map(({ to, icon: Icon, label, badge }) => {
+            {activeNav.map(({ to, icon: Icon, label, badge, grup }, i) => {
               const count = badge ? getBadgeCount(badge) : 0;
               return (
                 <React.Fragment key={to}>
-                  {/* Section label "LAINNYA" muncul sebelum /pengaturan hanya untuk Owner */}
-                  {isOwner && to === '/pengaturan' && (
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-white/70 px-4 mt-4 mb-1.5">LAINNYA</p>
+                  {grup && (
+                    <p className={`text-xs font-semibold text-white/75 px-4 mb-1 ${i > 0 ? 'pt-3' : ''}`}>{grup}</p>
                   )}
-                  <NavLink to={to} end
+                  <NavLink to={to} end={to === '/owner'}
                     className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
                     style={({ isActive }) => isOwner && isActive
                       ? { boxShadow: 'inset 3px 0 0 #F59E0B' }
@@ -261,7 +264,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
             <span className="font-bold text-slate-800 text-sm">KonterA</span>
           </div>
           <span className={`text-xs font-semibold uppercase tracking-wider ${isOwner ? 'text-slate-500' : 'text-violet-300/60'}`}>
-            {activeNav.find(i => i.to === location.pathname)?.label || ''}
+            {activeNav.find(i => menuAktif(i.to, location.pathname))?.label || ''}
           </span>
           <div className="flex items-center gap-2">
           {notifBell}
@@ -287,7 +290,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
       <nav className="bottom-nav lg:hidden">
         <div className="flex items-stretch px-1 pt-1">
           {mainItems.map(({ to, icon: Icon, label, badge }) => {
-            const isActive = location.pathname === to;
+            const isActive = menuAktif(to, location.pathname);
             const count = badge ? getBadgeCount(badge) : 0;
             return (
               <NavLink key={to} to={to} end className={`bottom-nav-item ${isActive ? 'active' : ''}`}>
@@ -341,7 +344,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
             </div>
             <div className="px-3 py-3 space-y-0.5">
               {moreItems.map(({ to, icon: Icon, label, badge }) => {
-                const isActive = location.pathname === to;
+                const isActive = menuAktif(to, location.pathname);
                 const count = badge ? getBadgeCount(badge) : 0;
                 return (
                   <NavLink key={to} to={to} onClick={() => setDrawerOpen(false)}

@@ -232,10 +232,6 @@ function RecentActivity({ items, loading }) {
       <div className="px-5 py-4 flex items-center justify-between"
         style={{ borderBottom: '1px solid #e2e8f0' }}>
         <h4 className="font-bold text-sm tracking-tight" style={{ color: '#1e293b' }}>Aktivitas Terbaru</h4>
-        <a href="#" onClick={(e) => e.preventDefault()}
-          className="text-xs font-semibold" style={{ color: '#2563eb' }}>
-          Lihat semua
-        </a>
       </div>
       {loading ? (
         <div className="p-8 flex justify-center">

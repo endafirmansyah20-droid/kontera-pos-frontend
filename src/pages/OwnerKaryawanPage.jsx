@@ -4,6 +4,7 @@ import { RefreshCw, Users, Search, Shield, UserCheck, UserX } from 'lucide-react
 import toast from 'react-hot-toast';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import useCabangTerpilih from '../hooks/useCabangTerpilih';
 import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
 
 
@@ -73,7 +74,7 @@ export default function OwnerKaryawanPage() {
   const [cabangList, setCabangList] = useState([]);
   const [users, setUsers]           = useState([]);
   const [loading, setLoading]       = useState(true);
-  const [cabangId, setCabangId]     = useState('');
+  const [cabangId, setCabangId] = useCabangTerpilih();
   const [search, setSearch]         = useState('');
 
   const loadCabangs = useCallback(async () => {

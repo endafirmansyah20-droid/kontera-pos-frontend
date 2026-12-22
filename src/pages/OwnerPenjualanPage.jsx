@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import useCabangTerpilih from '../hooks/useCabangTerpilih';
 import { formatRupiah, PAYMENT_LABELS } from '../utils/helpers';
 import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
 
@@ -514,7 +515,7 @@ export default function OwnerPenjualanPage() {
   const [analytics, setAnalytics] = useState(null);
   const [activeCabangs, setActiveCabangs] = useState([]);
   const [range, setRange]       = useState('today');
-  const [cabangId, setCabangId] = useState('');
+  const [cabangId, setCabangId] = useCabangTerpilih();
   const [loading, setLoading]   = useState(true);
 
   const loadCabangs = useCallback(async () => {
