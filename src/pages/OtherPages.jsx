@@ -13,6 +13,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Legend, LineChart, Line
 } from 'recharts';
+import { PANEL_STYLE, HERO_STYLE, CARD_BG } from '../utils/ownerTheme';
 
 // ─── Nama bulan ───────────────────────────────────────────────
 const NAMA_BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -1229,16 +1230,15 @@ export function PelangganPage() {
 // PengaturanPage.jsx
 // ============================================================
 
-// ─── Owner theme constants (dark glassmorphism) ───────────────────────
-const OWNER_HERO_GRADIENT = 'linear-gradient(120deg, #26215C 0%, #3C3489 50%, #7F77DD 100%)';
+// ─── Owner theme constants (tema terang) ───────────────────────
 
 const OWNER_AVATAR_COLORS = [
-  { bg: 'rgba(127,119,221,0.25)', color: '#AFA9EC' }, // ungu
-  { bg: 'rgba(251,146,60,0.22)',  color: '#FDBA74' }, // oranye
-  { bg: 'rgba(59,130,246,0.22)',  color: '#93C5FD' }, // biru
-  { bg: 'rgba(16,185,129,0.22)',  color: '#6EE7B7' }, // hijau
-  { bg: 'rgba(236,72,153,0.22)',  color: '#F9A8D4' }, // pink
-  { bg: 'rgba(234,179,8,0.22)',   color: '#FDE68A' }, // amber
+  { bg: 'rgba(127,119,221,0.25)', color: '#7c3aed' }, // ungu
+  { bg: 'rgba(251,146,60,0.22)',  color: '#c2410c' }, // oranye
+  { bg: 'rgba(59,130,246,0.22)',  color: '#2563eb' }, // biru
+  { bg: 'rgba(16,185,129,0.22)',  color: '#047857' }, // hijau
+  { bg: 'rgba(236,72,153,0.22)',  color: '#be185d' }, // pink
+  { bg: 'rgba(234,179,8,0.22)',   color: '#a16207' }, // amber
 ];
 
 // Hash sederhana → index warna avatar (stabil per user)
@@ -1251,17 +1251,17 @@ const ownerHashIdx = (s = '', len = 1) => {
 // Style baseline untuk input di modal dark
 const OWNER_DARK_INPUT_STYLE = {
   width: '100%',
-  background: 'rgba(255,255,255,0.06)',
-  border: '0.5px solid rgba(255,255,255,0.15)',
+  background: '#fff',
+  border: '1px solid #e2e8f0',
   borderRadius: 10,
   padding: '10px 12px',
-  color: '#fff',
+  color: '#1e293b',
   fontSize: 13,
   outline: 'none',
 };
 const OWNER_DARK_LABEL_STYLE = {
   display: 'block',
-  color: 'rgba(255,255,255,0.75)',
+  color: '#475569',
   fontSize: 11,
   fontWeight: 600,
   textTransform: 'uppercase',
@@ -1281,25 +1281,25 @@ function OwnerDarkModal({ open, onClose, title, children, size = 'sm' }) {
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
     }}>
       <div onClick={e => e.stopPropagation()} style={{
-        background: 'linear-gradient(180deg, #2A2569 0%, #241F55 100%)',
-        border: '0.5px solid rgba(255,255,255,0.12)',
+        background: '#fff',
+        border: '1px solid #e2e8f0',
         borderRadius: 16,
         width: '100%', maxWidth: maxW, maxHeight: '90vh',
         display: 'flex', flexDirection: 'column',
-        boxShadow: '0 24px 60px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08)',
+        boxShadow: '0 24px 60px rgba(0,0,0,0.25)',
       }}>
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           padding: '14px 20px',
-          borderBottom: '0.5px solid rgba(255,255,255,0.10)',
+          borderBottom: '1px solid #e2e8f0',
           flexShrink: 0,
         }}>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#fff' }}>{title}</h3>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#1e293b' }}>{title}</h3>
           <button onClick={onClose} style={{
             width: 32, height: 32, borderRadius: '50%',
-            background: 'rgba(255,255,255,0.08)',
-            border: '0.5px solid rgba(255,255,255,0.10)',
-            color: 'rgba(255,255,255,0.75)',
+            background: '#fff',
+            border: '1px solid #e2e8f0',
+            color: '#475569',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             cursor: 'pointer',
           }}>
@@ -1319,12 +1319,12 @@ function OwnerPrimaryBtn({ children, style = {}, disabled = false, ...rest }) {
     <button {...rest} disabled={disabled} style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
       padding: '9px 16px', borderRadius: 10,
-      background: disabled ? 'rgba(127,119,221,0.35)' : '#7F77DD',
+      background: disabled ? '#94a3b8' : '#2563eb',
       color: '#fff',
-      border: '1px solid rgba(255,255,255,0.15)',
+      border: '1px solid #e2e8f0',
       fontSize: 12, fontWeight: 700,
       cursor: disabled ? 'not-allowed' : 'pointer',
-      boxShadow: disabled ? 'none' : '0 4px 12px -2px rgba(127,119,221,0.4)',
+      boxShadow: disabled ? 'none' : '0 4px 12px -2px rgba(37,99,235,0.4)',
       transition: 'background 0.15s',
       ...style,
     }}>{children}</button>
@@ -1332,18 +1332,18 @@ function OwnerPrimaryBtn({ children, style = {}, disabled = false, ...rest }) {
 }
 function OwnerGhostBtn({ children, style = {}, tone = 'default', disabled = false, ...rest }) {
   const toneColor = {
-    default: '#fff',
-    danger:  '#FCA5A5',
-    success: '#86EFAC',
-    warning: '#FDE68A',
-  }[tone] || '#fff';
+    default: '#1e293b',
+    danger:  '#dc2626',
+    success: '#15803d',
+    warning: '#a16207',
+  }[tone] || '#1e293b';
   return (
     <button {...rest} disabled={disabled} style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
       padding: '8px 12px', borderRadius: 10,
-      background: 'rgba(255,255,255,0.06)',
+      background: '#fff',
       color: toneColor,
-      border: '0.5px solid rgba(255,255,255,0.15)',
+      border: '1px solid #e2e8f0',
       fontSize: 12, fontWeight: 600,
       cursor: disabled ? 'not-allowed' : 'pointer',
       opacity: disabled ? 0.55 : 1,
@@ -1450,13 +1450,12 @@ function OwnerUserManagement() {
   return (
     <>
       <div style={{
-        background: OWNER_HERO_GRADIENT, borderRadius: 12, padding: 16,
-        boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
+        ...PANEL_STYLE, padding: 16,
       }}>
         <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
           <div>
-            <h3 style={{ margin: 0, color: '#fff', fontSize: 15, fontWeight: 700 }}>Manajemen Pengguna</h3>
-            <p style={{ margin: '2px 0 0', color: 'rgba(255,255,255,0.6)', fontSize: 11 }}>
+            <h3 style={{ margin: 0, color: '#1e293b', fontSize: 15, fontWeight: 700 }}>Manajemen Pengguna</h3>
+            <p style={{ margin: '2px 0 0', color: '#64748b', fontSize: 11 }}>
               {users.length} terdaftar · lintas cabang
             </p>
           </div>
@@ -1466,8 +1465,8 @@ function OwnerUserManagement() {
         </div>
         {users.length === 0 ? (
           <div style={{ padding: 32, textAlign: 'center' }}>
-            <Users size={32} style={{ color: 'rgba(255,255,255,0.25)', margin: '0 auto 12px', display: 'block' }} />
-            <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13, margin: 0 }}>Belum ada pengguna</p>
+            <Users size={32} style={{ color: '#94a3b8', margin: '0 auto 12px', display: 'block' }} />
+            <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>Belum ada pengguna</p>
           </div>
         ) : (
           <div>
@@ -1479,7 +1478,7 @@ function OwnerUserManagement() {
                   style={{
                     display: 'flex', alignItems: 'center', gap: 12,
                     padding: '12px 4px',
-                    borderBottom: isLast ? 'none' : '0.5px solid rgba(255,255,255,0.08)',
+                    borderBottom: isLast ? 'none' : '1px solid #e2e8f0',
                     opacity: u.isActive ? 1 : 0.55,
                     flexWrap: 'wrap',
                   }}>
@@ -1488,23 +1487,23 @@ function OwnerUserManagement() {
                     background: av.bg, color: av.color,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     fontWeight: 700, fontSize: 14, flexShrink: 0,
-                    border: '0.5px solid rgba(255,255,255,0.1)',
+                    border: '1px solid #e2e8f0',
                   }}>
                     {u.name?.[0]?.toUpperCase() || '?'}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ margin: 0, color: '#fff', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <p style={{ margin: 0, color: '#1e293b', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {u.name}
                     </p>
-                    <p style={{ margin: '2px 0 0', color: 'rgba(255,255,255,0.55)', fontSize: 11 }}>
+                    <p style={{ margin: '2px 0 0', color: '#64748b', fontSize: 11 }}>
                       @{u.username} · <span style={{ textTransform: 'capitalize' }}>{u.role}</span>
-                      {u.cabang?.nama && <span style={{ color: '#AFA9EC', marginLeft: 4 }}>· {u.cabang.nama}</span>}
+                      {u.cabang?.nama && <span style={{ color: '#7c3aed', marginLeft: 4 }}>· {u.cabang.nama}</span>}
                     </p>
                   </div>
                   <span style={{
                     padding: '3px 8px', borderRadius: 6,
                     background: u.isActive ? 'rgba(16,185,129,0.20)' : 'rgba(148,163,184,0.20)',
-                    color: u.isActive ? '#6EE7B7' : 'rgba(255,255,255,0.65)',
+                    color: u.isActive ? '#047857' : '#475569',
                     border: `0.5px solid ${u.isActive ? 'rgba(16,185,129,0.35)' : 'rgba(148,163,184,0.30)'}`,
                     fontSize: 10, fontWeight: 700, flexShrink: 0, whiteSpace: 'nowrap',
                   }}>
@@ -1556,7 +1555,7 @@ function OwnerUserManagement() {
               <button type="button" onClick={() => setShowPw(!showPw)}
                 style={{
                   position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
-                  background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.6)',
+                  background: 'transparent', border: 'none', color: '#64748b',
                   cursor: 'pointer', display: 'flex', alignItems: 'center',
                 }}>
                 {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -1643,7 +1642,7 @@ function OwnerUserManagement() {
             border: '0.5px solid rgba(251,191,36,0.35)',
             borderRadius: 10, padding: 12,
           }}>
-            <p style={{ margin: 0, color: '#FDE68A', fontSize: 11, lineHeight: 1.5 }}>
+            <p style={{ margin: 0, color: '#a16207', fontSize: 11, lineHeight: 1.5 }}>
               ⚠️ Password lama akan <strong>terhapus permanen</strong>. Pastikan kamu memberitahu password baru ke user.
             </p>
           </div>
@@ -1663,8 +1662,8 @@ function OwnerUserManagement() {
                 flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                 padding: '10px 16px', borderRadius: 10,
                 background: resetting ? 'rgba(245,158,11,0.5)' : '#F59E0B',
-                color: '#fff',
-                border: '1px solid rgba(255,255,255,0.15)',
+                color: '#1e293b',
+                border: '1px solid #e2e8f0',
                 fontSize: 12, fontWeight: 700,
                 cursor: resetting ? 'not-allowed' : 'pointer',
                 boxShadow: resetting ? 'none' : '0 4px 12px -2px rgba(245,158,11,0.4)',
@@ -1929,15 +1928,14 @@ export function PengaturanPage() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
         className="animate-fade-in-up max-w-3xl pb-24 lg:pb-0">
 
-        {/* Header dark */}
+        {/* Header */}
         <div style={{
-          background: OWNER_HERO_GRADIENT, borderRadius: 12, padding: 16,
-          boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
+          ...HERO_STYLE, borderRadius: 12, padding: 16,
         }}>
           <div className="flex items-start gap-3 flex-wrap">
             <div style={{
               width: 40, height: 40, borderRadius: 10,
-              background: 'rgba(255,255,255,0.10)',
+              background: 'rgba(255,255,255,0.18)',
               border: '1px solid rgba(255,255,255,0.15)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0,
@@ -1946,7 +1944,7 @@ export function PengaturanPage() {
             </div>
             <div style={{ minWidth: 0, flex: 1 }}>
               <h1 style={{ margin: 0, color: '#fff', fontSize: 18, fontWeight: 700 }}>Pengaturan</h1>
-              <p style={{ margin: '2px 0 0', color: 'rgba(255,255,255,0.65)', fontSize: 12 }}>
+              <p style={{ margin: '2px 0 0', color: 'rgba(255,255,255,0.9)', fontSize: 12 }}>
                 Akun & manajemen pengguna lintas cabang
               </p>
             </div>
@@ -1955,16 +1953,16 @@ export function PengaturanPage() {
 
         {/* Password Akun */}
         <div style={{
-          background: 'rgba(255,255,255,0.06)',
-          border: '0.5px solid rgba(255,255,255,0.1)',
+          background: CARD_BG,
+          border: '1px solid #e2e8f0',
           borderRadius: 12,
           padding: 16,
-          backdropFilter: 'blur(6px)',
+          
         }}>
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <h3 style={{ margin: 0, color: '#fff', fontSize: 14, fontWeight: 700 }}>Password Akun</h3>
-              <p style={{ margin: '2px 0 0', color: 'rgba(255,255,255,0.6)', fontSize: 11 }}>
+              <h3 style={{ margin: 0, color: '#1e293b', fontSize: 14, fontWeight: 700 }}>Password Akun</h3>
+              <p style={{ margin: '2px 0 0', color: '#64748b', fontSize: 11 }}>
                 Ganti password login kamu sendiri
               </p>
             </div>
@@ -1976,19 +1974,19 @@ export function PengaturanPage() {
 
         {/* Katalog Hadiah (Reward) */}
         <div style={{
-          background: 'rgba(255,255,255,0.06)',
-          border: '0.5px solid rgba(255,255,255,0.1)',
+          background: CARD_BG,
+          border: '1px solid #e2e8f0',
           borderRadius: 12,
           padding: 16,
-          backdropFilter: 'blur(6px)',
+          
         }}>
           <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
             <div>
-              <h3 style={{ margin: 0, color: '#fff', fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Gift size={14} style={{ color: '#FDE68A' }} />
+              <h3 style={{ margin: 0, color: '#1e293b', fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Gift size={14} style={{ color: '#a16207' }} />
                 Katalog Hadiah (Reward)
               </h3>
-              <p style={{ margin: '2px 0 0', color: 'rgba(255,255,255,0.6)', fontSize: 11 }}>
+              <p style={{ margin: '2px 0 0', color: '#64748b', fontSize: 11 }}>
                 Daftar hadiah yang bisa ditukar pelanggan dengan poin
               </p>
             </div>
@@ -2002,8 +2000,8 @@ export function PengaturanPage() {
           </div>
           {rewards.length === 0 ? (
             <div style={{ padding: 32, textAlign: 'center' }}>
-              <Gift size={32} style={{ color: 'rgba(255,255,255,0.25)', margin: '0 auto 12px', display: 'block' }} />
-              <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13, margin: 0 }}>
+              <Gift size={32} style={{ color: '#94a3b8', margin: '0 auto 12px', display: 'block' }} />
+              <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>
                 Belum ada hadiah. Tambahkan hadiah untuk pelanggan!
               </p>
             </div>
@@ -2015,7 +2013,7 @@ export function PengaturanPage() {
                   <div key={r._id} style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                     padding: '12px 4px', gap: 10,
-                    borderBottom: isLast ? 'none' : '0.5px solid rgba(255,255,255,0.08)',
+                    borderBottom: isLast ? 'none' : '1px solid #e2e8f0',
                     opacity: r.isActive ? 1 : 0.55,
                     flexWrap: 'wrap',
                   }}>
@@ -2032,20 +2030,20 @@ export function PengaturanPage() {
                           : <span>🎁</span>}
                       </div>
                       <div style={{ minWidth: 0 }}>
-                        <p style={{ margin: 0, color: '#fff', fontSize: 13, fontWeight: 700 }}>{r.name}</p>
+                        <p style={{ margin: 0, color: '#1e293b', fontSize: 13, fontWeight: 700 }}>{r.name}</p>
                         {r.description && (
-                          <p style={{ margin: '2px 0 0', color: 'rgba(255,255,255,0.55)', fontSize: 11 }}>{r.description}</p>
+                          <p style={{ margin: '2px 0 0', color: '#64748b', fontSize: 11 }}>{r.description}</p>
                         )}
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 3, flexWrap: 'wrap' }}>
-                          <span style={{ color: '#FDE68A', fontSize: 11, fontWeight: 700 }}>
+                          <span style={{ color: '#a16207', fontSize: 11, fontWeight: 700 }}>
                             ⭐ {r.pointsRequired?.toLocaleString('id-ID')} poin
                           </span>
-                          <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 11 }}>Stok: {r.stock}</span>
+                          <span style={{ color: '#64748b', fontSize: 11 }}>Stok: {r.stock}</span>
                           {!r.isActive && (
                             <span style={{
                               padding: '2px 6px', borderRadius: 5,
                               background: 'rgba(148,163,184,0.20)',
-                              color: 'rgba(255,255,255,0.65)',
+                              color: '#475569',
                               fontSize: 10, fontWeight: 600,
                             }}>Nonaktif</span>
                           )}
@@ -2114,7 +2112,7 @@ export function PengaturanPage() {
                 onChange={e => setChangePwForm(f => ({ ...f, confirmPassword: e.target.value }))} />
             </div>
             {changePwForm.newPassword && changePwForm.confirmPassword && changePwForm.newPassword !== changePwForm.confirmPassword && (
-              <p style={{ margin: 0, color: '#FCA5A5', fontSize: 11 }}>⚠️ Password tidak cocok</p>
+              <p style={{ margin: 0, color: '#dc2626', fontSize: 11 }}>⚠️ Password tidak cocok</p>
             )}
             <div style={{ display: 'flex', gap: 10, paddingTop: 4 }}>
               <OwnerGhostBtn onClick={() => setShowChangePw(false)} style={{ flex: 1, padding: '10px 16px' }}>Batal</OwnerGhostBtn>
@@ -2162,7 +2160,7 @@ export function PengaturanPage() {
                 onChange={e => setRewardForm(f => ({ ...f, image: e.target.value }))} />
             </div>
             {editReward && (
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'rgba(255,255,255,0.75)', fontSize: 12, cursor: 'pointer' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#475569', fontSize: 12, cursor: 'pointer' }}>
                 <input type="checkbox"
                   checked={rewardForm.isActive !== false}
                   onChange={e => setRewardForm(f => ({ ...f, isActive: e.target.checked }))} />

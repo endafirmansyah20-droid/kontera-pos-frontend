@@ -9,22 +9,22 @@ import api, { ownerAPI, mediaUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Modal } from '../components/UI';
 import { formatDate, formatDateTime } from '../utils/helpers';
+import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
 
 // ── Theme ────────────────────────────────────────────────────────
-const HERO_GRADIENT = 'linear-gradient(120deg, #26215C 0%, #3C3489 50%, #7F77DD 100%)';
 const PAGE_SIZE = 20;
 
 const STATUS_META = {
-  hadir: { label: 'Hadir', bg: 'rgba(110,231,183,0.15)', color: '#6EE7B7', ring: 'rgba(110,231,183,0.35)' },
-  izin:  { label: 'Izin',  bg: 'rgba(147,197,253,0.15)', color: '#93C5FD', ring: 'rgba(147,197,253,0.35)' },
-  sakit: { label: 'Sakit', bg: 'rgba(216,180,254,0.15)', color: '#D8B4FE', ring: 'rgba(216,180,254,0.35)' },
-  cuti:  { label: 'Cuti',  bg: 'rgba(175,169,236,0.15)', color: '#AFA9EC', ring: 'rgba(175,169,236,0.35)' },
+  hadir: { label: 'Hadir', bg: 'rgba(110,231,183,0.15)', color: '#047857', ring: 'rgba(110,231,183,0.35)' },
+  izin:  { label: 'Izin',  bg: 'rgba(147,197,253,0.15)', color: '#2563eb', ring: 'rgba(147,197,253,0.35)' },
+  sakit: { label: 'Sakit', bg: 'rgba(216,180,254,0.15)', color: '#7e22ce', ring: 'rgba(216,180,254,0.35)' },
+  cuti:  { label: 'Cuti',  bg: 'rgba(175,169,236,0.15)', color: '#7c3aed', ring: 'rgba(175,169,236,0.35)' },
 };
 
 const APPROVAL_META = {
-  pending:   { label: 'Menunggu',  bg: 'rgba(252,211,77,0.15)',  color: '#FCD34D', ring: 'rgba(252,211,77,0.35)' },
-  disetujui: { label: 'Disetujui', bg: 'rgba(110,231,183,0.15)', color: '#6EE7B7', ring: 'rgba(110,231,183,0.35)' },
-  ditolak:   { label: 'Ditolak',   bg: 'rgba(248,113,113,0.15)', color: '#F87171', ring: 'rgba(248,113,113,0.35)' },
+  pending:   { label: 'Menunggu',  bg: 'rgba(252,211,77,0.15)',  color: '#b45309', ring: 'rgba(252,211,77,0.35)' },
+  disetujui: { label: 'Disetujui', bg: 'rgba(110,231,183,0.15)', color: '#047857', ring: 'rgba(110,231,183,0.35)' },
+  ditolak:   { label: 'Ditolak',   bg: 'rgba(248,113,113,0.15)', color: '#dc2626', ring: 'rgba(248,113,113,0.35)' },
 };
 
 const STATUS_FILTERS = [
@@ -43,16 +43,16 @@ const APPROVAL_FILTERS = [
 ];
 
 const AVATAR_COLORS = [
-  { bg: 'rgba(127,119,221,0.25)', color: '#AFA9EC' },
-  { bg: 'rgba(251,146,60,0.22)',  color: '#FDBA74' },
-  { bg: 'rgba(59,130,246,0.22)',  color: '#93C5FD' },
-  { bg: 'rgba(16,185,129,0.22)',  color: '#6EE7B7' },
+  { bg: 'rgba(127,119,221,0.25)', color: '#7c3aed' },
+  { bg: 'rgba(251,146,60,0.22)',  color: '#c2410c' },
+  { bg: 'rgba(59,130,246,0.22)',  color: '#2563eb' },
+  { bg: 'rgba(16,185,129,0.22)',  color: '#047857' },
 ];
 
 const controlBase = {
-  background: 'rgba(255,255,255,0.08)',
-  border: '0.5px solid rgba(255,255,255,0.15)',
-  color: '#fff', borderRadius: 10,
+  background: '#fff',
+  border: '1px solid #e2e8f0',
+  color: '#1e293b', borderRadius: 10,
   padding: '7px 10px', fontSize: 12,
   outline: 'none',
 };
@@ -118,15 +118,14 @@ const formatDurasiKompak = (menit) => {
 function GradientPanel({ children, style = {}, className = '' }) {
   return (
     <div className={className} style={{
-      background: HERO_GRADIENT, borderRadius: 12, padding: 16,
-      boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
+      ...PANEL_STYLE, padding: 16,
       ...style,
     }}>{children}</div>
   );
 }
 
 function StatusBadge({ status }) {
-  const m = STATUS_META[status] || { label: status || '-', bg: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.7)', ring: 'rgba(255,255,255,0.1)' };
+  const m = STATUS_META[status] || { label: status || '-', bg: '#fff', color: '#475569', ring: '#e2e8f0' };
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center',
@@ -155,13 +154,13 @@ function ApprovalBadge({ approval }) {
   );
 }
 
-function SummaryCard({ icon: Icon, label, value, color = '#AFA9EC' }) {
+function SummaryCard({ icon: Icon, label, value, color = '#7c3aed' }) {
   return (
     <div
       className="p-2 sm:p-[14px] rounded-lg sm:rounded-xl min-w-0"
       style={{
-        background: 'rgba(255,255,255,0.06)',
-        border: '0.5px solid rgba(255,255,255,0.1)',
+        background: '#fff',
+        border: '1px solid #e2e8f0',
         backdropFilter: 'blur(8px)',
       }}
     >
@@ -179,7 +178,7 @@ function SummaryCard({ icon: Icon, label, value, color = '#AFA9EC' }) {
         <p
           className="uppercase truncate"
           style={{
-            color: 'rgba(255,255,255,0.6)', fontWeight: 600,
+            color: '#64748b', fontWeight: 600,
             letterSpacing: '0.05em', margin: 0,
             fontSize: 'clamp(9px, 2.4vw, 11px)',
           }}
@@ -189,7 +188,7 @@ function SummaryCard({ icon: Icon, label, value, color = '#AFA9EC' }) {
       </div>
       <p
         style={{
-          color: '#fff', fontWeight: 700, margin: 0, lineHeight: 1.1,
+          color: '#1e293b', fontWeight: 700, margin: 0, lineHeight: 1.1,
           fontSize: 'clamp(16px, 4.8vw, 22px)',
         }}
       >
@@ -645,18 +644,18 @@ export default function OwnerAbsensiPage() {
             <div
               className="w-7 h-7 sm:w-[34px] sm:h-[34px] shrink-0 rounded-lg sm:rounded-[10px] flex items-center justify-center"
               style={{
-                background: 'rgba(255,255,255,0.10)',
-                border: '1px solid rgba(255,255,255,0.15)',
+                background: '#f1f5f9',
+                border: '1px solid #e2e8f0',
               }}
             >
-              <Fingerprint size={14} className="sm:hidden" style={{ color: '#fff' }} />
-              <Fingerprint size={16} className="hidden sm:block" style={{ color: '#fff' }} />
+              <Fingerprint size={14} className="sm:hidden" style={{ color: '#1e293b' }} />
+              <Fingerprint size={16} className="hidden sm:block" style={{ color: '#1e293b' }} />
             </div>
             <div className="min-w-0">
-              <h2 className="text-[14px] sm:text-base" style={{ color: '#fff', fontWeight: 700, margin: 0, lineHeight: 1.2 }}>
+              <h2 className="text-[14px] sm:text-base" style={{ color: '#1e293b', fontWeight: 700, margin: 0, lineHeight: 1.2 }}>
                 Absensi Karyawan
               </h2>
-              <p className="text-[10px] sm:text-xs" style={{ color: 'rgba(255,255,255,0.65)', margin: '2px 0 0' }}>
+              <p className="text-[10px] sm:text-xs" style={{ color: '#475569', margin: '2px 0 0' }}>
                 Pantau kehadiran & setujui pengajuan izin
               </p>
             </div>
@@ -689,9 +688,9 @@ export default function OwnerAbsensiPage() {
               className="p-1.5 sm:p-2 shrink-0"
               style={{
                 borderRadius: 10,
-                background: 'rgba(255,255,255,0.08)',
-                border: '0.5px solid rgba(255,255,255,0.15)',
-                color: '#fff', display: 'flex', alignItems: 'center',
+                background: '#fff',
+                border: '1px solid #e2e8f0',
+                color: '#1e293b', display: 'flex', alignItems: 'center',
                 cursor: loading ? 'wait' : 'pointer',
                 opacity: loading ? 0.6 : 1,
               }}
@@ -713,17 +712,17 @@ export default function OwnerAbsensiPage() {
               msOverflowStyle: 'none',
             }}
           >
-            <Filter size={13} className="shrink-0" style={{ color: 'rgba(255,255,255,0.65)' }} />
-            <span className="text-xs shrink-0" style={{ color: 'rgba(255,255,255,0.75)' }}>Status:</span>
+            <Filter size={13} className="shrink-0" style={{ color: '#475569' }} />
+            <span className="text-xs shrink-0" style={{ color: '#475569' }}>Status:</span>
             <div className="flex gap-1 p-1 rounded-lg shrink-0"
-              style={{ background: 'rgba(255,255,255,0.06)', border: '0.5px solid rgba(255,255,255,0.10)' }}>
+              style={{ background: '#fff', border: '1px solid #e2e8f0' }}>
               {STATUS_FILTERS.map(([k, l]) => (
                 <button key={k || 'all-s'} type="button" onClick={() => setStatusFilter(k)}
                   style={{
                     padding: '4px 10px', borderRadius: 6,
                     fontSize: 11, fontWeight: 600, border: 'none', cursor: 'pointer',
-                    background: statusFilter === k ? '#7F77DD' : 'transparent',
-                    color: statusFilter === k ? '#fff' : 'rgba(255,255,255,0.65)',
+                    background: statusFilter === k ? '#2563eb' : 'transparent',
+                    color: statusFilter === k ? '#fff' : '#475569',
                     transition: 'background 0.15s',
                     whiteSpace: 'nowrap',
                     flexShrink: 0,
@@ -741,16 +740,16 @@ export default function OwnerAbsensiPage() {
               msOverflowStyle: 'none',
             }}
           >
-            <span className="text-xs shrink-0" style={{ color: 'rgba(255,255,255,0.75)' }}>Approval:</span>
+            <span className="text-xs shrink-0" style={{ color: '#475569' }}>Approval:</span>
             <div className="flex gap-1 p-1 rounded-lg shrink-0"
-              style={{ background: 'rgba(255,255,255,0.06)', border: '0.5px solid rgba(255,255,255,0.10)' }}>
+              style={{ background: '#fff', border: '1px solid #e2e8f0' }}>
               {APPROVAL_FILTERS.map(([k, l]) => (
                 <button key={k || 'all-a'} type="button" onClick={() => setApprovalFilter(k)}
                   style={{
                     padding: '4px 10px', borderRadius: 6,
                     fontSize: 11, fontWeight: 600, border: 'none', cursor: 'pointer',
-                    background: approvalFilter === k ? '#7F77DD' : 'transparent',
-                    color: approvalFilter === k ? '#fff' : 'rgba(255,255,255,0.65)',
+                    background: approvalFilter === k ? '#2563eb' : 'transparent',
+                    color: approvalFilter === k ? '#fff' : '#475569',
                     transition: 'background 0.15s',
                     whiteSpace: 'nowrap',
                     flexShrink: 0,
@@ -764,17 +763,17 @@ export default function OwnerAbsensiPage() {
       {/* Summary cards — aggregate lintas cabang untuk periode bulan terpilih.
           Mobile: 4-in-a-row biar tetap 1 baris & compact (icon kecil + angka besar). */}
       <div className="grid grid-cols-4 gap-2 sm:gap-3 mb-4">
-        <SummaryCard icon={CheckCircle2} label="Hadir"  value={summaryLoading ? '…' : totals.hadir}  color="#6EE7B7" />
-        <SummaryCard icon={FileText}     label="Izin"   value={summaryLoading ? '…' : totals.izin}   color="#93C5FD" />
-        <SummaryCard icon={AlertCircle}  label="Sakit"  value={summaryLoading ? '…' : totals.sakit}  color="#D8B4FE" />
-        <SummaryCard icon={CalendarDays} label="Cuti"   value={summaryLoading ? '…' : totals.cuti}   color="#AFA9EC" />
+        <SummaryCard icon={CheckCircle2} label="Hadir"  value={summaryLoading ? '…' : totals.hadir}  color="#047857" />
+        <SummaryCard icon={FileText}     label="Izin"   value={summaryLoading ? '…' : totals.izin}   color="#2563eb" />
+        <SummaryCard icon={AlertCircle}  label="Sakit"  value={summaryLoading ? '…' : totals.sakit}  color="#7e22ce" />
+        <SummaryCard icon={CalendarDays} label="Cuti"   value={summaryLoading ? '…' : totals.cuti}   color="#7c3aed" />
       </div>
 
       {/* Pending badge */}
       {pendingCount > 0 && (
         <div style={{
           background: 'linear-gradient(90deg, rgba(252,211,77,0.18) 0%, rgba(251,146,60,0.15) 100%)',
-          border: '0.5px solid rgba(252,211,77,0.45)',
+          border: '1px solid #fbbf24',
           borderRadius: 12, padding: '10px 14px',
           marginBottom: 12,
           display: 'flex', alignItems: 'center', gap: 10,
@@ -785,18 +784,18 @@ export default function OwnerAbsensiPage() {
             border: '1px solid rgba(252,211,77,0.4)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
-            <AlertCircle size={16} style={{ color: '#FCD34D' }} />
+            <AlertCircle size={16} style={{ color: '#b45309' }} />
           </div>
           <div className="flex-1 min-w-0">
-            <p style={{ color: '#fff', fontSize: 13, fontWeight: 700, margin: 0 }}>
+            <p style={{ color: '#1e293b', fontSize: 13, fontWeight: 700, margin: 0 }}>
               {pendingCount} Pengajuan Pending
             </p>
-            <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11, margin: '2px 0 0' }}>
+            <p style={{ color: '#475569', fontSize: 11, margin: '2px 0 0' }}>
               Menunggu persetujuan Owner
             </p>
           </div>
           <span style={{
-            background: '#FCD34D', color: '#78350F',
+            background: '#fcd34d', color: '#78350F',
             padding: '4px 10px', borderRadius: 999,
             fontSize: 12, fontWeight: 800,
           }}>{pendingCount}</span>
@@ -809,22 +808,22 @@ export default function OwnerAbsensiPage() {
           <div style={{ padding: '40px 0', display: 'flex', justifyContent: 'center' }}>
             <div className="animate-spin" style={{
               width: 24, height: 24, borderRadius: '50%',
-              border: '2px solid rgba(255,255,255,0.2)',
-              borderTopColor: '#fff',
+              border: '2px solid #e2e8f0',
+              borderTopColor: '#2563eb',
             }} />
           </div>
         ) : items.length === 0 ? (
           <div style={{
-            background: 'rgba(255,255,255,0.03)',
-            border: '1px dashed rgba(255,255,255,0.12)',
+            background: '#f8fafc',
+            border: '1px dashed #cbd5e1',
             borderRadius: 12, padding: '40px 20px',
             textAlign: 'center',
           }}>
-            <Users size={28} style={{ color: 'rgba(255,255,255,0.35)', margin: '0 auto 10px' }} />
-            <p style={{ color: '#fff', fontSize: 13, fontWeight: 700, margin: 0 }}>
+            <Users size={28} style={{ color: '#64748b', margin: '0 auto 10px' }} />
+            <p style={{ color: '#1e293b', fontSize: 13, fontWeight: 700, margin: 0 }}>
               Tidak ada data absensi
             </p>
-            <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, margin: '4px 0 0' }}>
+            <p style={{ color: '#64748b', fontSize: 12, margin: '4px 0 0' }}>
               Coba ubah filter atau pilih bulan lain.
             </p>
           </div>
@@ -851,15 +850,15 @@ export default function OwnerAbsensiPage() {
                   key={key}
                   onClick={() => openDetail(r)}
                   style={{
-                    background: 'rgba(255,255,255,0.06)',
+                    background: CARD_BG,
                     border: (isPending || hasLemburPending)
-                      ? '0.5px solid rgba(252,211,77,0.45)'
-                      : '0.5px solid rgba(255,255,255,0.1)',
+                      ? '1px solid #fbbf24'
+                      : '1px solid #e2e8f0',
                     borderRadius: 12, padding: 14,
                     cursor: 'pointer', transition: 'background 0.15s',
                   }}
-                  onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
-                  onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.06)'}
+                  onMouseEnter={(e) => e.currentTarget.style.background = '#f1f5f9'}
+                  onMouseLeave={(e) => e.currentTarget.style.background = CARD_BG}
                 >
                   <div className="flex items-start justify-between gap-3">
                     {/* Kiri: avatar + info */}
@@ -870,17 +869,17 @@ export default function OwnerAbsensiPage() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="text-sm font-semibold truncate" style={{ color: '#fff' }}>
+                          <p className="text-sm font-semibold truncate" style={{ color: '#1e293b' }}>
                             {userName || '—'}
                           </p>
                           <StatusBadge status={r.status} />
                           <ApprovalBadge approval={approval} />
                         </div>
-                        <p className="text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.55)' }}>
+                        <p className="text-xs mt-0.5" style={{ color: '#64748b' }}>
                           {cabangName || '—'} · {formatDate(r.tanggal, { weekday: 'short' })}
                         </p>
                         {r.keterangan && (
-                          <p className="text-xs mt-1" style={{ color: 'rgba(255,255,255,0.7)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                          <p className="text-xs mt-1" style={{ color: '#475569', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                             {r.keterangan}
                           </p>
                         )}
@@ -891,22 +890,22 @@ export default function OwnerAbsensiPage() {
                     <div className="text-right shrink-0" style={{ minWidth: 90 }}>
                       {(jamIn || jamOut) ? (
                         <>
-                          <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)', fontFamily: 'monospace', margin: 0 }}>
-                            <LogIn size={10} style={{ display: 'inline', color: '#6EE7B7', verticalAlign: 'middle' }} /> {formatJam(jamIn)}
+                          <p style={{ fontSize: 11, color: '#475569', fontFamily: 'monospace', margin: 0 }}>
+                            <LogIn size={10} style={{ display: 'inline', color: '#047857', verticalAlign: 'middle' }} /> {formatJam(jamIn)}
                           </p>
-                          <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)', fontFamily: 'monospace', margin: '2px 0 0' }}>
-                            <LogOut size={10} style={{ display: 'inline', color: '#FDBA74', verticalAlign: 'middle' }} /> {formatJam(jamOut)}
+                          <p style={{ fontSize: 11, color: '#475569', fontFamily: 'monospace', margin: '2px 0 0' }}>
+                            <LogOut size={10} style={{ display: 'inline', color: '#c2410c', verticalAlign: 'middle' }} /> {formatJam(jamOut)}
                           </p>
                         </>
                       ) : (
-                        <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', fontStyle: 'italic', margin: 0 }}>—</p>
+                        <p style={{ fontSize: 11, color: '#64748b', fontStyle: 'italic', margin: 0 }}>—</p>
                       )}
                     </div>
                   </div>
 
                   {/* Approve/reject buttons */}
                   {isPending && (
-                    <div className="mt-3 pt-3 flex gap-2 justify-end" style={{ borderTop: '0.5px solid rgba(255,255,255,0.1)' }}>
+                    <div className="mt-3 pt-3 flex gap-2 justify-end" style={{ borderTop: '1px solid #e2e8f0' }}>
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); openTolak(r); }}
@@ -915,7 +914,7 @@ export default function OwnerAbsensiPage() {
                           padding: '6px 14px', borderRadius: 8,
                           background: 'rgba(248,113,113,0.15)',
                           border: '0.5px solid rgba(248,113,113,0.35)',
-                          color: '#F87171', fontSize: 12, fontWeight: 600,
+                          color: '#dc2626', fontSize: 12, fontWeight: 600,
                           cursor: approvingId === key ? 'wait' : 'pointer',
                           display: 'inline-flex', alignItems: 'center', gap: 4,
                           opacity: approvingId === key ? 0.6 : 1,
@@ -931,7 +930,7 @@ export default function OwnerAbsensiPage() {
                           padding: '6px 14px', borderRadius: 8,
                           background: 'rgba(110,231,183,0.15)',
                           border: '0.5px solid rgba(110,231,183,0.4)',
-                          color: '#6EE7B7', fontSize: 12, fontWeight: 600,
+                          color: '#047857', fontSize: 12, fontWeight: 600,
                           cursor: approvingId === key ? 'wait' : 'pointer',
                           display: 'inline-flex', alignItems: 'center', gap: 4,
                           opacity: approvingId === key ? 0.6 : 1,
@@ -948,10 +947,10 @@ export default function OwnerAbsensiPage() {
                   {/* Lembur section — tampil kalau record punya embed lembur.
                       Tombol aksi hanya untuk item pending. */}
                   {lemburArr.length > 0 && (
-                    <div className="mt-3 pt-3" style={{ borderTop: '0.5px solid rgba(255,255,255,0.1)' }}>
+                    <div className="mt-3 pt-3" style={{ borderTop: '1px solid #e2e8f0' }}>
                       <div className="flex items-center gap-1.5 mb-2">
-                        <Clock size={12} style={{ color: '#FCD34D' }} />
-                        <span style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.7)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                        <Clock size={12} style={{ color: '#b45309' }} />
+                        <span style={{ fontSize: 10, fontWeight: 700, color: '#475569', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
                           Lembur ({lemburArr.length})
                         </span>
                       </div>
@@ -966,28 +965,28 @@ export default function OwnerAbsensiPage() {
                             : hitungDurasiMenit(l.jamMulai, l.jamSelesai);
                           return (
                             <div key={lId || `${l.jamMulai}-${l.jamSelesai}`} style={{
-                              background: 'rgba(0,0,0,0.15)',
-                              border: '0.5px solid rgba(255,255,255,0.08)',
+                              background: '#f8fafc',
+                              border: '1px solid #e2e8f0',
                               borderRadius: 8, padding: 10,
                             }}>
                               <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <span style={{ fontSize: 11, color: '#fff', fontFamily: 'monospace', fontWeight: 600 }}>
+                                    <span style={{ fontSize: 11, color: '#1e293b', fontFamily: 'monospace', fontWeight: 600 }}>
                                       {formatJamFlex(l.jamMulai)} – {formatJamFlex(l.jamSelesai)}
                                     </span>
-                                    <span style={{ fontSize: 11, color: '#FCD34D', fontWeight: 700 }}>
+                                    <span style={{ fontSize: 11, color: '#b45309', fontWeight: 700 }}>
                                       {formatDurasiKompak(durasi)}
                                     </span>
                                     <ApprovalBadge approval={lApproval} />
                                   </div>
                                   {l.alasan && (
-                                    <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)', margin: '4px 0 0', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                                    <p style={{ fontSize: 11, color: '#475569', margin: '4px 0 0', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                                       {l.alasan}
                                     </p>
                                   )}
                                   {l.alasanTolak && (
-                                    <p style={{ fontSize: 11, color: '#F87171', margin: '4px 0 0' }}>
+                                    <p style={{ fontSize: 11, color: '#dc2626', margin: '4px 0 0' }}>
                                       Ditolak: {l.alasanTolak}
                                     </p>
                                   )}
@@ -995,7 +994,7 @@ export default function OwnerAbsensiPage() {
                               </div>
 
                               {lPending && lId && (
-                                <div className="mt-2 pt-2 flex gap-2 justify-end" style={{ borderTop: '0.5px solid rgba(255,255,255,0.08)' }}>
+                                <div className="mt-2 pt-2 flex gap-2 justify-end" style={{ borderTop: '1px solid #e2e8f0' }}>
                                   <button
                                     type="button"
                                     onClick={(e) => { e.stopPropagation(); handleApproveLembur(lId, false); }}
@@ -1004,7 +1003,7 @@ export default function OwnerAbsensiPage() {
                                       padding: '5px 12px', borderRadius: 7,
                                       background: 'rgba(248,113,113,0.15)',
                                       border: '0.5px solid rgba(248,113,113,0.35)',
-                                      color: '#F87171', fontSize: 11, fontWeight: 600,
+                                      color: '#dc2626', fontSize: 11, fontWeight: 600,
                                       cursor: lLoading ? 'wait' : 'pointer',
                                       display: 'inline-flex', alignItems: 'center', gap: 4,
                                       opacity: lLoading ? 0.6 : 1,
@@ -1020,7 +1019,7 @@ export default function OwnerAbsensiPage() {
                                       padding: '5px 12px', borderRadius: 7,
                                       background: 'rgba(110,231,183,0.15)',
                                       border: '0.5px solid rgba(110,231,183,0.4)',
-                                      color: '#6EE7B7', fontSize: 11, fontWeight: 600,
+                                      color: '#047857', fontSize: 11, fontWeight: 600,
                                       cursor: lLoading ? 'wait' : 'pointer',
                                       display: 'inline-flex', alignItems: 'center', gap: 4,
                                       opacity: lLoading ? 0.6 : 1,
@@ -1034,7 +1033,7 @@ export default function OwnerAbsensiPage() {
                                 </div>
                               )}
                               {lApproval === 'disetujui' && lId && (
-                                <div className="mt-2 pt-2 flex justify-end" style={{ borderTop: '0.5px solid rgba(255,255,255,0.08)' }}>
+                                <div className="mt-2 pt-2 flex justify-end" style={{ borderTop: '1px solid #e2e8f0' }}>
                                   <button
                                     type="button"
                                     onClick={(e) => { e.stopPropagation(); handleApproveLembur(lId, false); }}
@@ -1043,7 +1042,7 @@ export default function OwnerAbsensiPage() {
                                       padding: '5px 12px', borderRadius: 7,
                                       background: 'rgba(248,113,113,0.15)',
                                       border: '0.5px solid rgba(248,113,113,0.35)',
-                                      color: '#F87171', fontSize: 11, fontWeight: 600,
+                                      color: '#dc2626', fontSize: 11, fontWeight: 600,
                                       cursor: lLoading ? 'wait' : 'pointer',
                                       display: 'inline-flex', alignItems: 'center', gap: 4,
                                       opacity: lLoading ? 0.6 : 1,
@@ -1072,9 +1071,9 @@ export default function OwnerAbsensiPage() {
                   type="button" onClick={handleMuatLebih} disabled={loadingMore}
                   style={{
                     padding: '8px 20px', borderRadius: 10,
-                    background: 'rgba(255,255,255,0.08)',
-                    border: '0.5px solid rgba(255,255,255,0.2)',
-                    color: '#fff', fontSize: 12, fontWeight: 600,
+                    background: '#fff',
+                    border: '1px solid #e2e8f0',
+                    color: '#1e293b', fontSize: 12, fontWeight: 600,
                     cursor: loadingMore ? 'wait' : 'pointer',
                     display: 'inline-flex', alignItems: 'center', gap: 6,
                     opacity: loadingMore ? 0.6 : 1,

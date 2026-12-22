@@ -10,6 +10,7 @@ import { Modal, PageHeader, EmptyState, Loader, StatCard, ConfirmDialog } from '
 import { Plus, Trash2, Edit2, TrendingUp, TrendingDown, AlertCircle, DollarSign, Vault, RefreshCw, Building2, Wallet, Banknote, ArrowRightLeft, Lock, CreditCard, CheckCircle, Archive, FileSpreadsheet, FileText } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import { CARD_BG } from '../utils/ownerTheme';
 
 
 // ── SuperAdmin: Peninjauan Keuangan Semua Cabang ───────────────────────────
@@ -244,26 +245,26 @@ function BrankasSection({ isAdmin, cabangId, variant = 'light' }) {
       {/* Brankas Card */}
       {isDark ? (
         <div className="mb-6 min-w-0" style={{
-          background: 'rgba(255,255,255,0.06)',
-          border: '0.5px solid rgba(255,255,255,0.10)',
+          background: CARD_BG,
+          border: '1px solid #e2e8f0',
           borderRadius: 12,
           padding: 16,
         }}>
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0"
-                style={{ background: 'rgba(239,159,39,0.25)', color: '#FAC775' }}>
+                style={{ background: 'rgba(239,159,39,0.25)', color: '#b45309' }}>
                 <Lock size={22} />
               </div>
               <div className="min-w-0">
                 <p style={{
                   fontSize: 11, fontWeight: 600, letterSpacing: '0.05em',
-                  color: '#FAC775', margin: 0, textTransform: 'uppercase',
+                  color: '#b45309', margin: 0, textTransform: 'uppercase',
                 }}>Uang Brankas</p>
-                <p className="text-2xl sm:text-3xl font-black whitespace-nowrap" style={{ color: '#fff', margin: '2px 0 0' }}>
+                <p className="text-2xl sm:text-3xl font-black whitespace-nowrap" style={{ color: '#1e293b', margin: '2px 0 0' }}>
                   {formatRupiah(brankas)}
                 </p>
-                <p className="text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.5)' }}>
+                <p className="text-xs mt-0.5" style={{ color: '#64748b' }}>
                   Disimpan terpisah dari kas harian
                 </p>
               </div>
@@ -274,9 +275,9 @@ function BrankasSection({ isAdmin, cabangId, variant = 'light' }) {
                   onClick={() => { setEditVal(brankas.toString()); setShowEdit(true); }}
                   style={{
                     padding: '8px 12px', borderRadius: 10,
-                    background: 'rgba(255,255,255,0.08)',
-                    border: '0.5px solid rgba(255,255,255,0.15)',
-                    color: '#FAC775', fontSize: 12, fontWeight: 600,
+                    background: '#fff',
+                    border: '1px solid #e2e8f0',
+                    color: '#b45309', fontSize: 12, fontWeight: 600,
                     cursor: 'pointer', display: 'flex', alignItems: 'center',
                     justifyContent: 'center', gap: 6, width: '100%',
                   }}>
@@ -287,7 +288,7 @@ function BrankasSection({ isAdmin, cabangId, variant = 'light' }) {
                   disabled={brankas <= 0}
                   style={{
                     padding: '8px 12px', borderRadius: 10,
-                    background: '#F59E0B', border: 'none',
+                    background: '#b45309', border: 'none',
                     color: '#fff', fontSize: 12, fontWeight: 700,
                     cursor: brankas <= 0 ? 'not-allowed' : 'pointer',
                     display: 'flex', alignItems: 'center',
@@ -301,8 +302,8 @@ function BrankasSection({ isAdmin, cabangId, variant = 'light' }) {
           </div>
 
           {brankas > 0 && (
-            <div className="mt-3 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.10)' }}>
-              <p className="text-xs" style={{ color: 'rgba(255,255,255,0.55)' }}>
+            <div className="mt-3 pt-3" style={{ borderTop: '1px solid #e2e8f0' }}>
+              <p className="text-xs" style={{ color: '#64748b' }}>
                 💡 Gunakan tombol "Ke Kas Tunai" untuk memindahkan uang brankas ke kas operasional
               </p>
             </div>
@@ -436,7 +437,7 @@ const TYPE_COLORS = {
 const cellStyleDark = {
   padding: '12px 16px',
   verticalAlign: 'middle',
-  color: '#fff',
+  color: '#1e293b',
   whiteSpace: 'nowrap',
 };
 
@@ -555,9 +556,9 @@ function ArsipKeuangan({ cabangId = null, variant = 'light' }) {
             value={selectedMonth}
             onChange={e => setSelectedMonth(e.target.value)}
             style={{
-              background: 'rgba(255,255,255,0.08)',
-              border: '0.5px solid rgba(255,255,255,0.15)',
-              color: '#fff', borderRadius: 10,
+              background: '#fff',
+              border: '1px solid #e2e8f0',
+              color: '#1e293b', borderRadius: 10,
               padding: '8px 12px', fontSize: 13,
               cursor: 'pointer', outline: 'none',
               minWidth: 200,
@@ -571,9 +572,9 @@ function ArsipKeuangan({ cabangId = null, variant = 'light' }) {
             <button onClick={exportExcel} disabled={records.length === 0}
               style={{
                 padding: '8px 12px', borderRadius: 10,
-                background: records.length === 0 ? 'rgba(255,255,255,0.05)' : '#10B981',
-                border: '0.5px solid rgba(255,255,255,0.15)',
-                color: records.length === 0 ? 'rgba(255,255,255,0.3)' : '#fff',
+                background: records.length === 0 ? '#f8fafc' : '#10B981',
+                border: '1px solid #e2e8f0',
+                color: records.length === 0 ? '#94a3b8' : '#fff',
                 fontSize: 12, fontWeight: 600,
                 cursor: records.length === 0 ? 'not-allowed' : 'pointer',
                 display: 'flex', alignItems: 'center', gap: 6,
@@ -583,9 +584,9 @@ function ArsipKeuangan({ cabangId = null, variant = 'light' }) {
             <button onClick={exportPDF} disabled={records.length === 0}
               style={{
                 padding: '8px 12px', borderRadius: 10,
-                background: records.length === 0 ? 'rgba(255,255,255,0.05)' : '#EF4444',
-                border: '0.5px solid rgba(255,255,255,0.15)',
-                color: records.length === 0 ? 'rgba(255,255,255,0.3)' : '#fff',
+                background: records.length === 0 ? '#f8fafc' : '#EF4444',
+                border: '1px solid #e2e8f0',
+                color: records.length === 0 ? '#94a3b8' : '#fff',
                 fontSize: 12, fontWeight: 600,
                 cursor: records.length === 0 ? 'not-allowed' : 'pointer',
                 display: 'flex', alignItems: 'center', gap: 6,
@@ -597,34 +598,34 @@ function ArsipKeuangan({ cabangId = null, variant = 'light' }) {
 
         {!selected ? (
           <div className="flex flex-col items-center justify-center gap-2 py-10" style={{
-            background: 'rgba(255,255,255,0.04)',
-            border: '0.5px solid rgba(255,255,255,0.10)',
+            background: '#f8fafc',
+            border: '1px solid #e2e8f0',
             borderRadius: 12,
           }}>
-            <Archive size={28} style={{ color: 'rgba(255,255,255,0.25)' }} />
-            <p className="text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>
+            <Archive size={28} style={{ color: '#94a3b8' }} />
+            <p className="text-sm" style={{ color: '#64748b' }}>
               Pilih bulan untuk melihat arsip
             </p>
           </div>
         ) : loading ? <Loader /> : (
           <div style={{
-            background: 'rgba(255,255,255,0.04)',
-            border: '0.5px solid rgba(255,255,255,0.10)',
+            background: '#f8fafc',
+            border: '1px solid #e2e8f0',
             borderRadius: 12,
             overflow: 'hidden',
           }}>
             <div style={{ overflowX: 'auto' }}>
               <table className="w-full text-sm" style={{ borderCollapse: 'collapse' }}>
                 <thead>
-                  <tr style={{ background: 'rgba(255,255,255,0.04)' }}>
+                  <tr style={{ background: '#f8fafc' }}>
                     {['Tanggal','Tipe','Kategori','Deskripsi','Pihak','Nominal'].map(h => (
                       <th key={h} style={{
                         padding: '12px 16px', textAlign: 'left',
                         fontSize: 10, fontWeight: 700, letterSpacing: '0.06em',
                         textTransform: 'uppercase',
-                        color: 'rgba(255,255,255,0.55)',
+                        color: '#64748b',
                         whiteSpace: 'nowrap',
-                        borderBottom: '1px solid rgba(255,255,255,0.10)',
+                        borderBottom: '1px solid #e2e8f0',
                       }}>{h}</th>
                     ))}
                   </tr>
@@ -633,27 +634,27 @@ function ArsipKeuangan({ cabangId = null, variant = 'light' }) {
                   {records.length === 0 ? (
                     <tr><td colSpan={6} style={{ padding: 32 }}>
                       <div className="flex flex-col items-center justify-center gap-2 py-6">
-                        <Archive size={28} style={{ color: 'rgba(255,255,255,0.25)' }} />
-                        <p className="text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>
+                        <Archive size={28} style={{ color: '#94a3b8' }} />
+                        <p className="text-sm" style={{ color: '#64748b' }}>
                           Tidak ada catatan di {selected.label}
                         </p>
                       </div>
                     </td></tr>
                   ) : records.map(r => (
                     <tr key={r._id} style={{
-                      background: 'rgba(255,255,255,0.03)',
-                      borderBottom: '1px solid rgba(255,255,255,0.08)',
+                      background: '#f8fafc',
+                      borderBottom: '1px solid #e2e8f0',
                     }}>
                       <td style={cellStyleDark} className="text-xs">{formatDate(r.date)}</td>
                       <td style={cellStyleDark}><span className={`badge ${TYPE_COLORS[r.type]}`}>{FINANCE_TYPE_LABELS[r.type]}</span></td>
-                      <td style={{ ...cellStyleDark, color: 'rgba(255,255,255,0.6)', fontSize: 12 }}>{r.category}</td>
-                      <td style={{ ...cellStyleDark, color: 'rgba(255,255,255,0.9)', fontWeight: 500 }}>{r.description}</td>
-                      <td style={{ ...cellStyleDark, color: 'rgba(255,255,255,0.6)', fontSize: 12 }}>{r.relatedParty || '-'}</td>
+                      <td style={{ ...cellStyleDark, color: '#64748b', fontSize: 12 }}>{r.category}</td>
+                      <td style={{ ...cellStyleDark, color: '#334155', fontWeight: 500 }}>{r.description}</td>
+                      <td style={{ ...cellStyleDark, color: '#64748b', fontSize: 12 }}>{r.relatedParty || '-'}</td>
                       <td style={{
                         ...cellStyleDark, fontWeight: 700,
-                        color: r.type === 'pemasukan' ? '#6EE7B7'
-                             : r.type === 'pengeluaran' ? '#F87171'
-                             : '#fff',
+                        color: r.type === 'pemasukan' ? '#047857'
+                             : r.type === 'pengeluaran' ? '#dc2626'
+                             : '#1e293b',
                       }}>
                         {r.type==='pemasukan'?'+':r.type==='pengeluaran'?'-':''}{formatRupiah(r.amount)}
                       </td>
@@ -851,7 +852,7 @@ function KeuanganOwner() {
     <div className="animate-fade-in-up pb-24 lg:pb-0 min-w-0">
       {/* ── Header dark (title dari OwnerTopBar; di sini cuma actions) ── */}
       <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
-        <p className="text-xs" style={{ color: 'rgba(255,255,255,0.6)' }}>
+        <p className="text-xs" style={{ color: '#64748b' }}>
           Pembukuan per cabang
         </p>
         <div className="flex items-center gap-2 shrink-0">
@@ -859,9 +860,9 @@ function KeuanganOwner() {
             value={selectedCabang || ''}
             onChange={e => { setSelectedCabang(e.target.value); setTypeFilter(''); setCurrentPage(1); }}
             style={{
-              background: 'rgba(255,255,255,0.08)',
-              border: '0.5px solid rgba(255,255,255,0.15)',
-              color: '#fff', borderRadius: 10,
+              background: '#fff',
+              border: '1px solid #e2e8f0',
+              color: '#1e293b', borderRadius: 10,
               padding: '7px 10px', fontSize: 12,
               cursor: 'pointer', outline: 'none',
             }}>
@@ -873,8 +874,8 @@ function KeuanganOwner() {
             <button type="button" onClick={openAdd}
               style={{
                 padding: '7px 12px', borderRadius: 10,
-                background: '#7F77DD',
-                border: '0.5px solid rgba(255,255,255,0.15)',
+                background: '#2563eb',
+                border: '1px solid #e2e8f0',
                 color: '#fff', display: 'flex', alignItems: 'center', gap: 6,
                 fontSize: 12, fontWeight: 600, cursor: 'pointer',
               }}>
@@ -893,9 +894,9 @@ function KeuanganOwner() {
               style={{
                 padding: '7px 14px', borderRadius: 999,
                 fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                background: active ? '#7F77DD' : 'rgba(255,255,255,0.06)',
-                border: active ? '0.5px solid #7F77DD' : '0.5px solid rgba(255,255,255,0.15)',
-                color: active ? '#fff' : 'rgba(255,255,255,0.7)',
+                background: active ? '#2563eb' : '#fff',
+                border: active ? '0.5px solid #2563eb' : '1px solid #e2e8f0',
+                color: active ? '#fff' : '#475569',
                 display: 'flex', alignItems: 'center', gap: 6,
                 whiteSpace: 'nowrap', flexShrink: 0,
               }}>
@@ -935,9 +936,9 @@ function KeuanganOwner() {
               style={{
                 padding: '7px 14px', borderRadius: 999,
                 fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                background: active ? '#7F77DD' : 'rgba(255,255,255,0.06)',
-                border: active ? '0.5px solid #7F77DD' : '0.5px solid rgba(255,255,255,0.15)',
-                color: active ? '#fff' : 'rgba(255,255,255,0.7)',
+                background: active ? '#2563eb' : '#fff',
+                border: active ? '0.5px solid #2563eb' : '1px solid #e2e8f0',
+                color: active ? '#fff' : '#475569',
                 whiteSpace: 'nowrap',
                 flexShrink: 0,
                 transition: 'background 0.15s',
@@ -950,23 +951,23 @@ function KeuanganOwner() {
 
       {loadingRec ? <Loader /> : (
         <div style={{
-          background: 'rgba(255,255,255,0.04)',
-          border: '0.5px solid rgba(255,255,255,0.10)',
+          background: '#f8fafc',
+          border: '1px solid #e2e8f0',
           borderRadius: 12,
           overflow: 'hidden',
         }}>
           <div style={{ overflowX: 'auto' }}>
             <table className="w-full text-sm" style={{ borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ background: 'rgba(255,255,255,0.04)' }}>
+                <tr style={{ background: '#f8fafc' }}>
                   {['Tanggal','Tipe','Kategori','Deskripsi','Pihak Terkait','Nominal','Status','Aksi'].map(h => (
                     <th key={h} style={{
                       padding: '12px 16px', textAlign: 'left',
                       fontSize: 10, fontWeight: 700, letterSpacing: '0.06em',
                       textTransform: 'uppercase',
-                      color: 'rgba(255,255,255,0.55)',
+                      color: '#64748b',
                       whiteSpace: 'nowrap',
-                      borderBottom: '1px solid rgba(255,255,255,0.10)',
+                      borderBottom: '1px solid #e2e8f0',
                     }}>{h}</th>
                   ))}
                 </tr>
@@ -976,8 +977,8 @@ function KeuanganOwner() {
                   <tr>
                     <td colSpan={8} style={{ padding: 32 }}>
                       <div className="flex flex-col items-center justify-center gap-2 py-6">
-                        <DollarSign size={28} style={{ color: 'rgba(255,255,255,0.25)' }} />
-                        <p className="text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>
+                        <DollarSign size={28} style={{ color: '#94a3b8' }} />
+                        <p className="text-sm" style={{ color: '#64748b' }}>
                           Belum ada catatan keuangan
                         </p>
                       </div>
@@ -985,27 +986,27 @@ function KeuanganOwner() {
                   </tr>
                 ) : records.map(r => (
                   <tr key={r._id} style={{
-                    background: 'rgba(255,255,255,0.03)',
-                    borderBottom: '1px solid rgba(255,255,255,0.08)',
+                    background: '#f8fafc',
+                    borderBottom: '1px solid #e2e8f0',
                   }}>
                     <td style={cellStyleDark} className="text-xs">
-                      <div style={{ color: 'rgba(255,255,255,0.85)' }}>{formatDate(r.date)}</div>
+                      <div style={{ color: '#334155' }}>{formatDate(r.date)}</div>
                       {r.createdAt && (
-                        <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 10 }}>
+                        <div style={{ color: '#64748b', fontSize: 10 }}>
                           {new Date(r.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })}
                         </div>
                       )}
                     </td>
                     <td style={cellStyleDark}><span className={`badge ${TYPE_COLORS[r.type]}`}>{FINANCE_TYPE_LABELS[r.type]}</span></td>
-                    <td style={{ ...cellStyleDark, color: 'rgba(255,255,255,0.6)', fontSize: 12 }}>{r.category}</td>
-                    <td style={{ ...cellStyleDark, color: 'rgba(255,255,255,0.9)', fontWeight: 500 }}>{r.description}</td>
-                    <td style={{ ...cellStyleDark, color: 'rgba(255,255,255,0.6)', fontSize: 12 }}>{r.relatedParty || '-'}</td>
+                    <td style={{ ...cellStyleDark, color: '#64748b', fontSize: 12 }}>{r.category}</td>
+                    <td style={{ ...cellStyleDark, color: '#334155', fontWeight: 500 }}>{r.description}</td>
+                    <td style={{ ...cellStyleDark, color: '#64748b', fontSize: 12 }}>{r.relatedParty || '-'}</td>
                     <td style={{
                       ...cellStyleDark,
                       fontWeight: 700,
-                      color: r.type === 'pemasukan' ? '#6EE7B7'
-                           : r.type === 'pengeluaran' ? '#F87171'
-                           : '#fff',
+                      color: r.type === 'pemasukan' ? '#047857'
+                           : r.type === 'pengeluaran' ? '#dc2626'
+                           : '#1e293b',
                     }}>
                       {r.type==='pemasukan'?'+':r.type==='pengeluaran'?'-':''}{formatRupiah(r.amount)}
                     </td>
@@ -1013,7 +1014,7 @@ function KeuanganOwner() {
                       {(r.type==='hutang'||r.type==='piutang')
                         ? <span className={`badge ${r.isPaid?'badge-green':'badge-red'}`}>{r.isPaid?'Lunas':'Belum Lunas'}</span>
                         : <span style={{
-                            fontSize: 11, color: 'rgba(255,255,255,0.4)',
+                            fontSize: 11, color: '#64748b',
                           }}>-</span>}
                     </td>
                     <td style={cellStyleDark}>
@@ -1034,9 +1035,9 @@ function KeuanganOwner() {
           </div>
           <div className="flex items-center justify-between" style={{
             padding: '10px 16px',
-            borderTop: '1px solid rgba(255,255,255,0.08)',
+            borderTop: '1px solid #e2e8f0',
           }}>
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>
+            <span style={{ fontSize: 12, color: '#64748b' }}>
               Halaman {currentPage}
             </span>
             <div className="flex gap-2">
@@ -1045,9 +1046,9 @@ function KeuanganOwner() {
                 disabled={currentPage === 1 || loadingRec}
                 style={{
                   padding: '6px 12px', borderRadius: 8,
-                  background: 'rgba(255,255,255,0.08)',
-                  border: '0.5px solid rgba(255,255,255,0.15)',
-                  color: currentPage === 1 ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.85)',
+                  background: '#fff',
+                  border: '1px solid #e2e8f0',
+                  color: currentPage === 1 ? '#94a3b8' : '#334155',
                   fontSize: 12, fontWeight: 600,
                   cursor: (currentPage === 1 || loadingRec) ? 'not-allowed' : 'pointer',
                 }}
@@ -1057,9 +1058,9 @@ function KeuanganOwner() {
                 disabled={records.length < 50 || loadingRec}
                 style={{
                   padding: '6px 12px', borderRadius: 8,
-                  background: 'rgba(255,255,255,0.08)',
-                  border: '0.5px solid rgba(255,255,255,0.15)',
-                  color: records.length < 50 ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.85)',
+                  background: '#fff',
+                  border: '1px solid #e2e8f0',
+                  color: records.length < 50 ? '#94a3b8' : '#334155',
                   fontSize: 12, fontWeight: 600,
                   cursor: (records.length < 50 || loadingRec) ? 'not-allowed' : 'pointer',
                 }}

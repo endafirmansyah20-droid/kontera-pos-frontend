@@ -8,10 +8,10 @@ import toast from 'react-hot-toast';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { formatRupiah } from '../utils/helpers';
+import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
 
 // ── Theme ──────────────────────────────────────────────────────
-const HERO_GRADIENT = 'linear-gradient(120deg, #26215C 0%, #3C3489 50%, #7F77DD 100%)';
-const PALETTE = ['#93C5FD','#6EE7B7','#FCD34D','#AFA9EC','#F0ABFC','#5EEAD4','#FDBA74'];
+const PALETTE = ['#2563eb','#047857','#b45309','#7c3aed','#c026d3','#0d9488','#ea580c'];
 
 const fmtRp = v => formatRupiah(v || 0);
 
@@ -24,10 +24,10 @@ const PERIODS = [
 
 // Empat status yang direkap (antrian sengaja di-skip sesuai spec).
 const STATUS_ITEMS = [
-  { key: 'proses',  label: 'Dikerjakan', color: '#93C5FD' },
-  { key: 'selesai', label: 'Selesai',    color: '#6EE7B7' },
-  { key: 'diambil', label: 'Diambil',    color: '#AFA9EC' },
-  { key: 'batal',   label: 'Batal',      color: '#F87171' },
+  { key: 'proses',  label: 'Dikerjakan', color: '#2563eb' },
+  { key: 'selesai', label: 'Selesai',    color: '#047857' },
+  { key: 'diambil', label: 'Diambil',    color: '#7c3aed' },
+  { key: 'batal',   label: 'Batal',      color: '#dc2626' },
 ];
 const STATUS_META = Object.fromEntries(STATUS_ITEMS.map(s => [s.key, s]));
 
@@ -62,8 +62,7 @@ function initials(name = '') {
 function GradientPanel({ children, style = {}, className = '', ...rest }) {
   return (
     <div {...rest} className={className} style={{
-      background: HERO_GRADIENT, borderRadius: 12, padding: 16,
-      boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
+      ...PANEL_STYLE, padding: 16,
       ...style,
     }}>{children}</div>
   );
@@ -73,16 +72,16 @@ function PeriodSel({ value, onChange }) {
   return (
     <div className="flex gap-1 rounded-lg p-1"
       style={{
-        background: 'rgba(255,255,255,0.08)',
-        border: '0.5px solid rgba(255,255,255,0.15)',
+        background: '#fff',
+        border: '1px solid #e2e8f0',
       }}>
       {PERIODS.map(([k, l]) => (
         <button key={k} type="button" onClick={() => onChange(k)}
           style={{
             padding: '4px 10px', borderRadius: 6,
             fontSize: 11, fontWeight: 600, border: 'none', cursor: 'pointer',
-            background: value === k ? '#7F77DD' : 'transparent',
-            color: value === k ? '#fff' : 'rgba(255,255,255,0.65)',
+            background: value === k ? '#2563eb' : 'transparent',
+            color: value === k ? '#fff' : '#475569',
             transition: 'background 0.15s',
           }}>{l}</button>
       ))}
@@ -99,14 +98,14 @@ function MetricCard({ label, value, sub, icon: Icon, accent = 'violet', compact 
                   : isGreen ? 'rgba(16,185,129,0.25)'
                   : isRed   ? 'rgba(248,113,113,0.25)'
                             : 'rgba(127,119,221,0.25)';
-  const accentLight = isAmber ? '#FAC775'
-                    : isGreen ? '#6EE7B7'
-                    : isRed   ? '#FCA5A5'
-                              : '#AFA9EC';
+  const accentLight = isAmber ? '#b45309'
+                    : isGreen ? '#047857'
+                    : isRed   ? '#dc2626'
+                              : '#7c3aed';
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.06)',
-      border: '0.5px solid rgba(255,255,255,0.10)',
+      background: CARD_BG,
+      border: '1px solid #e2e8f0',
       borderRadius: 12,
       padding: compact ? 12 : 16,
     }}>
@@ -123,10 +122,10 @@ function MetricCard({ label, value, sub, icon: Icon, accent = 'violet', compact 
       }}>{label}</p>
       <p className="break-all" style={{
         fontSize: compact ? 15 : 18, fontWeight: 700, lineHeight: 1.2,
-        color: '#fff', margin: '4px 0 0',
+        color: '#1e293b', margin: '4px 0 0',
       }}>{value}</p>
       {sub && <p style={{
-        fontSize: 11, color: 'rgba(255,255,255,0.5)', margin: '4px 0 0',
+        fontSize: 11, color: '#64748b', margin: '4px 0 0',
       }}>{sub}</p>}
       {footer}
     </div>
@@ -135,7 +134,7 @@ function MetricCard({ label, value, sub, icon: Icon, accent = 'violet', compact 
 
 // ── Status Badge (dark theme) ──────────────────────────────────
 function StatusBadge({ status }) {
-  const meta = STATUS_META[status] || { label: status || '—', color: '#94a3b8' };
+  const meta = STATUS_META[status] || { label: status || '—', color: '#475569' };
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center',
@@ -157,8 +156,8 @@ function StatusBreakdown({ counts }) {
         const count = counts?.[s.key] ?? 0;
         return (
           <div key={s.key} style={{
-            background: 'rgba(255,255,255,0.06)',
-            border: '0.5px solid rgba(255,255,255,0.10)',
+            background: CARD_BG,
+            border: '1px solid #e2e8f0',
             borderRadius: 12, padding: 14,
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           }}>
@@ -168,7 +167,7 @@ function StatusBreakdown({ counts }) {
                 color: s.color, margin: 0,
               }}>{s.label.toUpperCase()}</p>
               <p style={{
-                fontSize: 22, fontWeight: 800, color: '#fff', margin: '2px 0 0', lineHeight: 1.1,
+                fontSize: 22, fontWeight: 800, color: '#1e293b', margin: '2px 0 0', lineHeight: 1.1,
               }}>{count}</p>
             </div>
             <div style={{
@@ -191,12 +190,12 @@ function TopKeluhanPanel({ rows }) {
   return (
     <GradientPanel>
       <div className="flex items-center gap-2 mb-3">
-        <MessageSquare size={14} style={{ color: '#AFA9EC' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#fff' }}>Top Keluhan</h4>
+        <MessageSquare size={14} style={{ color: '#7c3aed' }} />
+        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Top Keluhan</h4>
       </div>
       {data.length === 0 ? (
         <div className="py-6 text-center">
-          <p className="text-xs" style={{ color: 'rgba(255,255,255,0.5)' }}>Belum ada data keluhan</p>
+          <p className="text-xs" style={{ color: '#64748b' }}>Belum ada data keluhan</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -211,11 +210,11 @@ function TopKeluhanPanel({ rows }) {
                     style={{ background: color + '33', color }}>
                     {i + 1}
                   </span>
-                  <span className="text-xs truncate" style={{ color: '#fff' }} title={name}>
+                  <span className="text-xs truncate" style={{ color: '#1e293b' }} title={name}>
                     {name}
                   </span>
                 </div>
-                <p className="text-xs font-bold shrink-0" style={{ color: '#fff' }}>{count}x</p>
+                <p className="text-xs font-bold shrink-0" style={{ color: '#1e293b' }}>{count}x</p>
               </div>
             );
           })}
@@ -231,15 +230,15 @@ function PerformaTeknisiPanel({ rows }) {
   return (
     <GradientPanel>
       <div className="flex items-center gap-2 mb-3">
-        <Users size={14} style={{ color: '#AFA9EC' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#fff' }}>Performa Teknisi</h4>
+        <Users size={14} style={{ color: '#7c3aed' }} />
+        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Performa Teknisi</h4>
       </div>
       {data.length === 0 ? (
         <div className="py-6 text-center">
-          <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>
+          <p className="text-xs mb-1" style={{ color: '#475569', fontWeight: 600 }}>
             Belum ada data teknisi
           </p>
-          <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.45)' }}>
+          <p className="text-[11px]" style={{ color: '#64748b' }}>
             Pastikan teknisi dipilih saat input service baru
           </p>
         </div>
@@ -258,13 +257,13 @@ function PerformaTeknisiPanel({ rows }) {
                     {initials(name)}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold truncate" style={{ color: '#fff' }} title={name}>
+                    <p className="text-xs font-semibold truncate" style={{ color: '#1e293b' }} title={name}>
                       {name}
                     </p>
-                    <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.5)' }}>{count} unit</p>
+                    <p className="text-[10px]" style={{ color: '#64748b' }}>{count} unit</p>
                   </div>
                 </div>
-                <p className="text-xs font-bold shrink-0" style={{ color: '#fff' }}>{fmtRp(omset)}</p>
+                <p className="text-xs font-bold shrink-0" style={{ color: '#1e293b' }}>{fmtRp(omset)}</p>
               </div>
             );
           })}
@@ -282,31 +281,31 @@ function ServiceRow({ item, onClick }) {
     <div onClick={onClick}
       className="grid grid-cols-[auto_1fr_auto] gap-3 items-center px-3 py-3 rounded-xl"
       style={{
-        background: 'rgba(255,255,255,0.04)',
-        border: '0.5px solid rgba(255,255,255,0.08)',
+        background: '#f8fafc',
+        border: '1px solid #e2e8f0',
         cursor: 'pointer',
         transition: 'background 0.15s',
       }}
-      onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
-      onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.04)'}
+      onMouseEnter={e => e.currentTarget.style.background = '#f1f5f9'}
+      onMouseLeave={e => e.currentTarget.style.background = '#f8fafc'}
     >
       <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
-        style={{ background: 'rgba(127,119,221,0.25)', color: '#AFA9EC' }}>
+        style={{ background: 'rgba(127,119,221,0.25)', color: '#7c3aed' }}>
         <Smartphone size={15} />
       </div>
       <div className="min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <p className="text-sm font-semibold truncate" style={{ color: '#fff' }}>{device}</p>
+          <p className="text-sm font-semibold truncate" style={{ color: '#1e293b' }}>{device}</p>
           <StatusBadge status={item.status} />
         </div>
-        <p className="text-[11px] truncate mt-0.5" style={{ color: 'rgba(255,255,255,0.65)' }}>
+        <p className="text-[11px] truncate mt-0.5" style={{ color: '#475569' }}>
           {item.customerName || '—'}
-          {item.complaint ? <span style={{ color: 'rgba(255,255,255,0.45)' }}> · {item.complaint}</span> : null}
+          {item.complaint ? <span style={{ color: '#64748b' }}> · {item.complaint}</span> : null}
         </p>
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        <p className="text-sm font-bold" style={{ color: '#fff' }}>{fmtRp(total)}</p>
-        <ChevronRight size={14} style={{ color: 'rgba(255,255,255,0.35)' }} />
+        <p className="text-sm font-bold" style={{ color: '#1e293b' }}>{fmtRp(total)}</p>
+        <ChevronRight size={14} style={{ color: '#64748b' }} />
       </div>
     </div>
   );
@@ -316,8 +315,8 @@ function ServiceTerbaruPanel({ list, loading, search, onSearch, statusFilter, on
   return (
     <GradientPanel>
       <div className="flex items-center gap-2 mb-3">
-        <Wrench size={14} style={{ color: '#AFA9EC' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#fff' }}>Service Terbaru</h4>
+        <Wrench size={14} style={{ color: '#7c3aed' }} />
+        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Service Terbaru</h4>
       </div>
 
       {/* Search + status filter */}
@@ -325,7 +324,7 @@ function ServiceTerbaruPanel({ list, loading, search, onSearch, statusFilter, on
         <div className="relative flex-1 min-w-0">
           <Search size={13} style={{
             position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)',
-            color: 'rgba(255,255,255,0.5)',
+            color: '#64748b',
           }} />
           <input
             value={search}
@@ -333,9 +332,9 @@ function ServiceTerbaruPanel({ list, loading, search, onSearch, statusFilter, on
             placeholder="Cari device, customer, invoice..."
             style={{
               width: '100%',
-              background: 'rgba(255,255,255,0.08)',
-              border: '0.5px solid rgba(255,255,255,0.15)',
-              color: '#fff', borderRadius: 8,
+              background: '#fff',
+              border: '1px solid #e2e8f0',
+              color: '#1e293b', borderRadius: 8,
               padding: '7px 10px 7px 30px', fontSize: 12,
               outline: 'none',
             }}
@@ -343,9 +342,9 @@ function ServiceTerbaruPanel({ list, loading, search, onSearch, statusFilter, on
         </div>
         <select value={statusFilter} onChange={e => onStatusFilter(e.target.value)}
           style={{
-            background: 'rgba(255,255,255,0.08)',
-            border: '0.5px solid rgba(255,255,255,0.15)',
-            color: '#fff', borderRadius: 8,
+            background: '#fff',
+            border: '1px solid #e2e8f0',
+            color: '#1e293b', borderRadius: 8,
             padding: '7px 10px', fontSize: 12,
             cursor: 'pointer', outline: 'none',
           }}>
@@ -357,11 +356,11 @@ function ServiceTerbaruPanel({ list, loading, search, onSearch, statusFilter, on
 
       {loading ? (
         <div className="py-8 flex justify-center">
-          <div className="animate-spin w-5 h-5 border-2 border-white/40 border-t-transparent rounded-full" />
+          <div className="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full" />
         </div>
       ) : list.length === 0 ? (
         <div className="py-8 text-center">
-          <p className="text-xs" style={{ color: 'rgba(255,255,255,0.5)' }}>Tidak ada data service</p>
+          <p className="text-xs" style={{ color: '#64748b' }}>Tidak ada data service</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -471,9 +470,9 @@ export default function OwnerServicePage() {
         <div className="flex items-center gap-2 shrink-0">
           <select value={cabangId} onChange={e => setCabangId(e.target.value)}
             style={{
-              background: 'rgba(255,255,255,0.08)',
-              border: '0.5px solid rgba(255,255,255,0.15)',
-              color: '#fff', borderRadius: 10,
+              background: '#fff',
+              border: '1px solid #e2e8f0',
+              color: '#1e293b', borderRadius: 10,
               padding: '7px 10px', fontSize: 12,
               cursor: 'pointer', outline: 'none',
             }}>
@@ -487,9 +486,9 @@ export default function OwnerServicePage() {
           <button type="button" onClick={handleRefreshAll} title="Muat ulang"
             style={{
               padding: 8, borderRadius: 10,
-              background: 'rgba(255,255,255,0.08)',
-              border: '0.5px solid rgba(255,255,255,0.15)',
-              color: '#fff', display: 'flex', alignItems: 'center',
+              background: '#fff',
+              border: '1px solid #e2e8f0',
+              color: '#1e293b', display: 'flex', alignItems: 'center',
               cursor: 'pointer',
             }}>
             <RefreshCw size={13} />
@@ -500,7 +499,7 @@ export default function OwnerServicePage() {
       {loadingSum ? (
         <GradientPanel style={{ padding: 40 }}>
           <div className="flex justify-center">
-            <div className="animate-spin w-6 h-6 border-2 border-white/40 border-t-transparent rounded-full" />
+            <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full" />
           </div>
         </GradientPanel>
       ) : (
@@ -522,12 +521,12 @@ export default function OwnerServicePage() {
                 icon={Clock} accent="violet" compact
                 footer={avgN > 0 && avgN < 3 ? (
                   <p style={{
-                    fontSize: 10, color: 'rgba(255,255,255,0.5)',
+                    fontSize: 10, color: '#64748b',
                     margin: '4px 0 0', fontStyle: 'italic',
                   }}>berdasarkan {avgN} transaksi</p>
                 ) : avgN >= 3 ? (
                   <p style={{
-                    fontSize: 10, color: 'rgba(255,255,255,0.4)', margin: '4px 0 0',
+                    fontSize: 10, color: '#64748b', margin: '4px 0 0',
                   }}>dari {avgN} transaksi</p>
                 ) : null}
               />

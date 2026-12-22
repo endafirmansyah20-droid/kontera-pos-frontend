@@ -4,14 +4,14 @@ import { RefreshCw, Users, Search, Shield, UserCheck, UserX } from 'lucide-react
 import toast from 'react-hot-toast';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
 
-const HERO_GRADIENT = 'linear-gradient(120deg, #26215C 0%, #3C3489 50%, #7F77DD 100%)';
 
 const AVATAR_COLORS = [
-  { bg: 'rgba(127,119,221,0.25)', color: '#AFA9EC' },
-  { bg: 'rgba(251,146,60,0.22)',  color: '#FDBA74' },
-  { bg: 'rgba(59,130,246,0.22)',  color: '#93C5FD' },
-  { bg: 'rgba(16,185,129,0.22)',  color: '#6EE7B7' },
+  { bg: 'rgba(127,119,221,0.25)', color: '#7c3aed' },
+  { bg: 'rgba(251,146,60,0.22)',  color: '#c2410c' },
+  { bg: 'rgba(59,130,246,0.22)',  color: '#2563eb' },
+  { bg: 'rgba(16,185,129,0.22)',  color: '#047857' },
 ];
 
 const initialsOf = (name = '') => {
@@ -29,8 +29,8 @@ const hashIdx = (s = '', len = 1) => {
 
 const roleLabel = (r) => (r === 'admin' ? 'Admin' : 'Karyawan');
 const roleStyleOf = (r) => r === 'admin'
-  ? { bg: 'rgba(127,119,221,0.25)', color: '#AFA9EC', ring: 'rgba(127,119,221,0.45)' }
-  : { bg: 'rgba(59,130,246,0.22)',  color: '#93C5FD', ring: 'rgba(59,130,246,0.45)' };
+  ? { bg: 'rgba(127,119,221,0.25)', color: '#7c3aed', ring: 'rgba(127,119,221,0.45)' }
+  : { bg: 'rgba(59,130,246,0.22)',  color: '#2563eb', ring: 'rgba(59,130,246,0.45)' };
 
 function RoleBadge({ role }) {
   const s = roleStyleOf(role);
@@ -51,7 +51,7 @@ function ActiveBadge({ active }) {
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 3,
       padding: '2px 8px', borderRadius: 999,
-      background: 'rgba(110,231,183,0.15)', color: '#6EE7B7',
+      background: 'rgba(110,231,183,0.15)', color: '#047857',
       border: '0.5px solid rgba(110,231,183,0.35)',
       fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap',
     }}><UserCheck size={9} /> Aktif</span>
@@ -59,7 +59,7 @@ function ActiveBadge({ active }) {
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 3,
       padding: '2px 8px', borderRadius: 999,
-      background: 'rgba(248,113,113,0.15)', color: '#F87171',
+      background: 'rgba(248,113,113,0.15)', color: '#dc2626',
       border: '0.5px solid rgba(248,113,113,0.35)',
       fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap',
     }}><UserX size={9} /> Nonaktif</span>
@@ -122,7 +122,7 @@ export default function OwnerKaryawanPage() {
         <div style={{ position: 'relative', flex: '1 1 200px', minWidth: 180 }}>
           <Search size={14} style={{
             position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)',
-            color: 'rgba(255,255,255,0.5)', pointerEvents: 'none',
+            color: '#64748b', pointerEvents: 'none',
           }} />
           <input
             type="text"
@@ -131,9 +131,9 @@ export default function OwnerKaryawanPage() {
             onChange={e => setSearch(e.target.value)}
             style={{
               width: '100%',
-              background: 'rgba(255,255,255,0.08)',
-              border: '0.5px solid rgba(255,255,255,0.15)',
-              color: '#fff', borderRadius: 10,
+              background: '#fff',
+              border: '1px solid #e2e8f0',
+              color: '#1e293b', borderRadius: 10,
               padding: '9px 12px 9px 34px', fontSize: 13, outline: 'none',
             }}
           />
@@ -142,9 +142,9 @@ export default function OwnerKaryawanPage() {
           value={cabangId}
           onChange={e => setCabangId(e.target.value)}
           style={{
-            background: 'rgba(255,255,255,0.08)',
-            border: '0.5px solid rgba(255,255,255,0.15)',
-            color: '#fff', borderRadius: 10,
+            background: '#fff',
+            border: '1px solid #e2e8f0',
+            color: '#1e293b', borderRadius: 10,
             padding: '9px 10px', fontSize: 12, cursor: 'pointer', outline: 'none',
           }}
         >
@@ -159,9 +159,9 @@ export default function OwnerKaryawanPage() {
           type="button" onClick={loadUsers} disabled={loading} title="Muat ulang"
           style={{
             padding: 9, borderRadius: 10,
-            background: 'rgba(255,255,255,0.08)',
-            border: '0.5px solid rgba(255,255,255,0.15)',
-            color: '#fff', display: 'flex', alignItems: 'center',
+            background: '#fff',
+            border: '1px solid #e2e8f0',
+            color: '#1e293b', display: 'flex', alignItems: 'center',
             cursor: loading ? 'wait' : 'pointer', opacity: loading ? 0.6 : 1,
           }}
         >
@@ -171,17 +171,16 @@ export default function OwnerKaryawanPage() {
 
       {/* List */}
       <div style={{
-        background: HERO_GRADIENT, borderRadius: 12, padding: 16,
-        boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
+        ...PANEL_STYLE, padding: 16,
       }}>
         {loading ? (
           <div className="p-10 flex justify-center">
-            <div className="animate-spin w-6 h-6 border-2 border-white/40 border-t-transparent rounded-full" />
+            <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full" />
           </div>
         ) : filtered.length === 0 ? (
           <div className="p-10 text-center">
-            <Users size={32} className="mx-auto mb-3" style={{ color: 'rgba(255,255,255,0.25)' }} />
-            <p className="text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>
+            <Users size={32} className="mx-auto mb-3" style={{ color: '#94a3b8' }} />
+            <p className="text-sm" style={{ color: '#64748b' }}>
               {search ? 'Tidak ada karyawan cocok' : 'Belum ada karyawan'}
             </p>
           </div>
@@ -197,14 +196,14 @@ export default function OwnerKaryawanPage() {
                     state: { nama: u.name, role: u.role, cabang: u.cabang?.nama },
                   })}
                   style={{
-                    background: 'rgba(255,255,255,0.06)',
-                    border: '0.5px solid rgba(255,255,255,0.1)',
+                    background: CARD_BG,
+                    border: '1px solid #e2e8f0',
                     borderRadius: 12, padding: 14,
                     cursor: 'pointer', transition: 'background 0.15s',
                     opacity: isActive ? 1 : 0.65,
                   }}
-                  onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.06)'}
+                  onMouseEnter={e => e.currentTarget.style.background = '#f1f5f9'}
+                  onMouseLeave={e => e.currentTarget.style.background = CARD_BG}
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
@@ -212,10 +211,10 @@ export default function OwnerKaryawanPage() {
                       {initialsOf(u.name)}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold truncate" style={{ color: '#fff' }} title={u.name}>
+                      <p className="text-sm font-semibold truncate" style={{ color: '#1e293b' }} title={u.name}>
                         {u.name || 'Tanpa nama'}
                       </p>
-                      <p className="text-xs mt-0.5 truncate" style={{ color: 'rgba(255,255,255,0.55)' }}>
+                      <p className="text-xs mt-0.5 truncate" style={{ color: '#64748b' }}>
                         @{u.username || '—'} · {u.cabang?.nama || '—'}
                       </p>
                     </div>

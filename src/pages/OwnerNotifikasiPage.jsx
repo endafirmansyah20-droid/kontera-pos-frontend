@@ -9,8 +9,8 @@ import {
   SEVERITY_COLORS, severityIcon, formatRelativeID,
 } from '../components/Layout';
 import { formatDateTime } from '../utils/helpers';
+import { PANEL_STYLE } from '../utils/ownerTheme';
 
-const HERO_GRADIENT = 'linear-gradient(120deg, #26215C 0%, #3C3489 50%, #7F77DD 100%)';
 
 // PENTING: value harus PERSIS sama dengan field `type` dari backend
 // (owner/notifications). Cek ownerController.getOwnerNotifications.
@@ -34,8 +34,7 @@ function severityRank(s) {
 function GradientPanel({ children, style = {}, className = '' }) {
   return (
     <div className={className} style={{
-      background: HERO_GRADIENT, borderRadius: 12, padding: 16,
-      boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
+      ...PANEL_STYLE, padding: 16,
       ...style,
     }}>{children}</div>
   );
@@ -53,17 +52,17 @@ function CategoryTabs({ value, onChange, counts }) {
               display: 'inline-flex', alignItems: 'center', gap: 6,
               padding: '8px 14px', borderRadius: 999,
               fontSize: 12, fontWeight: 600, cursor: 'pointer',
-              background: active ? '#7F77DD' : 'rgba(255,255,255,0.06)',
-              border: active ? '0.5px solid #7F77DD' : '0.5px solid rgba(255,255,255,0.15)',
-              color: active ? '#fff' : 'rgba(255,255,255,0.7)',
+              background: active ? '#2563eb' : '#fff',
+              border: active ? '0.5px solid #2563eb' : '1px solid #e2e8f0',
+              color: active ? '#fff' : '#475569',
               whiteSpace: 'nowrap', flexShrink: 0,
               transition: 'background 0.15s',
             }}>
             <Icon size={13} /> {label}
             {n > 0 && (
               <span style={{
-                background: active ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.1)',
-                color: '#fff',
+                background: active ? '#94a3b8' : '#f1f5f9',
+                color: '#1e293b',
                 borderRadius: 999,
                 padding: '1px 7px',
                 fontSize: 10, fontWeight: 700,
@@ -83,8 +82,8 @@ function NotifCard({ item }) {
   const cabangNama = item.meta?.cabangNama;
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.04)',
-      border: '0.5px solid rgba(255,255,255,0.08)',
+      background: '#f8fafc',
+      border: '1px solid #e2e8f0',
       borderLeft: `3px solid ${sev.fg}`,
       borderRadius: 10, padding: 14,
       display: 'flex', gap: 12, alignItems: 'flex-start',
@@ -101,28 +100,28 @@ function NotifCard({ item }) {
       <div style={{ minWidth: 0, flex: 1 }}>
         <div className="flex items-start justify-between gap-2 flex-wrap">
           <p style={{
-            color: '#fff', fontSize: 13, fontWeight: 700,
+            color: '#1e293b', fontSize: 13, fontWeight: 700,
             margin: 0, lineHeight: 1.35,
           }}>{item.title || '—'}</p>
           <span style={{
-            color: 'rgba(255,255,255,0.5)', fontSize: 11,
+            color: '#64748b', fontSize: 11,
             whiteSpace: 'nowrap',
           }}>{formatRelativeID(item.createdAt)}</span>
         </div>
         {item.message && (
           <p style={{
-            color: 'rgba(255,255,255,0.75)', fontSize: 12,
+            color: '#475569', fontSize: 12,
             margin: '4px 0 0', lineHeight: 1.5,
           }}>{item.message}</p>
         )}
         <div className="mt-2 flex items-center gap-2 flex-wrap" style={{
-          fontSize: 10, color: 'rgba(255,255,255,0.55)',
+          fontSize: 10, color: '#64748b',
         }}>
           {item.type && (
             <span style={{
               padding: '1px 7px', borderRadius: 999,
-              background: 'rgba(255,255,255,0.06)',
-              border: '0.5px solid rgba(255,255,255,0.12)',
+              background: '#fff',
+              border: '1px solid #e2e8f0',
               textTransform: 'capitalize',
             }}>{item.type}</span>
           )}
@@ -131,10 +130,10 @@ function NotifCard({ item }) {
               padding: '1px 7px', borderRadius: 999,
               background: 'rgba(96,165,250,0.12)',
               border: '0.5px solid rgba(96,165,250,0.28)',
-              color: '#93C5FD',
+              color: '#2563eb',
             }}>{cabangNama}</span>
           )}
-          <span style={{ color: 'rgba(255,255,255,0.4)' }}>
+          <span style={{ color: '#64748b' }}>
             {formatDateTime(item.createdAt)}
           </span>
         </div>
@@ -147,18 +146,18 @@ function EmptyState({ filter }) {
   const label = CATEGORIES.find(c => c[0] === filter)?.[1] || 'Semua';
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.03)',
-      border: '1px dashed rgba(255,255,255,0.12)',
+      background: '#f8fafc',
+      border: '1px dashed #cbd5e1',
       borderRadius: 12, padding: '40px 20px',
       textAlign: 'center',
     }}>
-      <Inbox size={28} style={{ color: 'rgba(255,255,255,0.35)', margin: '0 auto 10px' }} />
-      <p style={{ color: '#fff', fontSize: 13, fontWeight: 700, margin: 0 }}>
+      <Inbox size={28} style={{ color: '#64748b', margin: '0 auto 10px' }} />
+      <p style={{ color: '#1e293b', fontSize: 13, fontWeight: 700, margin: 0 }}>
         Belum ada notifikasi
       </p>
-      <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, margin: '4px 0 0' }}>
+      <p style={{ color: '#64748b', fontSize: 12, margin: '4px 0 0' }}>
         {filter
-          ? <>Tidak ada notifikasi kategori <b style={{ color: '#fff' }}>{label}</b>.</>
+          ? <>Tidak ada notifikasi kategori <b style={{ color: '#1e293b' }}>{label}</b>.</>
           : 'Semua tenang di sini. Notifikasi baru akan muncul di sini.'}
       </p>
     </div>
@@ -221,19 +220,19 @@ export default function OwnerNotifikasiPage() {
             <div className="flex items-center gap-2">
               <div style={{
                 width: 34, height: 34, borderRadius: 10,
-                background: 'rgba(255,255,255,0.10)',
-                border: '1px solid rgba(255,255,255,0.15)',
+                background: '#f1f5f9',
+                border: '1px solid #e2e8f0',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
-                <Bell size={16} style={{ color: '#fff' }} />
+                <Bell size={16} style={{ color: '#1e293b' }} />
               </div>
               <div className="min-w-0">
                 <h2 style={{
-                  color: '#fff', fontSize: 16, fontWeight: 700,
+                  color: '#1e293b', fontSize: 16, fontWeight: 700,
                   margin: 0, lineHeight: 1.2,
                 }}>Notifikasi</h2>
                 <p style={{
-                  color: 'rgba(255,255,255,0.65)', fontSize: 12,
+                  color: '#475569', fontSize: 12,
                   margin: '2px 0 0',
                 }}>
                   {items.length} notifikasi · diurutkan berdasarkan tingkat kepentingan
@@ -244,9 +243,9 @@ export default function OwnerNotifikasiPage() {
           <button type="button" onClick={() => load()} disabled={loading}
             style={{
               padding: '8px 12px', borderRadius: 10,
-              background: 'rgba(255,255,255,0.08)',
-              border: '0.5px solid rgba(255,255,255,0.15)',
-              color: '#fff', fontSize: 12, fontWeight: 600,
+              background: '#fff',
+              border: '1px solid #e2e8f0',
+              color: '#1e293b', fontSize: 12, fontWeight: 600,
               display: 'inline-flex', alignItems: 'center', gap: 6,
               cursor: loading ? 'wait' : 'pointer', opacity: loading ? 0.6 : 1,
             }}>
@@ -256,8 +255,8 @@ export default function OwnerNotifikasiPage() {
         </div>
 
         <div className="mt-4 flex items-center gap-2 flex-wrap">
-          <Filter size={13} style={{ color: 'rgba(255,255,255,0.6)' }} />
-          <span style={{ color: 'rgba(255,255,255,0.65)', fontSize: 12, marginRight: 4 }}>
+          <Filter size={13} style={{ color: '#64748b' }} />
+          <span style={{ color: '#475569', fontSize: 12, marginRight: 4 }}>
             Kategori:
           </span>
           <div className="min-w-0" style={{ flex: 1 }}>
@@ -271,8 +270,8 @@ export default function OwnerNotifikasiPage() {
           <div style={{ padding: '40px 0', display: 'flex', justifyContent: 'center' }}>
             <div className="animate-spin" style={{
               width: 24, height: 24, borderRadius: '50%',
-              border: '2px solid rgba(255,255,255,0.2)',
-              borderTopColor: '#fff',
+              border: '2px solid #e2e8f0',
+              borderTopColor: '#2563eb',
             }} />
           </div>
         ) : visible.length === 0 ? (

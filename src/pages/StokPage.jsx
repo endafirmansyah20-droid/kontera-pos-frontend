@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { productAPI, settingsAPI, saldoAPI, pembelianAPI } from '../services/api';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import * as apiBiasa from '../services/api';
 import { formatRupiah, formatDate, formatDateTime, CATEGORY_LABELS, CATEGORY_COLORS, peringatanRugi } from '../utils/helpers';
 import { Modal, PageHeader, EmptyState, Loader, SearchInput } from '../components/UI';
 import {
@@ -33,8 +33,14 @@ const rincianStok = (p) => (p?.stockBatches || [])
   .filter(b => b.remainingQty > 0)
   .sort((a, b) => new Date(a.receivedDate) - new Date(b.receivedDate));
 
-export default function StokPage() {
-  const { isAdmin } = useAuth();
+// `cabang` ({ _id, nama }) hanya diisi dari halaman Owner: semua data & perubahan
+// dikunci ke cabang itu, dan owner mendapat tombol yang sama seperti admin.
+export default function StokPage({ cabang = null }) {
+  const auth = useAuth();
+  const isAdmin = auth.isAdmin || !!cabang;
+  const cabangId = cabang?._id;
+  const { productAPI, settingsAPI, saldoAPI, pembelianAPI } = useMemo(
+    () => (cabangId ? apiBiasa.apiUntukCabang(cabangId) : apiBiasa), [cabangId]);
   const [activeTab, setActiveTab] = useState('stok');
 
   // Produk
@@ -101,7 +107,7 @@ const [bataling, setBataling] = useState(false);
       window.dispatchEvent(new Event('stok-berubah')); // Layout cek ulang peringatan harga rugi
     } catch { toast.error('Gagal memuat produk'); }
     finally { setLoading(false); }
-  }, [search, category]);
+  }, [search, category, productAPI]);
 
   useEffect(() => {
     load();
@@ -347,7 +353,7 @@ const [bataling, setBataling] = useState(false);
 
   return (
     <div className="animate-fade-in-up">
-      <PageHeader title="Stok Barang" subtitle="Manajemen produk & stok"
+      <PageHeader title="Stok Barang" subtitle={cabang ? `Cabang: ${cabang.nama}` : 'Manajemen produk & stok'}
         actions={
           <div className="flex flex-wrap gap-2 justify-end w-full sm:w-auto">
             <button className="btn btn-outline" onClick={load}><RefreshCw size={16} /> Refresh</button>

@@ -111,6 +111,8 @@ const OWNER_TITLE_MAP = {
   '/owner/cabang':    'Cabang',
   '/owner/karyawan':  'Karyawan',
   '/owner/absensi':   'Absensi Karyawan',
+  '/owner/stok':      'Stok',
+  '/owner/saldo':     'Saldo',
   '/owner/penjualan': 'Penjualan',
   '/owner/service':   'Service HP',
   '/owner/laporan':   'Laporan',
@@ -129,9 +131,9 @@ function getInitials(name = '') {
 
 // ── Notifikasi util ──────────────────────────────────────────────
 export const SEVERITY_COLORS = {
-  danger:  { fg: '#F87171', bg: 'rgba(248,113,113,0.15)', ring: 'rgba(248,113,113,0.35)' },
-  warning: { fg: '#FBBF24', bg: 'rgba(251,191,36,0.15)',  ring: 'rgba(251,191,36,0.35)' },
-  info:    { fg: '#60A5FA', bg: 'rgba(96,165,250,0.15)',  ring: 'rgba(96,165,250,0.35)' },
+  danger:  { fg: '#dc2626', bg: 'rgba(248,113,113,0.15)', ring: 'rgba(248,113,113,0.35)' },
+  warning: { fg: '#b45309', bg: 'rgba(251,191,36,0.15)',  ring: 'rgba(251,191,36,0.35)' },
+  info:    { fg: '#2563eb', bg: 'rgba(96,165,250,0.15)',  ring: 'rgba(96,165,250,0.35)' },
 };
 
 export function severityIcon(sev) {
@@ -157,6 +159,15 @@ export function formatRelativeID(iso) {
   if (day < 7)           return `${day} hari lalu`;
   return new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short' }).format(new Date(iso));
 }
+
+// Warna top bar & panel lonceng Owner
+const BAR = {
+  bg: 'rgba(255,255,255,0.85)', border: '#fbcfe8',
+  title: '#1e293b', sub: '#64748b', date: '#475569',
+  btn: '#2563eb', avatar: '#8b1a6b', bell: '#475569', hover: '#f1f5f9',
+  panel: '#fff', line: '#e2e8f0',
+  text: '#1e293b', muted: '#64748b', link: '#2563eb', foot: '#f8fafc',
+};
 
 const LAST_SEEN_KEY = 'ownerNotifLastSeenAt';
 
@@ -241,11 +252,11 @@ function NotifBell({ mobile = false }) {
       <button type="button" onClick={handleToggle} aria-label="Notifikasi"
         style={{
           position: 'relative',
-          background: open ? 'rgba(255,255,255,0.10)' : 'transparent',
+          background: open ? BAR.hover : 'transparent',
           border: 'none', cursor: 'pointer', padding: 6, borderRadius: 8,
           display: 'flex', alignItems: 'center',
         }}>
-        <Bell size={mobile ? 22 : 18} strokeWidth={1.8} style={{ color: mobile ? '#334155' : '#fff' }} />
+        <Bell size={mobile ? 22 : 18} strokeWidth={1.8} style={{ color: mobile ? '#334155' : BAR.bell }} />
         {unreadCount > 0 && (
           <span style={{
             position: 'absolute', top: 0, right: 0,
@@ -262,8 +273,8 @@ function NotifBell({ mobile = false }) {
         <div style={{
           position: 'absolute', top: 'calc(100% + 8px)', right: 0,
           width: 340, maxWidth: 'calc(100vw - 32px)',
-          background: 'rgba(30,25,70,0.98)',
-          border: '1px solid rgba(255,255,255,0.12)',
+          background: BAR.panel,
+          border: `1px solid ${BAR.line}`,
           borderRadius: 12,
           boxShadow: '0 20px 40px -12px rgba(0,0,0,0.5)',
           zIndex: 60,
@@ -271,11 +282,11 @@ function NotifBell({ mobile = false }) {
         }}>
           <div style={{
             padding: '10px 14px',
-            borderBottom: '1px solid rgba(255,255,255,0.08)',
+            borderBottom: `1px solid ${BAR.line}`,
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           }}>
-            <span style={{ color: '#fff', fontSize: 13, fontWeight: 700 }}>Notifikasi</span>
-            <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 11 }}>
+            <span style={{ color: BAR.text, fontSize: 13, fontWeight: 700 }}>Notifikasi</span>
+            <span style={{ color: BAR.muted, fontSize: 11 }}>
               {items.length} total
             </span>
           </div>
@@ -283,8 +294,8 @@ function NotifBell({ mobile = false }) {
           <div style={{ maxHeight: 360, overflowY: 'auto' }}>
             {top5.length === 0 ? (
               <div style={{ padding: '24px 14px', textAlign: 'center' }}>
-                <Bell size={22} style={{ color: 'rgba(255,255,255,0.3)', margin: '0 auto 8px' }} />
-                <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12 }}>
+                <Bell size={22} style={{ color: BAR.muted, margin: '0 auto 8px' }} />
+                <p style={{ color: BAR.muted, fontSize: 12 }}>
                   Belum ada notifikasi
                 </p>
               </div>
@@ -295,7 +306,7 @@ function NotifBell({ mobile = false }) {
                 <div key={n.id || n._id || i} style={{
                   padding: '10px 14px',
                   display: 'flex', gap: 10, alignItems: 'flex-start',
-                  borderBottom: i < top5.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none',
+                  borderBottom: i < top5.length - 1 ? `1px solid ${BAR.line}` : 'none',
                 }}>
                   <div style={{
                     width: 30, height: 30, borderRadius: 8,
@@ -308,19 +319,19 @@ function NotifBell({ mobile = false }) {
                   </div>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <p style={{
-                      color: '#fff', fontSize: 12, fontWeight: 700,
+                      color: BAR.text, fontSize: 12, fontWeight: 700,
                       margin: 0, lineHeight: 1.35,
                     }}>{n.title || '—'}</p>
                     {n.message && (
                       <p style={{
-                        color: 'rgba(255,255,255,0.65)', fontSize: 11,
+                        color: BAR.muted, fontSize: 11,
                         margin: '2px 0 0', lineHeight: 1.4,
                         display: '-webkit-box', WebkitLineClamp: 2,
                         WebkitBoxOrient: 'vertical', overflow: 'hidden',
                       }}>{n.message}</p>
                     )}
                     <p style={{
-                      color: 'rgba(255,255,255,0.4)', fontSize: 10,
+                      color: BAR.muted, fontSize: 10,
                       margin: '4px 0 0',
                     }}>{formatRelativeID(n.createdAt)}</p>
                   </div>
@@ -333,10 +344,10 @@ function NotifBell({ mobile = false }) {
             onClick={() => { setOpen(false); navigate('/owner/notifikasi'); }}
             style={{
               width: '100%', padding: '10px 14px',
-              background: 'rgba(255,255,255,0.05)',
-              borderTop: '1px solid rgba(255,255,255,0.08)',
+              background: BAR.foot,
+              borderTop: `1px solid ${BAR.line}`,
               border: 'none', cursor: 'pointer',
-              color: '#A5B4FC', fontSize: 12, fontWeight: 700,
+              color: BAR.link, fontSize: 12, fontWeight: 700,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
             }}>
             Lihat semua <ArrowRight size={12} />
@@ -367,28 +378,28 @@ function OwnerTopBar({ user, showBell }) {
 
   return (
     <div className="hidden lg:flex items-center justify-between" style={{
-      background: 'rgba(38,33,92,0.95)',
-      borderBottom: '1px solid rgba(255,255,255,0.1)',
+      background: BAR.bg,
+      borderBottom: `1px solid ${BAR.border}`,
       padding: '12px 24px',
       minHeight: 56,
     }}>
       {/* Kiri: judul halaman + subtitle sambutan (hanya di /owner) */}
       <div>
-        <div style={{ fontSize: 16, fontWeight: 600, color: '#fff' }}>
+        <div style={{ fontSize: 16, fontWeight: 600, color: BAR.title }}>
           {title}
         </div>
         {location.pathname === '/owner' && (
-          <p className="text-sm" style={{ margin: '2px 0 0', color: 'rgba(255,255,255,0.65)' }}>
+          <p className="text-sm" style={{ margin: '2px 0 0', color: BAR.sub }}>
             Selamat datang kembali, {user?.name || '—'} <span aria-hidden="true">👋</span>
           </p>
         )}
       </div>
 
       {/* Tengah: tanggal + jam realtime */}
-      <div className="flex items-center gap-2" style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>
-        <Calendar size={14} style={{ color: 'rgba(255,255,255,0.6)' }} />
+      <div className="flex items-center gap-2" style={{ fontSize: 13, color: BAR.date }}>
+        <Calendar size={14} style={{ color: BAR.date }} />
         <span>{dateStr}</span>
-        <span style={{ color: 'rgba(255,255,255,0.5)' }}>|</span>
+        <span style={{ color: BAR.date }}>|</span>
         <span style={{ fontVariantNumeric: 'tabular-nums' }}>{waktu}</span>
       </div>
 
@@ -397,13 +408,13 @@ function OwnerTopBar({ user, showBell }) {
         {showBell && <NotifBell />}
         <button type="button" onClick={() => window.location.reload()}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold text-white"
-          style={{ background: '#3C3489', border: 'none', cursor: 'pointer' }}>
+          style={{ background: BAR.btn, border: 'none', cursor: 'pointer' }}>
           <RefreshCw size={14} />
           <span>Refresh</span>
         </button>
         <div style={{
           width: 32, height: 32, borderRadius: '50%',
-          background: '#3C3489', color: '#fff',
+          background: BAR.avatar, color: '#fff',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 12, fontWeight: 700,
           cursor: 'pointer',
@@ -502,17 +513,11 @@ export default function Layout({ children }) {
       />
       <main
         className="flex-1 lg:ml-60 min-h-screen min-w-0 max-w-full overflow-x-hidden mobile-pt lg:pt-0"
-        // Owner UI (Fase-2 redesign) dark-only: HERO_GRADIENT panels + white
-        // text + glass controls (rgba white). Dulu light mode override ke
-        // #FAFAFD bikin control putih tidak kebaca di light bg. Sekarang
-        // Owner main selalu #0f172a — darkMode toggle jadi no-op untuk main
-        // Owner (tetap berlaku untuk modal & komponen shared via html.dark).
-        style={isOwner ? { background: '#0f172a' } : undefined}
       >
         {isOwner && (
           <div style={{
             height: 4,
-            background: 'linear-gradient(90deg, #3C3489 0%, #F59E0B 100%)',
+            background: 'linear-gradient(90deg, #8b1a6b 0%, #F59E0B 100%)',
           }} />
         )}
         {isOwner && <OwnerTopBar user={user} showBell={isDesktop} />}

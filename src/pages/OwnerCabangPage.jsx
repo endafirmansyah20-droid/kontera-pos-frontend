@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { formatRupiah } from '../utils/helpers';
+import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
 
 const fmtRp = v => formatRupiah(v || 0);
 
@@ -17,7 +18,6 @@ const REKENING = [
   { bank: 'BRI',     no: '372701030137531', nama: 'Enda Firmansyah' },
 ];
 
-const HERO_GRADIENT = 'linear-gradient(120deg, #26215C 0%, #3C3489 50%, #7F77DD 100%)';
 
 // Class untuk input di modal (light) — biarkan konsisten dengan modal existing.
 const inputCls = "w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition";
@@ -32,9 +32,9 @@ const daysUntil = (dateStr) => {
 
 const StatusBadge = ({ status }) => {
   const map = {
-    gratis:   { bg: 'rgba(16,185,129,0.2)',  color: '#6EE7B7', label: 'GRATIS' },
-    aktif:    { bg: 'rgba(127,119,221,0.25)', color: '#AFA9EC', label: 'AKTIF' },
-    nonaktif: { bg: 'rgba(248,113,113,0.2)', color: '#F87171', label: 'NONAKTIF' },
+    gratis:   { bg: 'rgba(16,185,129,0.2)',  color: '#047857', label: 'GRATIS' },
+    aktif:    { bg: 'rgba(127,119,221,0.25)', color: '#7c3aed', label: 'AKTIF' },
+    nonaktif: { bg: 'rgba(248,113,113,0.2)', color: '#dc2626', label: 'NONAKTIF' },
   };
   const conf = map[status] || map.nonaktif;
   return (
@@ -48,9 +48,9 @@ const StatusBadge = ({ status }) => {
 
 const CountdownBadge = ({ days }) => {
   let bg, color, text;
-  if (days <= 0)      { bg = 'rgba(248,113,113,0.2)'; color = '#F87171'; text = 'Expired'; }
-  else if (days < 7)  { bg = 'rgba(251,146,60,0.2)';  color = '#FDBA74'; text = `${days} hari lagi`; }
-  else                { bg = 'rgba(16,185,129,0.15)'; color = '#6EE7B7'; text = `${days} hari lagi`; }
+  if (days <= 0)      { bg = 'rgba(248,113,113,0.2)'; color = '#dc2626'; text = 'Expired'; }
+  else if (days < 7)  { bg = 'rgba(251,146,60,0.2)';  color = '#c2410c'; text = `${days} hari lagi`; }
+  else                { bg = 'rgba(16,185,129,0.15)'; color = '#047857'; text = `${days} hari lagi`; }
   return (
     <span style={{
       padding: '3px 8px', borderRadius: 8,
@@ -62,10 +62,10 @@ const CountdownBadge = ({ days }) => {
 
 // ── Card Cabang ──────────────────────────────────────────────────
 const AVATAR_COLORS = [
-  { bg: 'rgba(127,119,221,0.25)', color: '#AFA9EC' }, // ungu
-  { bg: 'rgba(251,146,60,0.22)',  color: '#FDBA74' }, // oranye
-  { bg: 'rgba(59,130,246,0.22)',  color: '#93C5FD' }, // biru
-  { bg: 'rgba(16,185,129,0.22)',  color: '#6EE7B7' }, // hijau
+  { bg: 'rgba(127,119,221,0.25)', color: '#7c3aed' }, // ungu
+  { bg: 'rgba(251,146,60,0.22)',  color: '#c2410c' }, // oranye
+  { bg: 'rgba(59,130,246,0.22)',  color: '#2563eb' }, // biru
+  { bg: 'rgba(16,185,129,0.22)',  color: '#047857' }, // hijau
 ];
 
 const ID_MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
@@ -86,9 +86,9 @@ const formatMemberSince = (dateStr) => {
 };
 
 const progressColor = (days) => {
-  if (days < 3) return '#F87171';   // merah
-  if (days <= 7) return '#FDBA74';  // kuning
-  return '#6EE7B7';                 // hijau
+  if (days < 3) return '#dc2626';   // merah
+  if (days <= 7) return '#c2410c';  // kuning
+  return '#047857';                 // hijau
 };
 
 function CabangCard({ c, idx, onOpen, onToggle, onPerpanjang }) {
@@ -108,13 +108,13 @@ function CabangCard({ c, idx, onOpen, onToggle, onPerpanjang }) {
   return (
     <div onClick={onOpen}
       style={{
-        background: 'rgba(255,255,255,0.06)',
-        border: '0.5px solid rgba(255,255,255,0.1)',
+        background: CARD_BG,
+        border: '1px solid #e2e8f0',
         borderRadius: 12, padding: 14,
         cursor: 'pointer', transition: 'background 0.15s',
       }}
-      onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
-      onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.06)'}>
+      onMouseEnter={e => e.currentTarget.style.background = '#f1f5f9'}
+      onMouseLeave={e => e.currentTarget.style.background = CARD_BG}>
 
       {/* Row 1: avatar inisial + nama/kode/member  |  badges + toggle */}
       <div className="flex items-start justify-between gap-3">
@@ -124,14 +124,14 @@ function CabangCard({ c, idx, onOpen, onToggle, onPerpanjang }) {
             {initials}
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold truncate" title={c.nama} style={{ color: '#fff' }}>
+            <p className="text-sm font-semibold truncate" title={c.nama} style={{ color: '#1e293b' }}>
               {c.nama}
             </p>
-            <p className="text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.5)' }}>
+            <p className="text-xs mt-0.5" style={{ color: '#64748b' }}>
               Kode: {c.kode || '—'}
             </p>
             {memberSince && (
-              <p className="mt-0.5" style={{ color: 'rgba(255,255,255,0.4)', fontSize: 10.5 }}>
+              <p className="mt-0.5" style={{ color: '#64748b', fontSize: 10.5 }}>
                 Bergabung {memberSince}
               </p>
             )}
@@ -145,8 +145,8 @@ function CabangCard({ c, idx, onOpen, onToggle, onPerpanjang }) {
             title={active ? 'Nonaktifkan cabang' : 'Aktifkan cabang'}
             style={{
               padding: 6, borderRadius: 8,
-              background: active ? 'rgba(74,222,128,0.2)' : 'rgba(255,255,255,0.1)',
-              color: active ? '#6EE7B7' : 'rgba(255,255,255,0.6)',
+              background: active ? 'rgba(74,222,128,0.2)' : '#f1f5f9',
+              color: active ? '#047857' : '#64748b',
               border: 'none', cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}>
@@ -158,16 +158,16 @@ function CabangCard({ c, idx, onOpen, onToggle, onPerpanjang }) {
       {/* Row 2: quick stats */}
       <div className="flex items-center gap-2 mt-3 text-xs flex-wrap">
         <span>
-          <span style={{ color: 'rgba(255,255,255,0.5)' }}>Omset: </span>
-          <span style={{ color: '#fff', fontWeight: 600 }}>{fmtRp(c.harian?.omset)}</span>
+          <span style={{ color: '#64748b' }}>Omset: </span>
+          <span style={{ color: '#1e293b', fontWeight: 600 }}>{fmtRp(c.harian?.omset)}</span>
         </span>
-        <span style={{ color: 'rgba(255,255,255,0.3)' }}>·</span>
-        <span style={{ color: 'rgba(255,255,255,0.7)' }}>
-          <span style={{ color: '#fff', fontWeight: 600 }}>{c.harian?.count || 0}</span> tx
+        <span style={{ color: '#94a3b8' }}>·</span>
+        <span style={{ color: '#475569' }}>
+          <span style={{ color: '#1e293b', fontWeight: 600 }}>{c.harian?.count || 0}</span> tx
         </span>
-        <span style={{ color: 'rgba(255,255,255,0.3)' }}>·</span>
-        <span style={{ color: 'rgba(255,255,255,0.7)' }}>
-          <span style={{ color: '#fff', fontWeight: 600 }}>{karyawanN}</span> karyawan
+        <span style={{ color: '#94a3b8' }}>·</span>
+        <span style={{ color: '#475569' }}>
+          <span style={{ color: '#1e293b', fontWeight: 600 }}>{karyawanN}</span> karyawan
         </span>
       </div>
 
@@ -176,18 +176,18 @@ function CabangCard({ c, idx, onOpen, onToggle, onPerpanjang }) {
         <div className="mt-2.5 space-y-1">
           {c.alamat && (
             <div className="flex items-center gap-1.5 text-xs min-w-0"
-              style={{ color: 'rgba(255,255,255,0.65)' }}>
-              <MapPin size={11} style={{ color: 'rgba(255,255,255,0.4)', flexShrink: 0 }} />
+              style={{ color: '#475569' }}>
+              <MapPin size={11} style={{ color: '#64748b', flexShrink: 0 }} />
               <span className="truncate" title={c.alamat}>{c.alamat}</span>
             </div>
           )}
           {c.telepon && (
             <div className="flex items-center gap-1.5 text-xs"
-              style={{ color: 'rgba(255,255,255,0.65)' }}>
-              <Phone size={11} style={{ color: 'rgba(255,255,255,0.4)', flexShrink: 0 }} />
+              style={{ color: '#475569' }}>
+              <Phone size={11} style={{ color: '#64748b', flexShrink: 0 }} />
               <a href={`tel:${c.telepon}`}
                 onClick={e => e.stopPropagation()}
-                style={{ color: 'rgba(255,255,255,0.75)', textDecoration: 'none' }}
+                style={{ color: '#475569', textDecoration: 'none' }}
                 onMouseEnter={e => e.currentTarget.style.textDecoration = 'underline'}
                 onMouseLeave={e => e.currentTarget.style.textDecoration = 'none'}>
                 {c.telepon}
@@ -217,7 +217,7 @@ function CabangCard({ c, idx, onOpen, onToggle, onPerpanjang }) {
       {progressPct != null && (
         <div style={{
           marginTop: 12, height: 2,
-          background: 'rgba(255,255,255,0.1)',
+          background: '#e2e8f0',
           borderRadius: 2, overflow: 'hidden',
         }}>
           <div style={{
@@ -333,7 +333,7 @@ export default function OwnerCabangPage() {
 
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center">
-      <div className="animate-spin w-8 h-8 border-4 border-white/40 border-t-transparent rounded-full" />
+      <div className="animate-spin w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full" />
     </div>
   );
 
@@ -346,8 +346,8 @@ export default function OwnerCabangPage() {
 
       {/* ── Header: slot info + tambah ── */}
       <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
-        <p className="text-sm min-w-0" style={{ color: 'rgba(255,255,255,0.7)' }}>
-          <span style={{ color: '#fff', fontWeight: 700 }}>{totalCabang}</span>
+        <p className="text-sm min-w-0" style={{ color: '#475569' }}>
+          <span style={{ color: '#1e293b', fontWeight: 700 }}>{totalCabang}</span>
           <span> / {maxCabang} slot digunakan</span>
         </p>
         {sisaSlot > 0 && (
@@ -355,7 +355,7 @@ export default function OwnerCabangPage() {
             className="flex items-center gap-1.5"
             style={{
               padding: '8px 14px', borderRadius: 10,
-              background: '#7F77DD', color: '#fff',
+              background: '#2563eb', color: '#fff',
               fontWeight: 700, fontSize: 12,
               border: 'none', cursor: 'pointer',
             }}>
@@ -369,24 +369,24 @@ export default function OwnerCabangPage() {
         <div style={{ position: 'relative', flex: '1 1 240px' }}>
           <Search size={14} style={{
             position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)',
-            color: 'rgba(255,255,255,0.5)', pointerEvents: 'none',
+            color: '#64748b', pointerEvents: 'none',
           }} />
           <input type="text" placeholder="Cari nama atau kode cabang..."
             value={search} onChange={e => setSearch(e.target.value)}
             style={{
               width: '100%',
-              background: 'rgba(255,255,255,0.08)',
-              border: '0.5px solid rgba(255,255,255,0.15)',
-              color: '#fff', borderRadius: 10,
+              background: '#fff',
+              border: '1px solid #e2e8f0',
+              color: '#1e293b', borderRadius: 10,
               padding: '9px 12px 9px 34px', fontSize: 13,
               outline: 'none',
             }} />
         </div>
         <select value={sortBy} onChange={e => setSortBy(e.target.value)}
           style={{
-            background: 'rgba(255,255,255,0.08)',
-            border: '0.5px solid rgba(255,255,255,0.15)',
-            color: '#fff', borderRadius: 10,
+            background: '#fff',
+            border: '1px solid #e2e8f0',
+            color: '#1e293b', borderRadius: 10,
             padding: '9px 12px', fontSize: 13,
             cursor: 'pointer', outline: 'none',
           }}>
@@ -398,13 +398,12 @@ export default function OwnerCabangPage() {
 
       {/* ── Cards wrapper (dark gradient) ── */}
       <div style={{
-        background: HERO_GRADIENT, borderRadius: 12, padding: 16,
-        boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
+        ...PANEL_STYLE, padding: 16,
       }}>
         {filtered.length === 0 ? (
           <div className="p-10 text-center">
-            <Building2 size={32} className="mx-auto mb-3" style={{ color: 'rgba(255,255,255,0.25)' }} />
-            <p className="text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>
+            <Building2 size={32} className="mx-auto mb-3" style={{ color: '#94a3b8' }} />
+            <p className="text-sm" style={{ color: '#64748b' }}>
               {search ? 'Tidak ada cabang cocok' : 'Belum ada cabang'}
             </p>
           </div>
@@ -423,10 +422,10 @@ export default function OwnerCabangPage() {
 
         <div className="mt-4 rounded-xl px-4 py-3"
           style={{
-            background: 'rgba(255,255,255,0.06)',
-            border: '0.5px solid rgba(255,255,255,0.1)',
+            background: '#fff',
+            border: '1px solid #e2e8f0',
           }}>
-          <p className="text-xs font-medium" style={{ color: 'rgba(255,255,255,0.8)' }}>
+          <p className="text-xs font-medium" style={{ color: '#475569' }}>
             ✨ Cabang pertama GRATIS · Cabang ke-2 dst Rp 30.000/bulan
           </p>
         </div>

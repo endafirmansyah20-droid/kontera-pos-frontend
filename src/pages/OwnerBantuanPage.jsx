@@ -4,8 +4,8 @@ import {
   LayoutDashboard, Building2, Users, ShoppingCart, Wrench,
   Wallet2, BarChart3, BookOpen, Inbox,
 } from 'lucide-react';
+import { PANEL_STYLE } from '../utils/ownerTheme';
 
-const HERO_GRADIENT = 'linear-gradient(120deg, #26215C 0%, #3C3489 50%, #7F77DD 100%)';
 
 const WA_NUMBER = '6288210152625';
 const EMAIL     = 'kontera204@gmail.com';
@@ -94,8 +94,7 @@ const PANDUAN = [
 function GradientPanel({ children, style = {}, className = '' }) {
   return (
     <div className={className} style={{
-      background: HERO_GRADIENT, borderRadius: 12, padding: 16,
-      boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
+      ...PANEL_STYLE, padding: 16,
       ...style,
     }}>{children}</div>
   );
@@ -115,12 +114,12 @@ function ContactCard() {
       <a href={`https://wa.me/${WA_NUMBER}`} target="_blank" rel="noopener noreferrer"
         style={{
           ...btnBase,
-          background: '#22c55e', color: '#fff',
-          border: '1px solid rgba(255,255,255,0.15)',
+          background: '#15803d', color: '#fff',
+          border: '1px solid #e2e8f0',
           boxShadow: '0 4px 12px -2px rgba(34,197,94,0.35)',
         }}
-        onMouseEnter={e => e.currentTarget.style.background = '#16a34a'}
-        onMouseLeave={e => e.currentTarget.style.background = '#22c55e'}
+        onMouseEnter={e => e.currentTarget.style.background = '#166534'}
+        onMouseLeave={e => e.currentTarget.style.background = '#15803d'}
       >
         <MessageCircle size={16} />
         <span>Chat WhatsApp</span>
@@ -128,11 +127,11 @@ function ContactCard() {
       <a href={`mailto:${EMAIL}`}
         style={{
           ...btnBase,
-          background: 'rgba(255,255,255,0.10)', color: '#fff',
-          border: '1px solid rgba(255,255,255,0.20)',
+          background: '#f1f5f9', color: '#1e293b',
+          border: '1px solid #e2e8f0',
         }}
-        onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.18)'}
-        onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.10)'}
+        onMouseEnter={e => e.currentTarget.style.background = '#e2e8f0'}
+        onMouseLeave={e => e.currentTarget.style.background = '#f1f5f9'}
       >
         <Mail size={16} />
         <span>Kirim Email</span>
@@ -144,8 +143,8 @@ function ContactCard() {
 function FaqItem({ item, open, onToggle }) {
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.04)',
-      border: '0.5px solid rgba(255,255,255,0.08)',
+      background: '#f8fafc',
+      border: '1px solid #e2e8f0',
       borderRadius: 10,
       overflow: 'hidden',
     }}>
@@ -154,15 +153,15 @@ function FaqItem({ item, open, onToggle }) {
           width: '100%', padding: '12px 14px',
           background: 'transparent', border: 'none',
           display: 'flex', alignItems: 'center', gap: 10,
-          cursor: 'pointer', color: '#fff',
+          cursor: 'pointer', color: '#1e293b',
           textAlign: 'left',
         }}>
-        <HelpCircle size={14} style={{ color: '#A5B4FC', flexShrink: 0 }} />
+        <HelpCircle size={14} style={{ color: '#4f46e5', flexShrink: 0 }} />
         <span style={{ flex: 1, fontSize: 13, fontWeight: 600, lineHeight: 1.4 }}>
           {item.q}
         </span>
         <ChevronDown size={16} style={{
-          color: 'rgba(255,255,255,0.6)',
+          color: '#64748b',
           transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
           transition: 'transform 0.2s',
           flexShrink: 0,
@@ -171,7 +170,7 @@ function FaqItem({ item, open, onToggle }) {
       {open && (
         <div style={{
           padding: '0 14px 14px 38px',
-          color: 'rgba(255,255,255,0.75)',
+          color: '#475569',
           fontSize: 12, lineHeight: 1.6,
         }}>
           {item.a}
@@ -185,8 +184,8 @@ function PanduanCard({ item }) {
   const Icon = item.icon;
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.04)',
-      border: '0.5px solid rgba(255,255,255,0.08)',
+      background: '#f8fafc',
+      border: '1px solid #e2e8f0',
       borderRadius: 10, padding: 14,
       display: 'flex', gap: 12, alignItems: 'flex-start',
     }}>
@@ -194,7 +193,7 @@ function PanduanCard({ item }) {
         width: 36, height: 36, borderRadius: 10,
         background: 'rgba(127,119,221,0.20)',
         border: '1px solid rgba(127,119,221,0.35)',
-        color: '#C7D2FE',
+        color: '#4338ca',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         flexShrink: 0,
       }}>
@@ -202,11 +201,11 @@ function PanduanCard({ item }) {
       </div>
       <div style={{ minWidth: 0, flex: 1 }}>
         <p style={{
-          color: '#fff', fontSize: 13, fontWeight: 700,
+          color: '#1e293b', fontSize: 13, fontWeight: 700,
           margin: 0, lineHeight: 1.3,
         }}>{item.title}</p>
         <p style={{
-          color: 'rgba(255,255,255,0.7)', fontSize: 12,
+          color: '#475569', fontSize: 12,
           margin: '4px 0 0', lineHeight: 1.5,
         }}>{item.desc}</p>
       </div>
@@ -233,20 +232,20 @@ export default function OwnerBantuanPage() {
         <div className="flex items-start gap-3 flex-wrap">
           <div style={{
             width: 40, height: 40, borderRadius: 10,
-            background: 'rgba(255,255,255,0.10)',
-            border: '1px solid rgba(255,255,255,0.15)',
+            background: '#f1f5f9',
+            border: '1px solid #e2e8f0',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             flexShrink: 0,
           }}>
-            <HelpCircle size={18} style={{ color: '#fff' }} />
+            <HelpCircle size={18} style={{ color: '#1e293b' }} />
           </div>
           <div style={{ minWidth: 0, flex: 1 }}>
             <h2 style={{
-              color: '#fff', fontSize: 16, fontWeight: 700,
+              color: '#1e293b', fontSize: 16, fontWeight: 700,
               margin: 0, lineHeight: 1.2,
             }}>Pusat Bantuan</h2>
             <p style={{
-              color: 'rgba(255,255,255,0.65)', fontSize: 12,
+              color: '#475569', fontSize: 12,
               margin: '2px 0 0',
             }}>
               Cari jawaban dari pertanyaan umum atau hubungi tim support kami
@@ -258,7 +257,7 @@ export default function OwnerBantuanPage() {
           <Search size={14} style={{
             position: 'absolute', left: 12, top: '50%',
             transform: 'translateY(-50%)',
-            color: 'rgba(255,255,255,0.5)',
+            color: '#64748b',
             pointerEvents: 'none',
           }} />
           <input type="text" value={search}
@@ -266,9 +265,9 @@ export default function OwnerBantuanPage() {
             placeholder="Cari pertanyaan… (misal: reset password, cabang, laporan)"
             style={{
               width: '100%',
-              background: 'rgba(255,255,255,0.08)',
-              border: '0.5px solid rgba(255,255,255,0.15)',
-              color: '#fff',
+              background: '#fff',
+              border: '1px solid #e2e8f0',
+              color: '#1e293b',
               borderRadius: 10,
               padding: '10px 12px 10px 34px',
               fontSize: 13, outline: 'none',
@@ -279,14 +278,14 @@ export default function OwnerBantuanPage() {
       {/* Kontak Support */}
       <GradientPanel>
         <div className="flex items-center gap-2 mb-3">
-          <MessageCircle size={14} style={{ color: '#A5B4FC' }} />
+          <MessageCircle size={14} style={{ color: '#4f46e5' }} />
           <h3 style={{
-            color: '#fff', fontSize: 13, fontWeight: 700,
+            color: '#1e293b', fontSize: 13, fontWeight: 700,
             margin: 0, textTransform: 'uppercase', letterSpacing: 0.5,
           }}>Butuh bantuan cepat?</h3>
         </div>
         <p style={{
-          color: 'rgba(255,255,255,0.7)', fontSize: 12,
+          color: '#475569', fontSize: 12,
           margin: '0 0 12px', lineHeight: 1.5,
         }}>
           Tim support kami siap membantu setiap hari. Balasan WhatsApp biasanya dalam 15 menit di jam kerja.
@@ -298,29 +297,29 @@ export default function OwnerBantuanPage() {
       <GradientPanel>
         <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
           <div className="flex items-center gap-2">
-            <HelpCircle size={14} style={{ color: '#A5B4FC' }} />
+            <HelpCircle size={14} style={{ color: '#4f46e5' }} />
             <h3 style={{
-              color: '#fff', fontSize: 13, fontWeight: 700,
+              color: '#1e293b', fontSize: 13, fontWeight: 700,
               margin: 0, textTransform: 'uppercase', letterSpacing: 0.5,
             }}>Pertanyaan yang sering diajukan</h3>
           </div>
-          <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11 }}>
+          <span style={{ color: '#64748b', fontSize: 11 }}>
             {filteredFaq.length} dari {FAQ.length}
           </span>
         </div>
 
         {filteredFaq.length === 0 ? (
           <div style={{
-            background: 'rgba(255,255,255,0.03)',
-            border: '1px dashed rgba(255,255,255,0.12)',
+            background: '#f8fafc',
+            border: '1px dashed #cbd5e1',
             borderRadius: 12, padding: '32px 20px',
             textAlign: 'center',
           }}>
-            <Inbox size={26} style={{ color: 'rgba(255,255,255,0.35)', margin: '0 auto 8px' }} />
-            <p style={{ color: '#fff', fontSize: 13, fontWeight: 700, margin: 0 }}>
+            <Inbox size={26} style={{ color: '#64748b', margin: '0 auto 8px' }} />
+            <p style={{ color: '#1e293b', fontSize: 13, fontWeight: 700, margin: 0 }}>
               Tidak ada hasil untuk "{search}"
             </p>
-            <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, margin: '4px 0 0' }}>
+            <p style={{ color: '#64748b', fontSize: 12, margin: '4px 0 0' }}>
               Coba kata kunci lain, atau hubungi support di atas.
             </p>
           </div>
@@ -338,14 +337,14 @@ export default function OwnerBantuanPage() {
       {/* Panduan Penggunaan */}
       <GradientPanel>
         <div className="flex items-center gap-2 mb-3">
-          <BookOpen size={14} style={{ color: '#A5B4FC' }} />
+          <BookOpen size={14} style={{ color: '#4f46e5' }} />
           <h3 style={{
-            color: '#fff', fontSize: 13, fontWeight: 700,
+            color: '#1e293b', fontSize: 13, fontWeight: 700,
             margin: 0, textTransform: 'uppercase', letterSpacing: 0.5,
           }}>Panduan Penggunaan</h3>
         </div>
         <p style={{
-          color: 'rgba(255,255,255,0.7)', fontSize: 12,
+          color: '#475569', fontSize: 12,
           margin: '0 0 12px', lineHeight: 1.5,
         }}>
           Ringkasan fungsi tiap menu di dashboard Owner.

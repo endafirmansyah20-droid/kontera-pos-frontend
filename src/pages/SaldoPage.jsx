@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { saldoAPI, transactionAPI } from '../services/api';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import * as apiBiasa from '../services/api';
 import { formatRupiah, formatDateTime } from '../utils/helpers';
 import { PageHeader, Modal, Loader, EmptyState } from '../components/UI';
 import {
@@ -71,8 +71,14 @@ const getAkunIcon = (akunId = '') => {
 
 const iconSrc = (akun) => `/icons/${akun?.iconFile || getAkunIcon(akun?.akunId)}`;
 
-export default function SaldoPage() {
-  const { isAdmin } = useAuth();
+// `cabang` ({ _id, nama }) hanya diisi dari halaman Owner: semua data & perubahan
+// dikunci ke cabang itu, dan owner mendapat tombol yang sama seperti admin.
+export default function SaldoPage({ cabang = null }) {
+  const auth = useAuth();
+  const isAdmin = auth.isAdmin || !!cabang;
+  const cabangId = cabang?._id;
+  const { saldoAPI, transactionAPI } = useMemo(
+    () => (cabangId ? apiBiasa.apiUntukCabang(cabangId) : apiBiasa), [cabangId]);
   const [saldos, setSaldos] = useState([]);
   const [totalSaldo, setTotalSaldo] = useState(0);
   const [kasTunaiData, setKasTunaiData] = useState(null);
@@ -141,10 +147,11 @@ export default function SaldoPage() {
       const kas = all.find(s => s.akunId === 'tunai' || s.akunId.startsWith('tunai'));
       setKasTunaiData(kas || null);
       setSaldos(all.filter(s => !s.akunId.startsWith('tunai')));
-      setTotalSaldo(all.filter(s => !s.akunId.startsWith('tunai')).reduce((s, a) => s + a.saldo, 0));
+      // Tampilan Owner: brankas bukan saldo digital, sama seperti hitungan Dashboard Owner
+      setTotalSaldo(all.filter(s => !s.akunId.startsWith('tunai') && !(cabangId && s.akunId === 'brankas')).reduce((s, a) => s + a.saldo, 0));
     } catch { toast.error('Gagal memuat saldo'); }
     finally { setLoading(false); }
-  }, []);
+  }, [saldoAPI, cabangId]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -276,7 +283,7 @@ export default function SaldoPage() {
   };
 
   const handleDeleteAkun = async (akun) => {
-    if (!window.confirm(`Nonaktifkan akun ${akun.namaAkun}?`)) return;
+    if (!window.confirm(`Nonaktifkan akun ${akun.namaAkun}${cabang ? ` di ${cabang.nama}` : ''}?`)) return;
     try {
       await saldoAPI.deleteAkun(akun.akunId);
       toast.success('Akun dinonaktifkan!');
@@ -387,9 +394,9 @@ export default function SaldoPage() {
     <div className="animate-fade-in-up pb-24 lg:pb-0">
       <PageHeader
         title="Mutasi Saldo"
-        subtitle="Kelola saldo semua akun — server pulsa, bank, e-wallet"
+        subtitle={cabang ? `Cabang: ${cabang.nama}` : 'Kelola saldo semua akun — server pulsa, bank, e-wallet'}
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button className="btn btn-outline" onClick={load}><RefreshCw size={16} /> Refresh</button>
             {isAdmin && (
               <button className="btn btn-outline" onClick={() => { loadSemuaAkun(); setShowKelolaAkun(true); }}>
@@ -580,9 +587,12 @@ export default function SaldoPage() {
                           </p>
                         )}
                       </div>
+                      {/* Owner hanya melihat transaksi; mengubah nominal tetap lewat admin cabang */}
+                      {!cabang && (
                       <button onClick={() => openEditTx(tx, item)} className="btn btn-outline py-1.5 px-3 text-xs flex-shrink-0">
                         <Edit3 size={12} /> Edit
                       </button>
+                      )}
                     </div>
                   ))}
                 </div>

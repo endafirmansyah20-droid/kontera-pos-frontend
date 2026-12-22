@@ -13,9 +13,9 @@ import api, { ownerAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Modal } from '../components/UI';
 import { formatRupiah, formatDateTime } from '../utils/helpers';
+import { PANEL_STYLE } from '../utils/ownerTheme';
 
 // ── Theme ────────────────────────────────────────────────────
-const HERO_GRADIENT = 'linear-gradient(120deg, #26215C 0%, #3C3489 50%, #7F77DD 100%)';
 const PAGE_SIZE = 20;
 
 const fmtRp = v => formatRupiah(v || 0);
@@ -52,9 +52,9 @@ const TABS = [
 
 // ── Primitives ───────────────────────────────────────────────
 const controlBase = {
-  background: 'rgba(255,255,255,0.08)',
-  border: '0.5px solid rgba(255,255,255,0.15)',
-  color: '#fff', borderRadius: 10,
+  background: '#fff',
+  border: '1px solid #e2e8f0',
+  color: '#1e293b', borderRadius: 10,
   padding: '7px 10px', fontSize: 12,
   outline: 'none',
 };
@@ -62,8 +62,7 @@ const controlBase = {
 function GradientPanel({ children, style = {}, className = '', ...rest }) {
   return (
     <div {...rest} className={`report-panel ${className}`.trim()} style={{
-      background: HERO_GRADIENT, borderRadius: 12, padding: 16,
-      boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
+      ...PANEL_STYLE, padding: 16,
       ...style,
     }}>{children}</div>
   );
@@ -88,9 +87,9 @@ function RefreshBtn({ onClick, disabled }) {
     <button type="button" onClick={onClick} disabled={disabled} title="Muat ulang"
       style={{
         padding: 8, borderRadius: 10,
-        background: 'rgba(255,255,255,0.08)',
-        border: '0.5px solid rgba(255,255,255,0.15)',
-        color: '#fff', display: 'flex', alignItems: 'center',
+        background: '#fff',
+        border: '1px solid #e2e8f0',
+        color: '#1e293b', display: 'flex', alignItems: 'center',
         cursor: disabled ? 'wait' : 'pointer', opacity: disabled ? 0.6 : 1,
       }}>
       <RefreshCw size={13} />
@@ -109,9 +108,9 @@ function TabBar({ activeTab, onChange }) {
               display: 'inline-flex', alignItems: 'center', gap: 6,
               padding: '8px 14px', borderRadius: 999,
               fontSize: 12, fontWeight: 600, cursor: 'pointer',
-              background: active ? '#7F77DD' : 'rgba(255,255,255,0.06)',
-              border: active ? '0.5px solid #7F77DD' : '0.5px solid rgba(255,255,255,0.15)',
-              color: active ? '#fff' : 'rgba(255,255,255,0.7)',
+              background: active ? '#2563eb' : '#fff',
+              border: active ? '0.5px solid #2563eb' : '1px solid #e2e8f0',
+              color: active ? '#fff' : '#475569',
               whiteSpace: 'nowrap', flexShrink: 0,
               transition: 'background 0.15s',
             }}>
@@ -130,7 +129,7 @@ function TabBar({ activeTab, onChange }) {
 
 function TypeBadge({ type }) {
   const isProduk = type === 'produk';
-  const color = isProduk ? '#FCD34D' : '#93C5FD';
+  const color = isProduk ? '#b45309' : '#2563eb';
   const label = isProduk ? 'Produk' : 'Cash';
   const Icon  = isProduk ? Package : Calculator;
   return (
@@ -148,7 +147,7 @@ function TypeBadge({ type }) {
 
 function SelisihBadge({ status, selisih }) {
   const s = status || (selisih === 0 ? 'sesuai' : selisih > 0 ? 'lebih' : 'kurang');
-  const color = s === 'sesuai' ? '#6EE7B7' : s === 'lebih' ? '#93C5FD' : '#F87171';
+  const color = s === 'sesuai' ? '#047857' : s === 'lebih' ? '#2563eb' : '#dc2626';
   const label = s === 'sesuai' ? 'Sesuai' : s === 'lebih' ? 'Lebih' : 'Kurang';
   const Icon  = s === 'sesuai' ? CheckCircle2 : s === 'lebih' ? TrendingUp : AlertTriangle;
   return (
@@ -170,9 +169,9 @@ function ShiftPill({ shift }) {
       display: 'inline-flex', alignItems: 'center',
       padding: '1px 7px', borderRadius: 999,
       fontSize: 10, fontWeight: 600,
-      background: 'rgba(255,255,255,0.08)',
-      border: '0.5px solid rgba(255,255,255,0.15)',
-      color: 'rgba(255,255,255,0.75)',
+      background: '#fff',
+      border: '1px solid #e2e8f0',
+      color: '#475569',
       textTransform: 'capitalize',
       whiteSpace: 'nowrap',
     }}>{shift || '—'}</span>
@@ -187,27 +186,27 @@ function RiwayatClosingRow({ item, onClick }) {
   const setelah = item.saldoKasSetelah ?? null;
   return (
     <div onClick={onClick} style={{
-      background: 'rgba(255,255,255,0.04)',
-      border: '0.5px solid rgba(255,255,255,0.08)',
+      background: '#f8fafc',
+      border: '1px solid #e2e8f0',
       borderRadius: 10, padding: 12,
       cursor: 'pointer', transition: 'background 0.15s',
     }}
-      onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
-      onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.04)'}
+      onMouseEnter={e => e.currentTarget.style.background = '#f1f5f9'}
+      onMouseLeave={e => e.currentTarget.style.background = '#f8fafc'}
     >
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
             <TypeBadge type={type} />
             <ShiftPill shift={item.shift} />
-            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>
+            <span style={{ fontSize: 11, color: '#64748b' }}>
               {formatDateTime(item.createdAt)}
             </span>
           </div>
-          <p className="mt-1.5 text-sm font-semibold truncate" style={{ color: '#fff' }}>
+          <p className="mt-1.5 text-sm font-semibold truncate" style={{ color: '#1e293b' }}>
             {cabang}
           </p>
-          <p className="text-[11px] truncate" style={{ color: 'rgba(255,255,255,0.6)' }}>
+          <p className="text-[11px] truncate" style={{ color: '#64748b' }}>
             oleh {item.createdByName || '—'}
           </p>
         </div>
@@ -215,7 +214,7 @@ function RiwayatClosingRow({ item, onClick }) {
           <SelisihBadge status={item.statusSelisih} selisih={selisih} />
           <p className="mt-1.5" style={{
             fontSize: 14, fontWeight: 700,
-            color: selisih === 0 ? '#6EE7B7' : selisih > 0 ? '#93C5FD' : '#F87171',
+            color: selisih === 0 ? '#047857' : selisih > 0 ? '#2563eb' : '#dc2626',
           }}>
             {selisih > 0 ? '+' : ''}{fmtRp(selisih)}
           </p>
@@ -223,11 +222,11 @@ function RiwayatClosingRow({ item, onClick }) {
       </div>
       {(sebelum != null || setelah != null) && (
         <div className="mt-2 pt-2 flex items-center gap-2 text-[11px]"
-          style={{ borderTop: '1px solid rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.7)' }}>
+          style={{ borderTop: '1px solid #e2e8f0', color: '#475569' }}>
           <span>Saldo Kas:</span>
-          <span style={{ color: '#fff', fontWeight: 600 }}>{fmtRp(sebelum)}</span>
-          <ArrowRight size={11} style={{ color: 'rgba(255,255,255,0.4)' }} />
-          <span style={{ color: '#fff', fontWeight: 600 }}>{fmtRp(setelah)}</span>
+          <span style={{ color: '#1e293b', fontWeight: 600 }}>{fmtRp(sebelum)}</span>
+          <ArrowRight size={11} style={{ color: '#64748b' }} />
+          <span style={{ color: '#1e293b', fontWeight: 600 }}>{fmtRp(setelah)}</span>
         </div>
       )}
     </div>
@@ -459,7 +458,7 @@ function TabRiwayatClosing({ user, activeCabangs }) {
     <>
       {/* Header row: subtitle + cabang + refresh */}
       <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
-        <p className="text-xs" style={{ color: 'rgba(255,255,255,0.6)' }}>
+        <p className="text-xs" style={{ color: '#64748b' }}>
           Riwayat closing kasir semua cabang
         </p>
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
@@ -472,34 +471,34 @@ function TabRiwayatClosing({ user, activeCabangs }) {
       <GradientPanel style={{ padding: 12, marginBottom: 16 }}>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1.5">
-            <Filter size={13} style={{ color: 'rgba(255,255,255,0.65)' }} />
-            <span className="text-xs" style={{ color: 'rgba(255,255,255,0.75)' }}>Tipe:</span>
+            <Filter size={13} style={{ color: '#475569' }} />
+            <span className="text-xs" style={{ color: '#475569' }}>Tipe:</span>
             <div className="flex gap-1 p-1 rounded-lg"
-              style={{ background: 'rgba(255,255,255,0.06)', border: '0.5px solid rgba(255,255,255,0.10)' }}>
+              style={{ background: '#fff', border: '1px solid #e2e8f0' }}>
               {TYPE_FILTERS.map(([k, l]) => (
                 <button key={k} type="button" onClick={() => setTypeFilter(k)}
                   style={{
                     padding: '4px 10px', borderRadius: 6,
                     fontSize: 11, fontWeight: 600, border: 'none', cursor: 'pointer',
-                    background: typeFilter === k ? '#7F77DD' : 'transparent',
-                    color: typeFilter === k ? '#fff' : 'rgba(255,255,255,0.65)',
+                    background: typeFilter === k ? '#2563eb' : 'transparent',
+                    color: typeFilter === k ? '#fff' : '#475569',
                     transition: 'background 0.15s',
                   }}>{l}</button>
               ))}
             </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            <Calendar size={13} style={{ color: 'rgba(255,255,255,0.65)' }} />
+          <div className="flex items-center flex-wrap gap-1.5">
+            <Calendar size={13} style={{ color: '#475569' }} />
             <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)}
               style={{ ...controlBase, colorScheme: 'dark' }} title="Dari tanggal" />
-            <span className="text-xs" style={{ color: 'rgba(255,255,255,0.5)' }}>—</span>
+            <span className="text-xs" style={{ color: '#64748b' }}>—</span>
             <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)}
               style={{ ...controlBase, colorScheme: 'dark' }} title="Sampai tanggal" />
             {(startDate || endDate) && (
               <button type="button" onClick={() => { setStartDate(''); setEndDate(''); }}
                 style={{
                   padding: '4px 8px', borderRadius: 6, background: 'transparent',
-                  border: 'none', color: 'rgba(255,255,255,0.55)',
+                  border: 'none', color: '#64748b',
                   cursor: 'pointer', fontSize: 11, fontWeight: 600,
                 }}>×</button>
             )}
@@ -510,26 +509,26 @@ function TabRiwayatClosing({ user, activeCabangs }) {
       {/* Body */}
       <GradientPanel>
         <div className="flex items-center gap-2 mb-3">
-          <History size={14} style={{ color: '#AFA9EC' }} />
-          <h4 className="font-bold text-sm" style={{ color: '#fff' }}>Riwayat Closing</h4>
+          <History size={14} style={{ color: '#7c3aed' }} />
+          <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Riwayat Closing</h4>
           {!loading && items.length > 0 && (
-            <span className="text-[11px] ml-1" style={{ color: 'rgba(255,255,255,0.55)' }}>
+            <span className="text-[11px] ml-1" style={{ color: '#64748b' }}>
               ({items.length} entri)
             </span>
           )}
         </div>
         {loading ? (
           <div className="py-10 flex justify-center">
-            <div className="animate-spin w-6 h-6 border-2 border-white/40 border-t-transparent rounded-full" />
+            <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full" />
           </div>
         ) : items.length === 0 ? (
           <div className="py-10 text-center">
-            <History size={28} className="mx-auto mb-2" style={{ color: 'rgba(255,255,255,0.25)' }} />
-            <p className="text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>
+            <History size={28} className="mx-auto mb-2" style={{ color: '#94a3b8' }} />
+            <p className="text-sm" style={{ color: '#64748b' }}>
               Belum ada riwayat closing
             </p>
             {(cabangId || typeFilter || startDate || endDate) && (
-              <p className="text-[11px] mt-1" style={{ color: 'rgba(255,255,255,0.4)' }}>
+              <p className="text-[11px] mt-1" style={{ color: '#64748b' }}>
                 Coba longgarkan filter di atas
               </p>
             )}
@@ -546,9 +545,9 @@ function TabRiwayatClosing({ user, activeCabangs }) {
                 <button type="button" onClick={handleMuatLebih} disabled={loadingMore}
                   style={{
                     padding: '8px 18px', borderRadius: 10,
-                    background: 'rgba(255,255,255,0.08)',
-                    border: '0.5px solid rgba(255,255,255,0.15)',
-                    color: '#fff', fontSize: 12, fontWeight: 600,
+                    background: '#fff',
+                    border: '1px solid #e2e8f0',
+                    color: '#1e293b', fontSize: 12, fontWeight: 600,
                     cursor: loadingMore ? 'wait' : 'pointer',
                     opacity: loadingMore ? 0.7 : 1,
                   }}>
@@ -580,14 +579,14 @@ function PembelianRow({ item, onClick }) {
   const isBatal = !!item.isBatal;
   return (
     <div onClick={onClick} style={{
-      background: 'rgba(255,255,255,0.04)',
-      border: '0.5px solid rgba(255,255,255,0.08)',
+      background: '#f8fafc',
+      border: '1px solid #e2e8f0',
       borderRadius: 10, padding: 12,
       cursor: 'pointer', transition: 'background 0.15s',
       opacity: isBatal ? 0.65 : 1,
     }}
-      onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
-      onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.04)'}
+      onMouseEnter={e => e.currentTarget.style.background = '#f1f5f9'}
+      onMouseLeave={e => e.currentTarget.style.background = '#f8fafc'}
     >
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0 flex-1">
@@ -596,33 +595,33 @@ function PembelianRow({ item, onClick }) {
               fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fontWeight: 700,
               padding: '2px 8px', borderRadius: 6,
               background: 'rgba(127,119,221,0.20)',
-              color: '#AFA9EC',
+              color: '#7c3aed',
             }}>{nomorPO}</span>
             {isBatal && (
               <span style={{
                 display: 'inline-flex', alignItems: 'center', gap: 4,
                 padding: '2px 8px', borderRadius: 999,
-                fontSize: 10, fontWeight: 700, color: '#F87171',
+                fontSize: 10, fontWeight: 700, color: '#dc2626',
                 background: 'rgba(248,113,113,0.15)',
                 border: '0.5px solid rgba(248,113,113,0.35)',
               }}><Ban size={10} /> Batal</span>
             )}
-            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>
+            <span style={{ fontSize: 11, color: '#64748b' }}>
               {formatDateTime(item.tanggal || item.createdAt)}
             </span>
           </div>
-          <p className="mt-1.5 text-sm font-semibold truncate" style={{ color: '#fff' }}>
+          <p className="mt-1.5 text-sm font-semibold truncate" style={{ color: '#1e293b' }}>
             {item.supplier || item.supplierName || '—'}
           </p>
-          <p className="text-[11px] truncate" style={{ color: 'rgba(255,255,255,0.6)' }}>
+          <p className="text-[11px] truncate" style={{ color: '#64748b' }}>
             {cabang} · oleh {item.createdByName || '—'}
           </p>
         </div>
         <div className="text-right shrink-0">
-          <p style={{ fontSize: 14, fontWeight: 700, color: '#fff', textDecoration: isBatal ? 'line-through' : 'none' }}>
+          <p style={{ fontSize: 14, fontWeight: 700, color: '#1e293b', textDecoration: isBatal ? 'line-through' : 'none' }}>
             {fmtRp(totalHarga)}
           </p>
-          <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.55)' }}>
+          <p className="text-[11px]" style={{ color: '#64748b' }}>
             {totalItem} item
           </p>
         </div>
@@ -813,7 +812,7 @@ function TabRiwayatPembelian({ user, activeCabangs }) {
   return (
     <>
       <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
-        <p className="text-xs" style={{ color: 'rgba(255,255,255,0.6)' }}>
+        <p className="text-xs" style={{ color: '#64748b' }}>
           Riwayat pesanan pembelian semua cabang
         </p>
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
@@ -827,30 +826,30 @@ function TabRiwayatPembelian({ user, activeCabangs }) {
           <div className="relative flex-1 min-w-[180px]">
             <Search size={13} style={{
               position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)',
-              color: 'rgba(255,255,255,0.5)',
+              color: '#64748b',
             }} />
             <input value={supplier} onChange={e => setSupplier(e.target.value)}
               placeholder="Cari supplier…"
               style={{
                 width: '100%',
-                background: 'rgba(255,255,255,0.08)',
-                border: '0.5px solid rgba(255,255,255,0.15)',
-                color: '#fff', borderRadius: 8,
+                background: '#fff',
+                border: '1px solid #e2e8f0',
+                color: '#1e293b', borderRadius: 8,
                 padding: '7px 10px 7px 30px', fontSize: 12, outline: 'none',
               }} />
           </div>
-          <div className="flex items-center gap-1.5">
-            <Calendar size={13} style={{ color: 'rgba(255,255,255,0.65)' }} />
+          <div className="flex items-center flex-wrap gap-1.5">
+            <Calendar size={13} style={{ color: '#475569' }} />
             <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)}
               style={{ ...controlBase, colorScheme: 'dark' }} title="Dari tanggal" />
-            <span className="text-xs" style={{ color: 'rgba(255,255,255,0.5)' }}>—</span>
+            <span className="text-xs" style={{ color: '#64748b' }}>—</span>
             <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)}
               style={{ ...controlBase, colorScheme: 'dark' }} title="Sampai tanggal" />
             {(startDate || endDate) && (
               <button type="button" onClick={() => { setStartDate(''); setEndDate(''); }}
                 style={{
                   padding: '4px 8px', borderRadius: 6, background: 'transparent',
-                  border: 'none', color: 'rgba(255,255,255,0.55)',
+                  border: 'none', color: '#64748b',
                   cursor: 'pointer', fontSize: 11, fontWeight: 600,
                 }}>×</button>
             )}
@@ -860,26 +859,26 @@ function TabRiwayatPembelian({ user, activeCabangs }) {
 
       <GradientPanel>
         <div className="flex items-center gap-2 mb-3">
-          <ShoppingBag size={14} style={{ color: '#AFA9EC' }} />
-          <h4 className="font-bold text-sm" style={{ color: '#fff' }}>Riwayat Pembelian</h4>
+          <ShoppingBag size={14} style={{ color: '#7c3aed' }} />
+          <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Riwayat Pembelian</h4>
           {!loading && items.length > 0 && (
-            <span className="text-[11px] ml-1" style={{ color: 'rgba(255,255,255,0.55)' }}>
+            <span className="text-[11px] ml-1" style={{ color: '#64748b' }}>
               ({items.length} entri)
             </span>
           )}
         </div>
         {loading ? (
           <div className="py-10 flex justify-center">
-            <div className="animate-spin w-6 h-6 border-2 border-white/40 border-t-transparent rounded-full" />
+            <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full" />
           </div>
         ) : items.length === 0 ? (
           <div className="py-10 text-center">
-            <ShoppingBag size={28} className="mx-auto mb-2" style={{ color: 'rgba(255,255,255,0.25)' }} />
-            <p className="text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>
+            <ShoppingBag size={28} className="mx-auto mb-2" style={{ color: '#94a3b8' }} />
+            <p className="text-sm" style={{ color: '#64748b' }}>
               Belum ada riwayat pembelian
             </p>
             {(cabangId || supplier || startDate || endDate) && (
-              <p className="text-[11px] mt-1" style={{ color: 'rgba(255,255,255,0.4)' }}>
+              <p className="text-[11px] mt-1" style={{ color: '#64748b' }}>
                 Coba longgarkan filter di atas
               </p>
             )}
@@ -896,9 +895,9 @@ function TabRiwayatPembelian({ user, activeCabangs }) {
                 <button type="button" onClick={handleMuatLebih} disabled={loadingMore}
                   style={{
                     padding: '8px 18px', borderRadius: 10,
-                    background: 'rgba(255,255,255,0.08)',
-                    border: '0.5px solid rgba(255,255,255,0.15)',
-                    color: '#fff', fontSize: 12, fontWeight: 600,
+                    background: '#fff',
+                    border: '1px solid #e2e8f0',
+                    color: '#1e293b', fontSize: 12, fontWeight: 600,
                     cursor: loadingMore ? 'wait' : 'pointer',
                     opacity: loadingMore ? 0.7 : 1,
                   }}>
@@ -952,19 +951,19 @@ function LabaRugiCard({ data }) {
   const Row = ({ label, value, bold, indent, big, negative, positive }) => (
     <div className={`flex items-center justify-between py-1.5 ${indent ? 'pl-6' : ''}`}
       style={{
-        borderBottom: bold ? '1px solid rgba(255,255,255,0.15)' : 'none',
-        borderTop:    bold ? '1px solid rgba(255,255,255,0.10)' : 'none',
+        borderBottom: bold ? '1px solid #e2e8f0' : 'none',
+        borderTop:    bold ? '1px solid #e2e8f0' : 'none',
       }}>
       <span style={{
         fontSize: big ? 13 : 12, fontWeight: bold ? 700 : 500,
-        color: bold ? '#fff' : 'rgba(255,255,255,0.75)',
+        color: bold ? '#1e293b' : '#475569',
         textTransform: bold ? 'uppercase' : 'none',
         letterSpacing: bold ? '0.05em' : 'normal',
       }}>{label}</span>
       <span style={{
         fontSize: big ? 15 : 12,
         fontWeight: bold ? 800 : 600,
-        color: negative ? '#F87171' : positive ? '#6EE7B7' : '#fff',
+        color: negative ? '#dc2626' : positive ? '#047857' : '#1e293b',
         fontVariantNumeric: 'tabular-nums',
       }}>{fmtRp(value)}</span>
     </div>
@@ -973,8 +972,8 @@ function LabaRugiCard({ data }) {
   return (
     <GradientPanel>
       <div className="flex items-center gap-2 mb-3">
-        <DollarSign size={14} style={{ color: '#AFA9EC' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#fff' }}>Laporan Laba Rugi</h4>
+        <DollarSign size={14} style={{ color: '#7c3aed' }} />
+        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Laporan Laba Rugi</h4>
       </div>
       <div className="space-y-0.5">
         <Row label="Pendapatan"        value={omset}            bold />
@@ -1009,29 +1008,29 @@ function TrendChart({ monthly }) {
   return (
     <GradientPanel style={{ padding: 20 }}>
       <div className="flex items-center justify-between mb-4">
-        <h4 className="font-bold text-sm" style={{ color: '#fff' }}>Trend 12 Bulan</h4>
-        <BarChart3 size={14} style={{ color: '#AFA9EC' }} />
+        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Trend 12 Bulan</h4>
+        <BarChart3 size={14} style={{ color: '#7c3aed' }} />
       </div>
       {empty ? (
         <div className="h-[220px] flex items-center justify-center">
-          <p className="text-xs" style={{ color: 'rgba(255,255,255,0.6)' }}>Belum ada data untuk tahun ini</p>
+          <p className="text-xs" style={{ color: '#64748b' }}>Belum ada data untuk tahun ini</p>
         </div>
       ) : (
         <ResponsiveContainer width="100%" height={240}>
           <LineChart data={rows} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.12)" vertical={false} />
-            <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.65)' }}
+            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+            <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#475569' }}
               axisLine={false} tickLine={false} />
-            <YAxis tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.65)' }}
+            <YAxis tick={{ fontSize: 10, fill: '#475569' }}
               axisLine={false} tickLine={false} tickFormatter={fmtCompact} />
             <Tooltip content={<ChartTooltip />} />
             <Legend iconType="circle" iconSize={8}
-              wrapperStyle={{ fontSize: 11, paddingTop: 4, color: 'rgba(255,255,255,0.85)' }} />
+              wrapperStyle={{ fontSize: 11, paddingTop: 4, color: '#334155' }} />
             <Line type="monotone" dataKey="omset" name="Omset"
-              stroke="#93C5FD" strokeWidth={2} dot={{ r: 2 }} activeDot={{ r: 5 }}
+              stroke="#2563eb" strokeWidth={2} dot={{ r: 2 }} activeDot={{ r: 5 }}
               isAnimationActive={false} />
             <Line type="monotone" dataKey="laba" name="Laba Bersih"
-              stroke="#6EE7B7" strokeWidth={2} dot={{ r: 2 }} activeDot={{ r: 5 }}
+              stroke="#047857" strokeWidth={2} dot={{ r: 2 }} activeDot={{ r: 5 }}
               isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
@@ -1074,7 +1073,7 @@ function TabLaporanBulanan({ user, activeCabangs, data, loading, year, setYear, 
 
       {/* Header: pilih tahun + cabang + refresh + cetak */}
       <div className="flex items-center justify-between mb-4 gap-3 flex-wrap report-hide-print">
-        <p className="text-xs" style={{ color: 'rgba(255,255,255,0.6)' }}>
+        <p className="text-xs" style={{ color: '#64748b' }}>
           Ringkasan omset, laba, dan trend bulanan
         </p>
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
@@ -1089,8 +1088,8 @@ function TabLaporanBulanan({ user, activeCabangs, data, loading, year, setYear, 
           <button type="button" onClick={handlePrintLaporan} title="Cetak Laporan"
             style={{
               padding: '7px 12px', borderRadius: 10,
-              background: '#7F77DD',
-              border: '0.5px solid rgba(255,255,255,0.15)',
+              background: '#2563eb',
+              border: '1px solid #e2e8f0',
               color: '#fff', display: 'flex', alignItems: 'center', gap: 6,
               fontSize: 12, fontWeight: 600, cursor: 'pointer',
             }}>
@@ -1103,7 +1102,7 @@ function TabLaporanBulanan({ user, activeCabangs, data, loading, year, setYear, 
       {loading ? (
         <GradientPanel style={{ padding: 40 }}>
           <div className="flex justify-center">
-            <div className="animate-spin w-6 h-6 border-2 border-white/40 border-t-transparent rounded-full" />
+            <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full" />
           </div>
         </GradientPanel>
       ) : (
@@ -1129,7 +1128,7 @@ function ModeCard({ label, color, omset, laba, jumlahTx, share }) {
             width: 10, height: 10, borderRadius: '50%', background: color,
             boxShadow: `0 0 12px ${color}`,
           }} />
-          <h4 className="font-bold text-sm" style={{ color: '#fff' }}>{label}</h4>
+          <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>{label}</h4>
         </div>
         <span style={{
           padding: '2px 8px', borderRadius: 999,
@@ -1140,18 +1139,18 @@ function ModeCard({ label, color, omset, laba, jumlahTx, share }) {
       <div className="space-y-3">
         <div>
           <p style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.05em', color, margin: 0, textTransform: 'uppercase' }}>Omset</p>
-          <p className="break-all" style={{ fontSize: 22, fontWeight: 800, color: '#fff', margin: '2px 0 0', lineHeight: 1.15 }}>
+          <p className="break-all" style={{ fontSize: 22, fontWeight: 800, color: '#1e293b', margin: '2px 0 0', lineHeight: 1.15 }}>
             {fmtRp(omset)}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <p className="text-[10px] uppercase font-semibold" style={{ color: 'rgba(255,255,255,0.55)', letterSpacing: '0.05em' }}>Laba</p>
-            <p className="text-sm font-bold" style={{ color: '#fff' }}>{fmtRp(laba)}</p>
+            <p className="text-[10px] uppercase font-semibold" style={{ color: '#64748b', letterSpacing: '0.05em' }}>Laba</p>
+            <p className="text-sm font-bold" style={{ color: '#1e293b' }}>{fmtRp(laba)}</p>
           </div>
           <div>
-            <p className="text-[10px] uppercase font-semibold" style={{ color: 'rgba(255,255,255,0.55)', letterSpacing: '0.05em' }}>Transaksi</p>
-            <p className="text-sm font-bold" style={{ color: '#fff' }}>{jumlahTx} tx</p>
+            <p className="text-[10px] uppercase font-semibold" style={{ color: '#64748b', letterSpacing: '0.05em' }}>Transaksi</p>
+            <p className="text-sm font-bold" style={{ color: '#1e293b' }}>{jumlahTx} tx</p>
           </div>
         </div>
       </div>
@@ -1163,34 +1162,34 @@ function ProportionBar({ ritelShare, grosirShare }) {
   return (
     <GradientPanel>
       <div className="flex items-center justify-between mb-3">
-        <h4 className="font-bold text-sm" style={{ color: '#fff' }}>Proporsi Omset</h4>
-        <PieChart size={14} style={{ color: '#AFA9EC' }} />
+        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Proporsi Omset</h4>
+        <PieChart size={14} style={{ color: '#7c3aed' }} />
       </div>
       <div className="h-4 rounded-full overflow-hidden flex" style={{
-        background: 'rgba(255,255,255,0.06)',
-        border: '0.5px solid rgba(255,255,255,0.10)',
+        background: '#fff',
+        border: '1px solid #e2e8f0',
       }}>
         {ritelShare > 0 && (
           <div style={{
-            width: `${ritelShare}%`, background: '#93C5FD',
+            width: `${ritelShare}%`, background: '#3b82f6',
             transition: 'width 0.3s',
           }} title={`Ritel ${ritelShare.toFixed(1)}%`} />
         )}
         {grosirShare > 0 && (
           <div style={{
-            width: `${grosirShare}%`, background: '#FCD34D',
+            width: `${grosirShare}%`, background: '#fcd34d',
             transition: 'width 0.3s',
           }} title={`Grosir ${grosirShare.toFixed(1)}%`} />
         )}
       </div>
       <div className="flex items-center justify-between mt-2 text-xs">
         <div className="flex items-center gap-1.5">
-          <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#93C5FD' }} />
-          <span style={{ color: 'rgba(255,255,255,0.75)' }}>Ritel {ritelShare.toFixed(1)}%</span>
+          <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#3b82f6' }} />
+          <span style={{ color: '#475569' }}>Ritel {ritelShare.toFixed(1)}%</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span style={{ color: 'rgba(255,255,255,0.75)' }}>Grosir {grosirShare.toFixed(1)}%</span>
-          <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#FCD34D' }} />
+          <span style={{ color: '#475569' }}>Grosir {grosirShare.toFixed(1)}%</span>
+          <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#fcd34d' }} />
         </div>
       </div>
     </GradientPanel>
@@ -1218,7 +1217,7 @@ function TabRitelGrosir({ data, loading, year, month, setMonth, reload }) {
   return (
     <>
       <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
-        <p className="text-xs" style={{ color: 'rgba(255,255,255,0.6)' }}>
+        <p className="text-xs" style={{ color: '#64748b' }}>
           Perbandingan penjualan ritel vs grosir · {MONTH_FULL[month - 1]} {year}
         </p>
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
@@ -1235,14 +1234,14 @@ function TabRitelGrosir({ data, loading, year, month, setMonth, reload }) {
       {loading ? (
         <GradientPanel style={{ padding: 40 }}>
           <div className="flex justify-center">
-            <div className="animate-spin w-6 h-6 border-2 border-white/40 border-t-transparent rounded-full" />
+            <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full" />
           </div>
         </GradientPanel>
       ) : totalOmset === 0 ? (
         <GradientPanel style={{ padding: 40 }}>
           <div className="text-center">
-            <PieChart size={28} className="mx-auto mb-2" style={{ color: 'rgba(255,255,255,0.25)' }} />
-            <p className="text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>
+            <PieChart size={28} className="mx-auto mb-2" style={{ color: '#94a3b8' }} />
+            <p className="text-sm" style={{ color: '#64748b' }}>
               Belum ada data ritel/grosir untuk periode ini
             </p>
           </div>
@@ -1250,11 +1249,11 @@ function TabRitelGrosir({ data, loading, year, month, setMonth, reload }) {
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <ModeCard label="Ritel" color="#93C5FD"
+            <ModeCard label="Ritel" color="#2563eb"
               omset={ritelOmset} laba={ritel.laba ?? 0}
               jumlahTx={ritel.jumlahTx ?? ritel.count ?? 0}
               share={ritelShare} />
-            <ModeCard label="Grosir" color="#FCD34D"
+            <ModeCard label="Grosir" color="#b45309"
               omset={grosirOmset} laba={grosir.laba ?? 0}
               jumlahTx={grosir.jumlahTx ?? grosir.count ?? 0}
               share={grosirShare} />

@@ -11,20 +11,20 @@ import toast from 'react-hot-toast';
 import api, { ownerAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { formatRupiah, formatDateTime } from '../utils/helpers';
+import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
 
-const HERO_GRADIENT = 'linear-gradient(120deg, #26215C 0%, #3C3489 50%, #7F77DD 100%)';
 const PAGE_SIZE = 20;
 
 const fmtRp = v => formatRupiah(v || 0);
 
 // ─── Helpers dark (konsisten dg halaman Owner lain) ─────────────
 const AVATAR_COLORS = [
-  { bg: 'rgba(127,119,221,0.25)', color: '#AFA9EC' },
-  { bg: 'rgba(251,146,60,0.22)',  color: '#FDBA74' },
-  { bg: 'rgba(59,130,246,0.22)',  color: '#93C5FD' },
-  { bg: 'rgba(16,185,129,0.22)',  color: '#6EE7B7' },
-  { bg: 'rgba(236,72,153,0.22)',  color: '#F9A8D4' },
-  { bg: 'rgba(234,179,8,0.22)',   color: '#FDE68A' },
+  { bg: 'rgba(127,119,221,0.25)', color: '#7c3aed' },
+  { bg: 'rgba(251,146,60,0.22)',  color: '#c2410c' },
+  { bg: 'rgba(59,130,246,0.22)',  color: '#2563eb' },
+  { bg: 'rgba(16,185,129,0.22)',  color: '#047857' },
+  { bg: 'rgba(236,72,153,0.22)',  color: '#be185d' },
+  { bg: 'rgba(234,179,8,0.22)',   color: '#a16207' },
 ];
 
 const ID_MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
@@ -61,9 +61,9 @@ const daysUntil = (dateStr) => {
 // ─── Badges (pola sama dg OwnerCabangPage) ──────────────────────
 function StatusBadge({ status }) {
   const map = {
-    gratis:   { bg: 'rgba(16,185,129,0.2)',  color: '#6EE7B7', label: 'GRATIS' },
-    aktif:    { bg: 'rgba(127,119,221,0.25)', color: '#AFA9EC', label: 'AKTIF' },
-    nonaktif: { bg: 'rgba(248,113,113,0.2)', color: '#F87171', label: 'NONAKTIF' },
+    gratis:   { bg: 'rgba(16,185,129,0.2)',  color: '#047857', label: 'GRATIS' },
+    aktif:    { bg: 'rgba(127,119,221,0.25)', color: '#7c3aed', label: 'AKTIF' },
+    nonaktif: { bg: 'rgba(248,113,113,0.2)', color: '#dc2626', label: 'NONAKTIF' },
   };
   const conf = map[status] || map.nonaktif;
   return (
@@ -77,9 +77,9 @@ function StatusBadge({ status }) {
 function CountdownBadge({ days }) {
   if (days == null) return null;
   let bg, color, text;
-  if (days <= 0)      { bg = 'rgba(248,113,113,0.2)'; color = '#F87171'; text = 'Expired'; }
-  else if (days < 7)  { bg = 'rgba(251,146,60,0.2)';  color = '#FDBA74'; text = `${days} hari lagi`; }
-  else                { bg = 'rgba(16,185,129,0.15)'; color = '#6EE7B7'; text = `${days} hari lagi`; }
+  if (days <= 0)      { bg = 'rgba(248,113,113,0.2)'; color = '#dc2626'; text = 'Expired'; }
+  else if (days < 7)  { bg = 'rgba(251,146,60,0.2)';  color = '#c2410c'; text = `${days} hari lagi`; }
+  else                { bg = 'rgba(16,185,129,0.15)'; color = '#047857'; text = `${days} hari lagi`; }
   return (
     <span style={{
       padding: '3px 8px', borderRadius: 8,
@@ -92,7 +92,7 @@ function ActiveBadge({ active }) {
     <span style={{
       padding: '3px 8px', borderRadius: 8,
       background: active ? 'rgba(16,185,129,0.20)' : 'rgba(248,113,113,0.20)',
-      color: active ? '#6EE7B7' : '#F87171',
+      color: active ? '#047857' : '#dc2626',
       fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap',
       border: `0.5px solid ${active ? 'rgba(16,185,129,0.35)' : 'rgba(248,113,113,0.35)'}`,
     }}>{active ? 'Aktif' : 'Nonaktif'}</span>
@@ -102,15 +102,15 @@ function ActiveBadge({ active }) {
 // ─── Quick stat card (mirip MetricCard di dashboard) ────────────
 function StatCard({ label, value, icon: Icon, accent = 'violet' }) {
   const meta = {
-    violet: { bg: 'rgba(127,119,221,0.25)', color: '#AFA9EC' },
-    green:  { bg: 'rgba(16,185,129,0.22)',  color: '#6EE7B7' },
-    amber:  { bg: 'rgba(239,159,39,0.25)',  color: '#FAC775' },
-    blue:   { bg: 'rgba(59,130,246,0.22)',  color: '#93C5FD' },
+    violet: { bg: 'rgba(127,119,221,0.25)', color: '#7c3aed' },
+    green:  { bg: 'rgba(16,185,129,0.22)',  color: '#047857' },
+    amber:  { bg: 'rgba(239,159,39,0.25)',  color: '#b45309' },
+    blue:   { bg: 'rgba(59,130,246,0.22)',  color: '#2563eb' },
   }[accent];
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.06)',
-      border: '0.5px solid rgba(255,255,255,0.10)',
+      background: CARD_BG,
+      border: '1px solid #e2e8f0',
       borderRadius: 12, padding: 14,
     }}>
       <div style={{
@@ -126,14 +126,14 @@ function StatCard({ label, value, icon: Icon, accent = 'violet' }) {
       }}>{label}</p>
       <p className="break-all" style={{
         fontSize: 15, fontWeight: 700, lineHeight: 1.2,
-        color: '#fff', margin: '4px 0 0',
+        color: '#1e293b', margin: '4px 0 0',
       }}>{value}</p>
     </div>
   );
 }
 
 // ─── Sparkline SVG (dipetik dari pola OwnerDashboardPage) ───────
-function Sparkline({ data, color = '#AFA9EC', height = 44 }) {
+function Sparkline({ data, color = '#7c3aed', height = 44 }) {
   if (!data || data.length < 2) return null;
   const w = 100, h = height;
   const min = Math.min(...data);
@@ -174,9 +174,9 @@ function TabBar({ activeTab, onChange }) {
               display: 'inline-flex', alignItems: 'center', gap: 6,
               padding: '8px 14px', borderRadius: 999,
               fontSize: 12, fontWeight: 600, cursor: 'pointer',
-              background: active ? '#7F77DD' : 'rgba(255,255,255,0.06)',
-              border: active ? '0.5px solid #7F77DD' : '0.5px solid rgba(255,255,255,0.15)',
-              color: active ? '#fff' : 'rgba(255,255,255,0.7)',
+              background: active ? '#2563eb' : '#fff',
+              border: active ? '0.5px solid #2563eb' : '1px solid #e2e8f0',
+              color: active ? '#fff' : '#475569',
               whiteSpace: 'nowrap', flexShrink: 0,
               transition: 'background 0.15s',
             }}>
@@ -213,15 +213,15 @@ function KaryawanTab({ cabangId }) {
   if (loading) {
     return (
       <div className="py-10 flex justify-center">
-        <div className="animate-spin w-6 h-6 border-2 border-white/40 border-t-transparent rounded-full" />
+        <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full" />
       </div>
     );
   }
   if (users.length === 0) {
     return (
       <div className="py-10 text-center">
-        <Users size={32} className="mx-auto mb-3" style={{ color: 'rgba(255,255,255,0.25)' }} />
-        <p className="text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>Belum ada karyawan di cabang ini</p>
+        <Users size={32} className="mx-auto mb-3" style={{ color: '#94a3b8' }} />
+        <p className="text-sm" style={{ color: '#64748b' }}>Belum ada karyawan di cabang ini</p>
       </div>
     );
   }
@@ -236,7 +236,7 @@ function KaryawanTab({ cabangId }) {
             style={{
               display: 'flex', alignItems: 'center', gap: 12,
               padding: '12px 4px',
-              borderBottom: isLast ? 'none' : '0.5px solid rgba(255,255,255,0.08)',
+              borderBottom: isLast ? 'none' : '1px solid #e2e8f0',
               opacity: u.isActive ? 1 : 0.55,
             }}>
             <div style={{
@@ -244,16 +244,16 @@ function KaryawanTab({ cabangId }) {
               background: av.bg, color: av.color,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               fontWeight: 700, fontSize: 14, flexShrink: 0,
-              border: '0.5px solid rgba(255,255,255,0.1)',
+              border: '1px solid #e2e8f0',
             }}>
               {(u.name?.[0] || '?').toUpperCase()}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <p style={{ margin: 0, color: '#fff', fontSize: 13, fontWeight: 600,
+              <p style={{ margin: 0, color: '#1e293b', fontSize: 13, fontWeight: 600,
                 whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {u.name}
               </p>
-              <p style={{ margin: '2px 0 0', color: 'rgba(255,255,255,0.55)', fontSize: 11 }}>
+              <p style={{ margin: '2px 0 0', color: '#64748b', fontSize: 11 }}>
                 @{u.username} · <span style={{ textTransform: 'capitalize' }}>{u.role}</span>
               </p>
             </div>
@@ -268,7 +268,7 @@ function KaryawanTab({ cabangId }) {
 // ─── Closing tab (subset dari OwnerLaporanPage, di-filter cabang) ─
 function TypeBadge({ type }) {
   const isProduk = type === 'produk';
-  const color = isProduk ? '#FCD34D' : '#93C5FD';
+  const color = isProduk ? '#b45309' : '#2563eb';
   const label = isProduk ? 'Produk' : 'Cash';
   const Icon  = isProduk ? Package : Calculator;
   return (
@@ -284,7 +284,7 @@ function TypeBadge({ type }) {
 }
 function SelisihBadge({ status, selisih }) {
   const s = status || (selisih === 0 ? 'sesuai' : selisih > 0 ? 'lebih' : 'kurang');
-  const color = s === 'sesuai' ? '#6EE7B7' : s === 'lebih' ? '#93C5FD' : '#F87171';
+  const color = s === 'sesuai' ? '#047857' : s === 'lebih' ? '#2563eb' : '#dc2626';
   const label = s === 'sesuai' ? 'Sesuai' : s === 'lebih' ? 'Lebih' : 'Kurang';
   const Icon  = s === 'sesuai' ? CheckCircle2 : s === 'lebih' ? TrendingUp : AlertTriangle;
   return (
@@ -305,8 +305,8 @@ function ClosingRow({ item }) {
   const setelah = item.saldoKasSetelah ?? null;
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.04)',
-      border: '0.5px solid rgba(255,255,255,0.08)',
+      background: '#f8fafc',
+      border: '1px solid #e2e8f0',
       borderRadius: 10, padding: 12,
     }}>
       <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -316,15 +316,15 @@ function ClosingRow({ item }) {
             <span style={{
               display: 'inline-flex', padding: '1px 7px', borderRadius: 999,
               fontSize: 10, fontWeight: 600,
-              background: 'rgba(255,255,255,0.08)',
-              border: '0.5px solid rgba(255,255,255,0.15)',
-              color: 'rgba(255,255,255,0.75)', textTransform: 'capitalize',
+              background: '#fff',
+              border: '1px solid #e2e8f0',
+              color: '#475569', textTransform: 'capitalize',
             }}>{item.shift || '—'}</span>
-            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>
+            <span style={{ fontSize: 11, color: '#64748b' }}>
               {formatDateTime(item.createdAt)}
             </span>
           </div>
-          <p className="mt-1 text-[11px] truncate" style={{ color: 'rgba(255,255,255,0.7)' }}>
+          <p className="mt-1 text-[11px] truncate" style={{ color: '#475569' }}>
             oleh {item.createdByName || '—'}
           </p>
         </div>
@@ -332,7 +332,7 @@ function ClosingRow({ item }) {
           <SelisihBadge status={item.statusSelisih} selisih={selisih} />
           <p className="mt-1.5" style={{
             fontSize: 14, fontWeight: 700,
-            color: selisih === 0 ? '#6EE7B7' : selisih > 0 ? '#93C5FD' : '#F87171',
+            color: selisih === 0 ? '#047857' : selisih > 0 ? '#2563eb' : '#dc2626',
           }}>
             {selisih > 0 ? '+' : ''}{fmtRp(selisih)}
           </p>
@@ -340,11 +340,11 @@ function ClosingRow({ item }) {
       </div>
       {(sebelum != null || setelah != null) && (
         <div className="mt-2 pt-2 flex items-center gap-2 text-[11px]"
-          style={{ borderTop: '1px solid rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.7)' }}>
+          style={{ borderTop: '1px solid #e2e8f0', color: '#475569' }}>
           <span>Saldo Kas:</span>
-          <span style={{ color: '#fff', fontWeight: 600 }}>{fmtRp(sebelum)}</span>
-          <ArrowRight size={11} style={{ color: 'rgba(255,255,255,0.4)' }} />
-          <span style={{ color: '#fff', fontWeight: 600 }}>{fmtRp(setelah)}</span>
+          <span style={{ color: '#1e293b', fontWeight: 600 }}>{fmtRp(sebelum)}</span>
+          <ArrowRight size={11} style={{ color: '#64748b' }} />
+          <span style={{ color: '#1e293b', fontWeight: 600 }}>{fmtRp(setelah)}</span>
         </div>
       )}
     </div>
@@ -387,15 +387,15 @@ function ClosingTab({ cabangId }) {
   if (loading) {
     return (
       <div className="py-10 flex justify-center">
-        <div className="animate-spin w-6 h-6 border-2 border-white/40 border-t-transparent rounded-full" />
+        <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full" />
       </div>
     );
   }
   if (items.length === 0) {
     return (
       <div className="py-10 text-center">
-        <History size={32} className="mx-auto mb-3" style={{ color: 'rgba(255,255,255,0.25)' }} />
-        <p className="text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>
+        <History size={32} className="mx-auto mb-3" style={{ color: '#94a3b8' }} />
+        <p className="text-sm" style={{ color: '#64748b' }}>
           Belum ada riwayat closing di cabang ini
         </p>
       </div>
@@ -413,9 +413,9 @@ function ClosingTab({ cabangId }) {
             disabled={loadingMore}
             style={{
               padding: '9px 18px', borderRadius: 10,
-              background: 'rgba(255,255,255,0.08)',
-              border: '0.5px solid rgba(255,255,255,0.15)',
-              color: '#fff', fontSize: 12, fontWeight: 600,
+              background: '#fff',
+              border: '1px solid #e2e8f0',
+              color: '#1e293b', fontSize: 12, fontWeight: 600,
               cursor: loadingMore ? 'wait' : 'pointer',
               opacity: loadingMore ? 0.7 : 1,
             }}>
@@ -435,8 +435,8 @@ function PembelianRow({ item }) {
   const isBatal = !!item.isBatal;
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.04)',
-      border: '0.5px solid rgba(255,255,255,0.08)',
+      background: '#f8fafc',
+      border: '1px solid #e2e8f0',
       borderRadius: 10, padding: 12,
       opacity: isBatal ? 0.65 : 1,
     }}>
@@ -446,34 +446,34 @@ function PembelianRow({ item }) {
             <span style={{
               fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fontWeight: 700,
               padding: '2px 8px', borderRadius: 6,
-              background: 'rgba(127,119,221,0.20)', color: '#AFA9EC',
+              background: 'rgba(127,119,221,0.20)', color: '#7c3aed',
             }}>{nomorPO}</span>
             {isBatal && (
               <span style={{
                 display: 'inline-flex', alignItems: 'center', gap: 4,
                 padding: '2px 8px', borderRadius: 999,
-                fontSize: 10, fontWeight: 700, color: '#F87171',
+                fontSize: 10, fontWeight: 700, color: '#dc2626',
                 background: 'rgba(248,113,113,0.15)',
                 border: '0.5px solid rgba(248,113,113,0.35)',
               }}><Ban size={10} /> Batal</span>
             )}
-            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)' }}>
+            <span style={{ fontSize: 11, color: '#64748b' }}>
               {formatDateTime(item.tanggal || item.createdAt)}
             </span>
           </div>
-          <p className="mt-1.5 text-sm font-semibold truncate" style={{ color: '#fff' }}>
+          <p className="mt-1.5 text-sm font-semibold truncate" style={{ color: '#1e293b' }}>
             {item.supplier || item.supplierName || '—'}
           </p>
-          <p className="text-[11px] truncate" style={{ color: 'rgba(255,255,255,0.6)' }}>
+          <p className="text-[11px] truncate" style={{ color: '#64748b' }}>
             oleh {item.createdByName || '—'}
           </p>
         </div>
         <div className="text-right shrink-0">
           <p style={{
-            fontSize: 14, fontWeight: 700, color: '#fff',
+            fontSize: 14, fontWeight: 700, color: '#1e293b',
             textDecoration: isBatal ? 'line-through' : 'none',
           }}>{fmtRp(totalHarga)}</p>
-          <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.55)' }}>{totalItem} item</p>
+          <p className="text-[11px]" style={{ color: '#64748b' }}>{totalItem} item</p>
         </div>
       </div>
     </div>
@@ -516,15 +516,15 @@ function PembelianTab({ cabangId }) {
   if (loading) {
     return (
       <div className="py-10 flex justify-center">
-        <div className="animate-spin w-6 h-6 border-2 border-white/40 border-t-transparent rounded-full" />
+        <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full" />
       </div>
     );
   }
   if (items.length === 0) {
     return (
       <div className="py-10 text-center">
-        <ShoppingBag size={32} className="mx-auto mb-3" style={{ color: 'rgba(255,255,255,0.25)' }} />
-        <p className="text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>
+        <ShoppingBag size={32} className="mx-auto mb-3" style={{ color: '#94a3b8' }} />
+        <p className="text-sm" style={{ color: '#64748b' }}>
           Belum ada riwayat pembelian di cabang ini
         </p>
       </div>
@@ -542,9 +542,9 @@ function PembelianTab({ cabangId }) {
             disabled={loadingMore}
             style={{
               padding: '9px 18px', borderRadius: 10,
-              background: 'rgba(255,255,255,0.08)',
-              border: '0.5px solid rgba(255,255,255,0.15)',
-              color: '#fff', fontSize: 12, fontWeight: 600,
+              background: '#fff',
+              border: '1px solid #e2e8f0',
+              color: '#1e293b', fontSize: 12, fontWeight: 600,
               cursor: loadingMore ? 'wait' : 'pointer',
               opacity: loadingMore ? 0.7 : 1,
             }}>
@@ -626,9 +626,9 @@ function TargetCabangSection({ cabang }) {
 
   const inputStyle = {
     width: '100%',
-    background: 'rgba(255,255,255,0.08)',
-    border: '0.5px solid rgba(255,255,255,0.15)',
-    color: '#fff', borderRadius: 10,
+    background: '#fff',
+    border: '1px solid #e2e8f0',
+    color: '#1e293b', borderRadius: 10,
     padding: '9px 12px', fontSize: 13, fontWeight: 600,
     outline: 'none', colorScheme: 'dark',
   };
@@ -636,8 +636,8 @@ function TargetCabangSection({ cabang }) {
 
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.06)',
-      border: '0.5px solid rgba(255,255,255,0.10)',
+      background: CARD_BG,
+      border: '1px solid #e2e8f0',
       borderRadius: 12, padding: 16, marginBottom: 16,
     }}>
       <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
@@ -647,34 +647,34 @@ function TargetCabangSection({ cabang }) {
             background: 'rgba(127,119,221,0.22)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
-            <Target size={15} style={{ color: '#AFA9EC' }} />
+            <Target size={15} style={{ color: '#7c3aed' }} />
           </div>
           <div>
-            <p style={{ margin: 0, color: '#fff', fontSize: 13, fontWeight: 700 }}>Target Bulanan</p>
-            <p style={{ margin: '2px 0 0', color: 'rgba(255,255,255,0.55)', fontSize: 11 }}>
+            <p style={{ margin: 0, color: '#1e293b', fontSize: 13, fontWeight: 700 }}>Target Bulanan</p>
+            <p style={{ margin: '2px 0 0', color: '#64748b', fontSize: 11 }}>
               {savedBulan ? `Berlaku untuk ${savedBulan}` : 'Berlaku untuk bulan berjalan'}
             </p>
           </div>
         </div>
         {(savedOmset > 0 || savedTx > 0) && (
-          <p style={{ margin: 0, color: 'rgba(255,255,255,0.55)', fontSize: 11 }}>
+          <p style={{ margin: 0, color: '#64748b', fontSize: 11 }}>
             Terakhir diset:
-            {' '}<span style={{ color: '#AFA9EC', fontWeight: 600 }}>{fmtRp(savedOmset)}</span>
+            {' '}<span style={{ color: '#7c3aed', fontWeight: 600 }}>{fmtRp(savedOmset)}</span>
             {' / '}
-            <span style={{ color: '#FDBA74', fontWeight: 600 }}>{savedTx.toLocaleString('id-ID')} tx</span>
+            <span style={{ color: '#c2410c', fontWeight: 600 }}>{savedTx.toLocaleString('id-ID')} tx</span>
           </p>
         )}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label style={{ display: 'block', color: 'rgba(255,255,255,0.65)', fontSize: 11, fontWeight: 600, marginBottom: 6 }}>
+          <label style={{ display: 'block', color: '#475569', fontSize: 11, fontWeight: 600, marginBottom: 6 }}>
             Target Omset
           </label>
           <div style={{ position: 'relative' }}>
             <span style={{
               position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)',
-              color: 'rgba(255,255,255,0.5)', fontSize: 12, fontWeight: 700, pointerEvents: 'none',
+              color: '#64748b', fontSize: 12, fontWeight: 700, pointerEvents: 'none',
             }}>Rp</span>
             <input
               type="text" inputMode="numeric" placeholder="0"
@@ -685,7 +685,7 @@ function TargetCabangSection({ cabang }) {
           </div>
         </div>
         <div>
-          <label style={{ display: 'block', color: 'rgba(255,255,255,0.65)', fontSize: 11, fontWeight: 600, marginBottom: 6 }}>
+          <label style={{ display: 'block', color: '#475569', fontSize: 11, fontWeight: 600, marginBottom: 6 }}>
             Target Transaksi
           </label>
           <input
@@ -704,8 +704,8 @@ function TargetCabangSection({ cabang }) {
           disabled={saving}
           style={{
             padding: '8px 14px', borderRadius: 10,
-            background: saving ? 'rgba(127,119,221,0.25)' : 'linear-gradient(135deg, #7F77DD 0%, #5D54C5 100%)',
-            border: '0.5px solid rgba(255,255,255,0.15)',
+            background: saving ? '#94a3b8' : '#2563eb',
+            border: '1px solid #e2e8f0',
             color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 6,
             cursor: saving ? 'not-allowed' : 'pointer',
             fontSize: 12, fontWeight: 700,
@@ -802,7 +802,7 @@ export default function OwnerCabangDetailPage() {
   if (loading) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
-        <div className="animate-spin w-8 h-8 border-4 border-white/40 border-t-transparent rounded-full" />
+        <div className="animate-spin w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full" />
       </div>
     );
   }
@@ -813,20 +813,19 @@ export default function OwnerCabangDetailPage() {
         <button type="button" onClick={() => navigate('/owner/cabang')}
           style={{
             padding: 8, borderRadius: 10,
-            background: 'rgba(255,255,255,0.08)',
-            border: '0.5px solid rgba(255,255,255,0.15)',
-            color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 6,
+            background: '#fff',
+            border: '1px solid #e2e8f0',
+            color: '#1e293b', display: 'inline-flex', alignItems: 'center', gap: 6,
             cursor: 'pointer', fontSize: 12, fontWeight: 600,
             marginBottom: 16,
           }}>
           <ArrowLeft size={14} /> Kembali
         </button>
         <div style={{
-          background: HERO_GRADIENT, borderRadius: 12, padding: 32, textAlign: 'center',
-          boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35)',
+          ...PANEL_STYLE, padding: 32, textAlign: 'center',
         }}>
-          <Building2 size={32} style={{ color: 'rgba(255,255,255,0.35)', margin: '0 auto 12px', display: 'block' }} />
-          <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14, margin: 0 }}>
+          <Building2 size={32} style={{ color: '#64748b', margin: '0 auto 12px', display: 'block' }} />
+          <p style={{ color: '#475569', fontSize: 14, margin: 0 }}>
             Cabang tidak ditemukan atau kamu tidak memiliki akses.
           </p>
         </div>
@@ -841,9 +840,9 @@ export default function OwnerCabangDetailPage() {
         <button type="button" onClick={() => navigate('/owner/cabang')}
           style={{
             padding: '7px 12px', borderRadius: 10,
-            background: 'rgba(255,255,255,0.08)',
-            border: '0.5px solid rgba(255,255,255,0.15)',
-            color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 6,
+            background: '#fff',
+            border: '1px solid #e2e8f0',
+            color: '#1e293b', display: 'inline-flex', alignItems: 'center', gap: 6,
             cursor: 'pointer', fontSize: 12, fontWeight: 600,
           }}>
           <ArrowLeft size={13} /> Kembali
@@ -852,8 +851,7 @@ export default function OwnerCabangDetailPage() {
 
       {/* Header */}
       <div style={{
-        background: HERO_GRADIENT, borderRadius: 12, padding: 18,
-        boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
+        ...PANEL_STYLE, padding: 18,
         marginBottom: 16,
       }}>
         <div className="flex items-start gap-3 flex-wrap">
@@ -862,12 +860,12 @@ export default function OwnerCabangDetailPage() {
             background: avatar.bg, color: avatar.color,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontWeight: 700, fontSize: 18, flexShrink: 0,
-            border: '0.5px solid rgba(255,255,255,0.15)',
+            border: '1px solid #e2e8f0',
           }}>{getInitials(nama)}</div>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <p style={{ margin: 0, color: '#fff', fontSize: 18, fontWeight: 700, lineHeight: 1.2 }}
+            <p style={{ margin: 0, color: '#1e293b', fontSize: 18, fontWeight: 700, lineHeight: 1.2 }}
               title={nama}>{nama}</p>
-            <p style={{ margin: '3px 0 0', color: 'rgba(255,255,255,0.55)', fontSize: 12 }}>
+            <p style={{ margin: '3px 0 0', color: '#64748b', fontSize: 12 }}>
               Kode: {kode}
             </p>
             <div className="flex items-center gap-2 mt-2 flex-wrap">
@@ -880,9 +878,9 @@ export default function OwnerCabangDetailPage() {
             title={active ? 'Nonaktifkan cabang' : 'Aktifkan cabang'}
             style={{
               padding: '8px 12px', borderRadius: 10,
-              background: active ? 'rgba(74,222,128,0.18)' : 'rgba(255,255,255,0.10)',
-              color: active ? '#6EE7B7' : 'rgba(255,255,255,0.75)',
-              border: '0.5px solid rgba(255,255,255,0.15)',
+              background: active ? 'rgba(74,222,128,0.18)' : '#f1f5f9',
+              color: active ? '#047857' : '#475569',
+              border: '1px solid #e2e8f0',
               display: 'inline-flex', alignItems: 'center', gap: 6,
               cursor: 'pointer', fontSize: 12, fontWeight: 600, flexShrink: 0,
             }}>
@@ -895,30 +893,30 @@ export default function OwnerCabangDetailPage() {
           {alamat ? (
             <a href={mapsHref} target="_blank" rel="noopener noreferrer"
               className="flex items-start gap-2 text-xs"
-              style={{ color: 'rgba(255,255,255,0.75)', textDecoration: 'none' }}
-              onMouseEnter={e => e.currentTarget.style.color = '#fff'}
-              onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.75)'}>
-              <MapPin size={12} style={{ color: 'rgba(255,255,255,0.5)', marginTop: 2, flexShrink: 0 }} />
+              style={{ color: '#475569', textDecoration: 'none' }}
+              onMouseEnter={e => e.currentTarget.style.color = '#1e293b'}
+              onMouseLeave={e => e.currentTarget.style.color = '#475569'}>
+              <MapPin size={12} style={{ color: '#64748b', marginTop: 2, flexShrink: 0 }} />
               <span>{alamat}</span>
             </a>
           ) : (
-            <p className="flex items-center gap-2 text-xs" style={{ color: 'rgba(255,255,255,0.45)', margin: 0 }}>
+            <p className="flex items-center gap-2 text-xs" style={{ color: '#64748b', margin: 0 }}>
               <MapPin size={12} /> Alamat belum diisi
             </p>
           )}
           {telepon && (
             <a href={`tel:${telepon}`}
               className="flex items-center gap-2 text-xs"
-              style={{ color: 'rgba(255,255,255,0.75)', textDecoration: 'none' }}
-              onMouseEnter={e => e.currentTarget.style.color = '#fff'}
-              onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.75)'}>
-              <Phone size={12} style={{ color: 'rgba(255,255,255,0.5)', flexShrink: 0 }} />
+              style={{ color: '#475569', textDecoration: 'none' }}
+              onMouseEnter={e => e.currentTarget.style.color = '#1e293b'}
+              onMouseLeave={e => e.currentTarget.style.color = '#475569'}>
+              <Phone size={12} style={{ color: '#64748b', flexShrink: 0 }} />
               <span>{telepon}</span>
             </a>
           )}
           {memberSince && (
-            <p className="flex items-center gap-2 text-xs" style={{ color: 'rgba(255,255,255,0.6)', margin: 0 }}>
-              <Calendar size={12} style={{ color: 'rgba(255,255,255,0.4)', flexShrink: 0 }} />
+            <p className="flex items-center gap-2 text-xs" style={{ color: '#64748b', margin: 0 }}>
+              <Calendar size={12} style={{ color: '#64748b', flexShrink: 0 }} />
               <span>Member sejak {memberSince}</span>
             </p>
           )}
@@ -939,24 +937,24 @@ export default function OwnerCabangDetailPage() {
       {/* Sparkline 7 hari */}
       {sparklineData.length >= 2 && (
         <div style={{
-          background: 'rgba(255,255,255,0.06)',
-          border: '0.5px solid rgba(255,255,255,0.10)',
+          background: CARD_BG,
+          border: '1px solid #e2e8f0',
           borderRadius: 12, padding: 16, marginBottom: 16,
         }}>
           <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
             <div>
-              <p style={{ margin: 0, color: '#fff', fontSize: 13, fontWeight: 700 }}>Tren Omset 7 Hari</p>
-              <p style={{ margin: '2px 0 0', color: 'rgba(255,255,255,0.55)', fontSize: 11 }}>
+              <p style={{ margin: 0, color: '#1e293b', fontSize: 13, fontWeight: 700 }}>Tren Omset 7 Hari</p>
+              <p style={{ margin: '2px 0 0', color: '#64748b', fontSize: 11 }}>
                 Per hari · dari cabang-summary
               </p>
             </div>
-            <p style={{ margin: 0, color: '#AFA9EC', fontSize: 12, fontWeight: 700 }}>
+            <p style={{ margin: 0, color: '#7c3aed', fontSize: 12, fontWeight: 700 }}>
               Total: {fmtRp(sparklineData.reduce((a, b) => a + b, 0))}
             </p>
           </div>
-          <Sparkline data={sparklineData} color="#AFA9EC" height={56} />
+          <Sparkline data={sparklineData} color="#7c3aed" height={56} />
           {sparkLabels.length === sparklineData.length && (
-            <div className="mt-2 flex justify-between" style={{ color: 'rgba(255,255,255,0.5)', fontSize: 10 }}>
+            <div className="mt-2 flex justify-between" style={{ color: '#64748b', fontSize: 10 }}>
               {sparkLabels.map((l, i) => <span key={i}>{l}</span>)}
             </div>
           )}
@@ -970,8 +968,7 @@ export default function OwnerCabangDetailPage() {
 
       {/* Tab content */}
       <div style={{
-        background: HERO_GRADIENT, borderRadius: 12, padding: 16,
-        boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
+        ...PANEL_STYLE, padding: 16,
       }}>
         {tab === 'karyawan'  && <KaryawanTab  cabangId={id} />}
         {tab === 'closing'   && <ClosingTab   cabangId={id} />}

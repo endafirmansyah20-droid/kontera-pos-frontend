@@ -3,7 +3,12 @@ import { X, Inbox, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import ReactDOM from 'react-dom';
 
 // ─── Modal ────────────────────────────────────────────────────────────────
+// Nama cabang yang sedang dikelola owner; tampil di judul setiap Modal supaya
+// tidak salah cabang. Kosong untuk peran lain.
+export const NamaCabangContext = React.createContext('');
+
 export function Modal({ open, onClose, title, children, size = 'md' }) {
+  const namaCabang = React.useContext(NamaCabangContext);
   if (!open) return null;
 
   const maxW = {
@@ -42,7 +47,12 @@ export function Modal({ open, onClose, title, children, size = 'md' }) {
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           padding: '14px 20px', borderBottom: '1px solid #e2e8f0', flexShrink: 0,
         }}>
-          <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#1e293b' }}>{title}</h3>
+          <div style={{ minWidth: 0 }}>
+            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#1e293b' }}>{title}</h3>
+            {namaCabang && (
+              <p style={{ margin: '2px 0 0', fontSize: 12, fontWeight: 600, color: '#8b1a6b' }}>Cabang: {namaCabang}</p>
+            )}
+          </div>
           <button onClick={onClose} style={{
             width: 32, height: 32, borderRadius: '50%', border: 'none',
             background: '#f1f5f9', cursor: 'pointer', display: 'flex',

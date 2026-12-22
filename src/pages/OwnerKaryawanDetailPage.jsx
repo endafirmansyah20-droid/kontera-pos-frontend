@@ -12,8 +12,8 @@ import api, { ownerAPI, mediaUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Modal } from '../components/UI';
 import { formatRupiah, formatDate, formatDateTime } from '../utils/helpers';
+import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
 
-const HERO_GRADIENT = 'linear-gradient(120deg, #26215C 0%, #3C3489 50%, #7F77DD 100%)';
 const PAGE_SIZE = 20;
 const fmtRp = v => formatRupiah(v || 0);
 
@@ -65,21 +65,21 @@ const formatDurasiKompak = (menit) => {
 
 const roleLabel = (r) => (r === 'admin' ? 'Admin' : 'Karyawan');
 const roleStyleOf = (r) => r === 'admin'
-  ? { bg: 'rgba(127,119,221,0.25)', color: '#AFA9EC', ring: 'rgba(127,119,221,0.45)' }
-  : { bg: 'rgba(59,130,246,0.22)',  color: '#93C5FD', ring: 'rgba(59,130,246,0.45)' };
+  ? { bg: 'rgba(127,119,221,0.25)', color: '#7c3aed', ring: 'rgba(127,119,221,0.45)' }
+  : { bg: 'rgba(59,130,246,0.22)',  color: '#2563eb', ring: 'rgba(59,130,246,0.45)' };
 
 // ── Badges ────────────────────────────────────────────────────────
 const APPROVAL_META = {
-  pending:   { label: 'Pending',   bg: 'rgba(252,211,77,0.15)',  color: '#FCD34D', ring: 'rgba(252,211,77,0.35)' },
-  disetujui: { label: 'Disetujui', bg: 'rgba(110,231,183,0.15)', color: '#6EE7B7', ring: 'rgba(110,231,183,0.35)' },
-  ditolak:   { label: 'Ditolak',   bg: 'rgba(248,113,113,0.15)', color: '#F87171', ring: 'rgba(248,113,113,0.35)' },
+  pending:   { label: 'Pending',   bg: 'rgba(252,211,77,0.15)',  color: '#b45309', ring: 'rgba(252,211,77,0.35)' },
+  disetujui: { label: 'Disetujui', bg: 'rgba(110,231,183,0.15)', color: '#047857', ring: 'rgba(110,231,183,0.35)' },
+  ditolak:   { label: 'Ditolak',   bg: 'rgba(248,113,113,0.15)', color: '#dc2626', ring: 'rgba(248,113,113,0.35)' },
 };
 
 const STATUS_META = {
-  hadir: { label: 'Hadir', bg: 'rgba(110,231,183,0.15)', color: '#6EE7B7', ring: 'rgba(110,231,183,0.35)' },
-  izin:  { label: 'Izin',  bg: 'rgba(147,197,253,0.15)', color: '#93C5FD', ring: 'rgba(147,197,253,0.35)' },
-  sakit: { label: 'Sakit', bg: 'rgba(216,180,254,0.15)', color: '#D8B4FE', ring: 'rgba(216,180,254,0.35)' },
-  cuti:  { label: 'Cuti',  bg: 'rgba(175,169,236,0.15)', color: '#AFA9EC', ring: 'rgba(175,169,236,0.35)' },
+  hadir: { label: 'Hadir', bg: 'rgba(110,231,183,0.15)', color: '#047857', ring: 'rgba(110,231,183,0.35)' },
+  izin:  { label: 'Izin',  bg: 'rgba(147,197,253,0.15)', color: '#2563eb', ring: 'rgba(147,197,253,0.35)' },
+  sakit: { label: 'Sakit', bg: 'rgba(216,180,254,0.15)', color: '#7e22ce', ring: 'rgba(216,180,254,0.35)' },
+  cuti:  { label: 'Cuti',  bg: 'rgba(175,169,236,0.15)', color: '#7c3aed', ring: 'rgba(175,169,236,0.35)' },
 };
 
 function Pill({ meta, icon: Icon }) {
@@ -102,7 +102,7 @@ function ApprovalBadge({ approval }) {
 }
 
 function StatusBadge({ status }) {
-  const m = STATUS_META[status] || { label: status || '-', bg: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.7)', ring: 'rgba(255,255,255,0.1)' };
+  const m = STATUS_META[status] || { label: status || '-', bg: '#fff', color: '#475569', ring: '#e2e8f0' };
   return <Pill meta={m} />;
 }
 
@@ -113,33 +113,33 @@ function RoleBadge({ role }) {
 
 function ActiveBadge({ active }) {
   return active
-    ? <Pill meta={{ label: 'Aktif',    bg: 'rgba(110,231,183,0.15)', color: '#6EE7B7', ring: 'rgba(110,231,183,0.35)' }} icon={UserCheck} />
-    : <Pill meta={{ label: 'Nonaktif', bg: 'rgba(248,113,113,0.15)', color: '#F87171', ring: 'rgba(248,113,113,0.35)' }} icon={UserX} />;
+    ? <Pill meta={{ label: 'Aktif',    bg: 'rgba(110,231,183,0.15)', color: '#047857', ring: 'rgba(110,231,183,0.35)' }} icon={UserCheck} />
+    : <Pill meta={{ label: 'Nonaktif', bg: 'rgba(248,113,113,0.15)', color: '#dc2626', ring: 'rgba(248,113,113,0.35)' }} icon={UserX} />;
 }
 
 // ── UI primitives ────────────────────────────────────────────────
 function MetricPill({ label, value, icon: Icon }) {
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.06)',
-      border: '0.5px solid rgba(255,255,255,0.1)',
+      background: CARD_BG,
+      border: '1px solid #e2e8f0',
       borderRadius: 12, padding: 14,
       flex: '1 1 0', minWidth: 0,
     }}>
-      <div className="flex items-center gap-2 mb-2" style={{ color: 'rgba(255,255,255,0.5)' }}>
+      <div className="flex items-center gap-2 mb-2" style={{ color: '#64748b' }}>
         <Icon size={12} />
         <span className="text-xs">{label}</span>
       </div>
-      <p className="text-base font-bold truncate" style={{ color: '#fff' }}>{value}</p>
+      <p className="text-base font-bold truncate" style={{ color: '#1e293b' }}>{value}</p>
     </div>
   );
 }
 
-function SummaryTile({ icon: Icon, label, value, color = '#AFA9EC' }) {
+function SummaryTile({ icon: Icon, label, value, color = '#7c3aed' }) {
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.06)',
-      border: '0.5px solid rgba(255,255,255,0.1)',
+      background: CARD_BG,
+      border: '1px solid #e2e8f0',
       borderRadius: 10, padding: 10,
     }}>
       <div className="flex items-center gap-1.5 mb-1.5">
@@ -152,11 +152,11 @@ function SummaryTile({ icon: Icon, label, value, color = '#AFA9EC' }) {
         }}>
           <Icon size={11} style={{ color }} />
         </div>
-        <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 10, fontWeight: 600, letterSpacing: '0.02em', textTransform: 'uppercase', margin: 0 }}>
+        <p style={{ color: '#64748b', fontSize: 10, fontWeight: 600, letterSpacing: '0.02em', textTransform: 'uppercase', margin: 0 }}>
           {label}
         </p>
       </div>
-      <p style={{ color: '#fff', fontSize: 15, fontWeight: 700, margin: 0, lineHeight: 1.2, wordBreak: 'break-word' }}>
+      <p style={{ color: '#1e293b', fontSize: 15, fontWeight: 700, margin: 0, lineHeight: 1.2, wordBreak: 'break-word' }}>
         {value}
       </p>
     </div>
@@ -166,8 +166,7 @@ function SummaryTile({ icon: Icon, label, value, color = '#AFA9EC' }) {
 function GradientPanel({ children, style = {}, className = '' }) {
   return (
     <div className={className} style={{
-      background: HERO_GRADIENT, borderRadius: 12, padding: 16,
-      boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
+      ...PANEL_STYLE, padding: 16,
       ...style,
     }}>{children}</div>
   );
@@ -178,18 +177,18 @@ function InfoRow({ icon: Icon, label, value }) {
     <div className="flex items-start gap-3" style={{ padding: '10px 0' }}>
       <div style={{
         width: 30, height: 30, borderRadius: 8,
-        background: 'rgba(255,255,255,0.06)',
-        border: '0.5px solid rgba(255,255,255,0.1)',
+        background: '#fff',
+        border: '1px solid #e2e8f0',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         flexShrink: 0,
       }}>
-        <Icon size={13} style={{ color: 'rgba(255,255,255,0.7)' }} />
+        <Icon size={13} style={{ color: '#475569' }} />
       </div>
       <div className="min-w-0 flex-1">
-        <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: 10, fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>
+        <p style={{ color: '#64748b', fontSize: 10, fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>
           {label}
         </p>
-        <p style={{ color: '#fff', fontSize: 13, margin: '3px 0 0', wordBreak: 'break-word' }}>
+        <p style={{ color: '#1e293b', fontSize: 13, margin: '3px 0 0', wordBreak: 'break-word' }}>
           {value || '—'}
         </p>
       </div>
@@ -208,16 +207,16 @@ function PeriodSel({ value, onChange }) {
   return (
     <div className="flex gap-1 rounded-lg p-1"
       style={{
-        background: 'rgba(255,255,255,0.08)',
-        border: '0.5px solid rgba(255,255,255,0.15)',
+        background: '#fff',
+        border: '1px solid #e2e8f0',
       }}>
       {PERIODS.map(([k, l]) => (
         <button key={k} type="button" onClick={() => onChange(k)}
           style={{
             padding: '4px 10px', borderRadius: 6,
             fontSize: 11, fontWeight: 600, border: 'none', cursor: 'pointer',
-            background: value === k ? '#7F77DD' : 'transparent',
-            color: value === k ? '#fff' : 'rgba(255,255,255,0.65)',
+            background: value === k ? '#2563eb' : 'transparent',
+            color: value === k ? '#fff' : '#475569',
             transition: 'background 0.15s',
           }}>{l}</button>
       ))}
@@ -237,8 +236,8 @@ function TabBar({ active, onChange }) {
   return (
     <div className="flex gap-1 p-1 rounded-xl mb-4 overflow-x-auto"
       style={{
-        background: 'rgba(255,255,255,0.06)',
-        border: '0.5px solid rgba(255,255,255,0.1)',
+        background: '#fff',
+        border: '1px solid #e2e8f0',
       }}>
       {TABS.map(t => {
         const Icon = t.icon;
@@ -250,8 +249,8 @@ function TabBar({ active, onChange }) {
             style={{
               flex: '1 1 auto', minWidth: 0,
               padding: '8px 12px', borderRadius: 8,
-              background: isActive ? '#7F77DD' : 'transparent',
-              color: isActive ? '#fff' : 'rgba(255,255,255,0.6)',
+              background: isActive ? '#2563eb' : 'transparent',
+              color: isActive ? '#fff' : '#64748b',
               fontSize: 12, fontWeight: 600, border: 'none', cursor: 'pointer',
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
               transition: 'background 0.15s',
@@ -646,22 +645,22 @@ export default function OwnerKaryawanDetailPage() {
         <button type="button" onClick={() => navigate('/owner/karyawan')}
           style={{
             padding: 8, borderRadius: 10,
-            background: 'rgba(255,255,255,0.08)',
-            border: '0.5px solid rgba(255,255,255,0.15)',
-            color: '#fff', display: 'flex', alignItems: 'center',
+            background: '#fff',
+            border: '1px solid #e2e8f0',
+            color: '#1e293b', display: 'flex', alignItems: 'center',
             cursor: 'pointer', flexShrink: 0,
           }}>
           <ArrowLeft size={16} />
         </button>
         <div className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
           style={{
-            background: 'rgba(127,119,221,0.25)', color: '#AFA9EC',
+            background: 'rgba(127,119,221,0.25)', color: '#7c3aed',
             fontWeight: 700, fontSize: 14,
           }}>
           {initialsOf(nama)}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-base font-bold truncate" style={{ color: '#fff' }} title={nama}>
+          <p className="text-base font-bold truncate" style={{ color: '#1e293b' }} title={nama}>
             {nama}
           </p>
           <div className="flex items-center gap-1.5 mt-1 flex-wrap">
@@ -679,10 +678,10 @@ export default function OwnerKaryawanDetailPage() {
         <GradientPanel>
           {userLoading ? (
             <div className="py-8 flex justify-center">
-              <div className="animate-spin w-5 h-5 border-2 border-white/40 border-t-transparent rounded-full" />
+              <div className="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full" />
             </div>
           ) : (
-            <div className="divide-y" style={{ ['--tw-divide-opacity']: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
+            <div className="divide-y" style={{ ['--tw-divide-opacity']: 1, borderColor: '#e2e8f0' }}>
               <InfoRow icon={UserIcon} label="Nama" value={nama} />
               <InfoRow icon={AtSign} label="Username" value={username ? `@${username}` : '—'} />
               {email && <InfoRow icon={AtSign} label="Email" value={email} />}
@@ -706,8 +705,8 @@ export default function OwnerKaryawanDetailPage() {
         <GradientPanel>
           <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
             <div className="flex items-center gap-2">
-              <CalendarDays size={14} style={{ color: 'rgba(255,255,255,0.7)' }} />
-              <p className="text-xs" style={{ color: 'rgba(255,255,255,0.75)', fontWeight: 600 }}>
+              <CalendarDays size={14} style={{ color: '#475569' }} />
+              <p className="text-xs" style={{ color: '#475569', fontWeight: 600 }}>
                 Rekap Absensi
               </p>
             </div>
@@ -716,9 +715,9 @@ export default function OwnerKaryawanDetailPage() {
               value={absensiBulan}
               onChange={(e) => setAbsensiBulan(e.target.value)}
               style={{
-                background: 'rgba(255,255,255,0.08)',
-                border: '0.5px solid rgba(255,255,255,0.15)',
-                color: '#fff', borderRadius: 8,
+                background: '#fff',
+                border: '1px solid #e2e8f0',
+                color: '#1e293b', borderRadius: 8,
                 padding: '5px 8px', fontSize: 11,
                 outline: 'none', colorScheme: 'dark', cursor: 'pointer',
               }}
@@ -727,30 +726,30 @@ export default function OwnerKaryawanDetailPage() {
 
           {/* 5 summary tiles */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-4">
-            <SummaryTile icon={CheckCircle2} label="Hadir"  value={absensiLoading ? '…' : absensiSummary.hadir}  color="#6EE7B7" />
-            <SummaryTile icon={FileText}     label="Izin"   value={absensiLoading ? '…' : absensiSummary.izin}   color="#93C5FD" />
-            <SummaryTile icon={AlertCircle}  label="Sakit"  value={absensiLoading ? '…' : absensiSummary.sakit}  color="#D8B4FE" />
-            <SummaryTile icon={CalendarDays} label="Cuti"   value={absensiLoading ? '…' : absensiSummary.cuti}   color="#AFA9EC" />
-            <SummaryTile icon={Clock}        label="Lembur" value={absensiLoading ? '…' : formatDurasiKompak(absensiSummary.totalJamLembur)} color="#FCD34D" />
+            <SummaryTile icon={CheckCircle2} label="Hadir"  value={absensiLoading ? '…' : absensiSummary.hadir}  color="#047857" />
+            <SummaryTile icon={FileText}     label="Izin"   value={absensiLoading ? '…' : absensiSummary.izin}   color="#2563eb" />
+            <SummaryTile icon={AlertCircle}  label="Sakit"  value={absensiLoading ? '…' : absensiSummary.sakit}  color="#7e22ce" />
+            <SummaryTile icon={CalendarDays} label="Cuti"   value={absensiLoading ? '…' : absensiSummary.cuti}   color="#7c3aed" />
+            <SummaryTile icon={Clock}        label="Lembur" value={absensiLoading ? '…' : formatDurasiKompak(absensiSummary.totalJamLembur)} color="#b45309" />
           </div>
 
-          <p className="text-xs mb-2" style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 600, letterSpacing: '0.02em', textTransform: 'uppercase' }}>
+          <p className="text-xs mb-2" style={{ color: '#64748b', fontWeight: 600, letterSpacing: '0.02em', textTransform: 'uppercase' }}>
             Riwayat Absensi
           </p>
 
           {absensiLoading ? (
             <div className="p-6 flex justify-center">
-              <div className="animate-spin w-5 h-5 border-2 border-white/40 border-t-transparent rounded-full" />
+              <div className="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full" />
             </div>
           ) : absensiList.length === 0 ? (
             <div style={{
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px dashed rgba(255,255,255,0.12)',
+              background: '#f8fafc',
+              border: '1px dashed #cbd5e1',
               borderRadius: 10, padding: '24px 16px',
               textAlign: 'center',
             }}>
-              <Fingerprint size={22} style={{ color: 'rgba(255,255,255,0.3)', margin: '0 auto 6px' }} />
-              <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, margin: 0 }}>
+              <Fingerprint size={22} style={{ color: '#94a3b8', margin: '0 auto 6px' }} />
+              <p style={{ color: '#64748b', fontSize: 12, margin: 0 }}>
                 Belum ada absensi bulan ini
               </p>
             </div>
@@ -777,24 +776,24 @@ export default function OwnerKaryawanDetailPage() {
                       }
                     }}
                     style={{
-                      background: 'rgba(255,255,255,0.06)',
+                      background: CARD_BG,
                       border: isRowHighlight
                         ? '0.5px solid rgba(252,211,77,0.45)'
-                        : '0.5px solid rgba(255,255,255,0.1)',
+                        : '1px solid #e2e8f0',
                       borderRadius: 10, padding: 12,
                       cursor: 'pointer',
                     }}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="text-sm font-semibold" style={{ color: '#fff' }}>
+                          <p className="text-sm font-semibold" style={{ color: '#1e293b' }}>
                             {formatDate(r.tanggal, { weekday: 'short' })}
                           </p>
                           <StatusBadge status={status} />
                           {approval && <ApprovalBadge approval={approval} />}
                         </div>
                         {r.keterangan && (
-                          <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)', margin: '6px 0 0' }}>
+                          <p style={{ fontSize: 11, color: '#475569', margin: '6px 0 0' }}>
                             {r.keterangan}
                           </p>
                         )}
@@ -802,25 +801,25 @@ export default function OwnerKaryawanDetailPage() {
                       <div className="text-right shrink-0" style={{ minWidth: 90 }}>
                         {(jamIn || jamOut) ? (
                           <>
-                            <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)', fontFamily: 'monospace', margin: 0 }}>
-                              <span style={{ color: '#6EE7B7' }}>IN</span> {formatJamFlex(jamIn)}
+                            <p style={{ fontSize: 11, color: '#475569', fontFamily: 'monospace', margin: 0 }}>
+                              <span style={{ color: '#047857' }}>IN</span> {formatJamFlex(jamIn)}
                             </p>
-                            <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)', fontFamily: 'monospace', margin: '2px 0 0' }}>
-                              <span style={{ color: '#FDBA74' }}>OUT</span> {formatJamFlex(jamOut)}
+                            <p style={{ fontSize: 11, color: '#475569', fontFamily: 'monospace', margin: '2px 0 0' }}>
+                              <span style={{ color: '#c2410c' }}>OUT</span> {formatJamFlex(jamOut)}
                             </p>
                           </>
                         ) : (
-                          <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', fontStyle: 'italic', margin: 0 }}>—</p>
+                          <p style={{ fontSize: 11, color: '#64748b', fontStyle: 'italic', margin: 0 }}>—</p>
                         )}
                       </div>
                     </div>
 
                     {/* Lembur embedded */}
                     {lemburArr.length > 0 && (
-                      <div className="mt-3 pt-3" style={{ borderTop: '0.5px solid rgba(255,255,255,0.1)' }}>
+                      <div className="mt-3 pt-3" style={{ borderTop: '1px solid #e2e8f0' }}>
                         <div className="flex items-center gap-1.5 mb-2">
-                          <Clock size={12} style={{ color: '#FCD34D' }} />
-                          <span style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.7)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                          <Clock size={12} style={{ color: '#b45309' }} />
+                          <span style={{ fontSize: 10, fontWeight: 700, color: '#475569', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
                             Lembur ({lemburArr.length})
                           </span>
                         </div>
@@ -835,31 +834,31 @@ export default function OwnerKaryawanDetailPage() {
                               : hitungDurasiMenit(l.jamMulai, l.jamSelesai);
                             return (
                               <div key={lId || `${l.jamMulai}-${l.jamSelesai}`} style={{
-                                background: 'rgba(0,0,0,0.15)',
-                                border: '0.5px solid rgba(255,255,255,0.08)',
+                                background: '#f8fafc',
+                                border: '1px solid #e2e8f0',
                                 borderRadius: 8, padding: 10,
                               }}>
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span style={{ fontSize: 11, color: '#fff', fontFamily: 'monospace', fontWeight: 600 }}>
+                                  <span style={{ fontSize: 11, color: '#1e293b', fontFamily: 'monospace', fontWeight: 600 }}>
                                     {formatJamFlex(l.jamMulai)} – {formatJamFlex(l.jamSelesai)}
                                   </span>
-                                  <span style={{ fontSize: 11, color: '#FCD34D', fontWeight: 700 }}>
+                                  <span style={{ fontSize: 11, color: '#b45309', fontWeight: 700 }}>
                                     {formatDurasiKompak(durasi)}
                                   </span>
                                   <ApprovalBadge approval={lApproval} />
                                 </div>
                                 {l.alasan && (
-                                  <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)', margin: '6px 0 0' }}>
+                                  <p style={{ fontSize: 11, color: '#475569', margin: '6px 0 0' }}>
                                     {l.alasan}
                                   </p>
                                 )}
                                 {l.alasanTolak && (
-                                  <p style={{ fontSize: 11, color: '#F87171', margin: '6px 0 0' }}>
+                                  <p style={{ fontSize: 11, color: '#dc2626', margin: '6px 0 0' }}>
                                     Ditolak: {l.alasanTolak}
                                   </p>
                                 )}
                                 {lPending && lId && (
-                                  <div className="mt-2 pt-2 flex gap-2 justify-end" style={{ borderTop: '0.5px solid rgba(255,255,255,0.08)' }}>
+                                  <div className="mt-2 pt-2 flex gap-2 justify-end" style={{ borderTop: '1px solid #e2e8f0' }}>
                                     <button
                                       type="button"
                                       onClick={(e) => { e.stopPropagation(); handleApproveLembur(lId, false); }}
@@ -868,7 +867,7 @@ export default function OwnerKaryawanDetailPage() {
                                         padding: '5px 12px', borderRadius: 7,
                                         background: 'rgba(248,113,113,0.15)',
                                         border: '0.5px solid rgba(248,113,113,0.35)',
-                                        color: '#F87171', fontSize: 11, fontWeight: 600,
+                                        color: '#dc2626', fontSize: 11, fontWeight: 600,
                                         cursor: lLoading ? 'wait' : 'pointer',
                                         display: 'inline-flex', alignItems: 'center', gap: 4,
                                         opacity: lLoading ? 0.6 : 1,
@@ -884,7 +883,7 @@ export default function OwnerKaryawanDetailPage() {
                                         padding: '5px 12px', borderRadius: 7,
                                         background: 'rgba(110,231,183,0.15)',
                                         border: '0.5px solid rgba(110,231,183,0.4)',
-                                        color: '#6EE7B7', fontSize: 11, fontWeight: 600,
+                                        color: '#047857', fontSize: 11, fontWeight: 600,
                                         cursor: lLoading ? 'wait' : 'pointer',
                                         display: 'inline-flex', alignItems: 'center', gap: 4,
                                         opacity: lLoading ? 0.6 : 1,
@@ -898,7 +897,7 @@ export default function OwnerKaryawanDetailPage() {
                                   </div>
                                 )}
                                 {lApproval === 'disetujui' && lId && (
-                                  <div className="mt-2 pt-2 flex justify-end" style={{ borderTop: '0.5px solid rgba(255,255,255,0.08)' }}>
+                                  <div className="mt-2 pt-2 flex justify-end" style={{ borderTop: '1px solid #e2e8f0' }}>
                                     <button
                                       type="button"
                                       onClick={(e) => { e.stopPropagation(); handleApproveLembur(lId, false); }}
@@ -907,7 +906,7 @@ export default function OwnerKaryawanDetailPage() {
                                         padding: '5px 12px', borderRadius: 7,
                                         background: 'rgba(248,113,113,0.15)',
                                         border: '0.5px solid rgba(248,113,113,0.35)',
-                                        color: '#F87171', fontSize: 11, fontWeight: 600,
+                                        color: '#dc2626', fontSize: 11, fontWeight: 600,
                                         cursor: lLoading ? 'wait' : 'pointer',
                                         display: 'inline-flex', alignItems: 'center', gap: 4,
                                         opacity: lLoading ? 0.6 : 1,
@@ -939,8 +938,8 @@ export default function OwnerKaryawanDetailPage() {
         <GradientPanel>
           <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
             <div className="flex items-center gap-2">
-              <Activity size={14} style={{ color: 'rgba(255,255,255,0.7)' }} />
-              <p className="text-xs" style={{ color: 'rgba(255,255,255,0.75)', fontWeight: 600 }}>
+              <Activity size={14} style={{ color: '#475569' }} />
+              <p className="text-xs" style={{ color: '#475569', fontWeight: 600 }}>
                 Performa Penjualan
               </p>
             </div>
@@ -949,29 +948,29 @@ export default function OwnerKaryawanDetailPage() {
 
           {perfLoading ? (
             <div className="p-8 flex justify-center">
-              <div className="animate-spin w-5 h-5 border-2 border-white/40 border-t-transparent rounded-full" />
+              <div className="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full" />
             </div>
           ) : !perfStats || (perfStats.totalTx || 0) === 0 ? (
             <div style={{
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px dashed rgba(255,255,255,0.12)',
+              background: '#f8fafc',
+              border: '1px dashed #cbd5e1',
               borderRadius: 10, padding: '28px 16px',
               textAlign: 'center',
             }}>
-              <Receipt size={26} style={{ color: 'rgba(255,255,255,0.3)', margin: '0 auto 8px' }} />
-              <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: 600, margin: 0 }}>
+              <Receipt size={26} style={{ color: '#94a3b8', margin: '0 auto 8px' }} />
+              <p style={{ color: '#64748b', fontSize: 13, fontWeight: 600, margin: 0 }}>
                 Tidak ada data transaksi
               </p>
-              <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11, margin: '4px 0 0' }}>
+              <p style={{ color: '#64748b', fontSize: 11, margin: '4px 0 0' }}>
                 {role === 'admin' ? 'Admin ini belum melakukan transaksi kasir' : 'Belum ada transaksi di periode ini'}
               </p>
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <SummaryTile icon={ShoppingCart} label="Total Tx"    value={`${perfStats.totalTx || 0}`}        color="#93C5FD" />
-              <SummaryTile icon={DollarSign}   label="Total Omset" value={fmtRp(perfStats.totalOmset)}        color="#6EE7B7" />
-              <SummaryTile icon={TrendingUp}   label="Total Laba"  value={fmtRp(perfStats.totalLaba)}         color="#FCD34D" />
-              <SummaryTile icon={Activity}     label="Rata / Tx"   value={fmtRp(perfStats.avgTx)}             color="#AFA9EC" />
+              <SummaryTile icon={ShoppingCart} label="Total Tx"    value={`${perfStats.totalTx || 0}`}        color="#2563eb" />
+              <SummaryTile icon={DollarSign}   label="Total Omset" value={fmtRp(perfStats.totalOmset)}        color="#047857" />
+              <SummaryTile icon={TrendingUp}   label="Total Laba"  value={fmtRp(perfStats.totalLaba)}         color="#b45309" />
+              <SummaryTile icon={Activity}     label="Rata / Tx"   value={fmtRp(perfStats.avgTx)}             color="#7c3aed" />
             </div>
           )}
         </GradientPanel>
@@ -980,10 +979,10 @@ export default function OwnerKaryawanDetailPage() {
       {/* ── TRANSAKSI TAB ── */}
       {activeTab === 'transaksi' && (
         <GradientPanel>
-          <p className="text-xs mb-3" style={{ color: 'rgba(255,255,255,0.75)', fontWeight: 600 }}>
+          <p className="text-xs mb-3" style={{ color: '#475569', fontWeight: 600 }}>
             Riwayat Transaksi
             {txTotal > 0 && (
-              <span style={{ color: 'rgba(255,255,255,0.4)', fontWeight: 400 }}>
+              <span style={{ color: '#64748b', fontWeight: 400 }}>
                 {' '}· {txs.length} / {txTotal}
               </span>
             )}
@@ -991,20 +990,20 @@ export default function OwnerKaryawanDetailPage() {
 
           {txLoading ? (
             <div className="p-10 flex justify-center">
-              <div className="animate-spin w-6 h-6 border-2 border-white/40 border-t-transparent rounded-full" />
+              <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full" />
             </div>
           ) : txs.length === 0 ? (
             <div style={{
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px dashed rgba(255,255,255,0.12)',
+              background: '#f8fafc',
+              border: '1px dashed #cbd5e1',
               borderRadius: 10, padding: '28px 16px',
               textAlign: 'center',
             }}>
-              <Receipt size={26} style={{ color: 'rgba(255,255,255,0.3)', margin: '0 auto 8px' }} />
-              <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: 600, margin: 0 }}>
+              <Receipt size={26} style={{ color: '#94a3b8', margin: '0 auto 8px' }} />
+              <p style={{ color: '#64748b', fontSize: 13, fontWeight: 600, margin: 0 }}>
                 Belum ada riwayat transaksi
               </p>
-              <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11, margin: '4px 0 0' }}>
+              <p style={{ color: '#64748b', fontSize: 11, margin: '4px 0 0' }}>
                 Karyawan ini belum pernah memproses transaksi kasir
               </p>
             </div>
@@ -1014,30 +1013,30 @@ export default function OwnerKaryawanDetailPage() {
                 {txs.map(tx => (
                   <div key={tx._id || tx.invoiceNumber}
                     style={{
-                      background: 'rgba(255,255,255,0.06)',
-                      border: '0.5px solid rgba(255,255,255,0.1)',
+                      background: CARD_BG,
+                      border: '1px solid #e2e8f0',
                       borderRadius: 10, padding: 12,
                     }}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-mono font-semibold" style={{ color: '#fff' }}>
+                          <span className="text-xs font-mono font-semibold" style={{ color: '#1e293b' }}>
                             {tx.invoiceNumber || '—'}
                           </span>
                           {tx.isVoid && (
                             <span style={{
                               padding: '2px 7px', borderRadius: 6,
                               background: 'rgba(248,113,113,0.2)',
-                              color: '#F87171', fontSize: 9, fontWeight: 700,
+                              color: '#dc2626', fontSize: 9, fontWeight: 700,
                             }}>VOID</span>
                           )}
                         </div>
                         <div className="flex items-center gap-1.5 text-xs flex-wrap"
-                          style={{ color: 'rgba(255,255,255,0.55)' }}>
+                          style={{ color: '#64748b' }}>
                           <span>{formatDateTime(tx.transactionDate ?? tx.createdAt)}</span>
                           {tx.cabang?.nama && (
                             <>
-                              <span style={{ color: 'rgba(255,255,255,0.3)' }}>·</span>
+                              <span style={{ color: '#94a3b8' }}>·</span>
                               <span>{tx.cabang.nama}</span>
                             </>
                           )}
@@ -1045,7 +1044,7 @@ export default function OwnerKaryawanDetailPage() {
                       </div>
                       <div className="text-right shrink-0">
                         <p className="text-sm font-bold" style={{
-                          color: tx.isVoid ? 'rgba(255,255,255,0.4)' : '#fff',
+                          color: tx.isVoid ? '#64748b' : '#1e293b',
                           textDecoration: tx.isVoid ? 'line-through' : 'none',
                         }}>
                           {fmtRp(tx.total)}
@@ -1063,9 +1062,9 @@ export default function OwnerKaryawanDetailPage() {
                     disabled={txLoadingMore}
                     style={{
                       padding: '9px 18px', borderRadius: 10,
-                      background: 'rgba(255,255,255,0.08)',
-                      border: '0.5px solid rgba(255,255,255,0.15)',
-                      color: '#fff', fontSize: 12, fontWeight: 600,
+                      background: '#fff',
+                      border: '1px solid #e2e8f0',
+                      color: '#1e293b', fontSize: 12, fontWeight: 600,
                       cursor: txLoadingMore ? 'default' : 'pointer',
                       opacity: txLoadingMore ? 0.6 : 1,
                     }}>

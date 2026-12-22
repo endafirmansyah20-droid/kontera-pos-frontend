@@ -15,6 +15,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Legend
 } from 'recharts';
+import { PANEL_STYLE, HERO_STYLE, CARD_BG } from '../utils/ownerTheme';
 
 const fmtRp   = v => formatRupiah(v || 0);
 const PALETTE = ['#3b82f6','#10b981','#f59e0b','#8b5cf6','#ec4899','#14b8a6','#f97316'];
@@ -36,10 +37,11 @@ function deltaInfo(today, yesterday, mode = 'card') {
   return { label: 'Sama seperti kemarin', color: 'gray' };
 }
 
-const DELTA_COLOR_DARK = {
-  green: '#4ade80',
-  red:   '#f87171',
-  gray:  'rgba(255,255,255,0.5)',
+// Teks delta di atas pil putih (hero)
+const DELTA_COLOR = {
+  green: '#047857',
+  red:   '#dc2626',
+  gray:  '#475569',
 };
 
 // ── Tooltip ──────────────────────────────────────────────────────
@@ -66,11 +68,11 @@ const CustomTooltip = ({ active, payload, label }) => {
 // ── Period Selector ───────────────────────────────────────────────
 function PeriodSel({ value, onChange }) {
   return (
-    <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
+    <div className="flex gap-1 bg-white border border-slate-100 rounded-xl p-1">
       {PERIODS.map(([k,l]) => (
         <button key={k} onClick={() => onChange(k)}
           className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-            value===k ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+            value===k ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'
           }`}>{l}</button>
       ))}
     </div>
@@ -127,45 +129,30 @@ function Sparkline({ data, color, height = 40 }) {
 }
 
 // ── Metric Card ───────────────────────────────────────────────────
-// Dark glassmorphism di atas wrapper gradient gelap. 2 aksen (violet & amber).
+// Warna sama dengan kartu Dashboard admin: biru omset, hijau laba,
+// ungu transaksi, oranye aset.
 // Optional prop `sparkline` (array angka) → render mini chart di bawah value.
-function MetricCard({ label, value, sub, delta, icon: Icon, accent = 'violet', sparkline }) {
-  const isAmber = accent === 'amber';
-  const badgeBg  = isAmber ? 'rgba(239,159,39,0.25)' : 'rgba(127,119,221,0.25)';
-  const accentLight = isAmber ? '#FAC775' : '#AFA9EC';
+const METRIC_GRADIENT = {
+  blue:   'from-blue-400 via-blue-500 to-blue-600',
+  green:  'from-emerald-400 via-emerald-500 to-teal-600',
+  violet: 'from-violet-400 via-violet-500 to-purple-600',
+  amber:  'from-amber-400 via-amber-500 to-orange-600',
+};
+function MetricCard({ label, value, sub, delta, icon: Icon, accent = 'blue', sparkline }) {
   const hasSpark = sparkline && sparkline.length >= 2;
   return (
-    <div style={{
-      background: 'rgba(255,255,255,0.06)',
-      border: '0.5px solid rgba(255,255,255,0.10)',
-      borderRadius: 12,
-      padding: hasSpark ? '16px 16px 8px' : 16,
-    }}>
-      <div style={{
-        width: 36, height: 36, borderRadius: 8,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: badgeBg, color: accentLight, marginBottom: 12,
-      }}>
+    <div className={`rounded-xl text-white bg-gradient-to-br ${METRIC_GRADIENT[accent]}`}
+      style={{ padding: hasSpark ? '16px 16px 8px' : 16 }}>
+      <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-white/20 mb-3">
         <Icon size={18} />
       </div>
-      <p style={{
-        fontSize: 11, fontWeight: 600, letterSpacing: '0.05em',
-        color: accentLight, margin: 0,
-      }}>{label}</p>
-      <p className="break-all" style={{
-        fontSize: 18, fontWeight: 600, lineHeight: 1.2,
-        color: '#fff', margin: '4px 0 0',
-      }}>{value}</p>
-      {delta && <p style={{
-        fontSize: 11, fontWeight: 600, color: DELTA_COLOR_DARK[delta.color],
-        margin: '4px 0 0',
-      }}>{delta.label}</p>}
-      {sub && <p style={{
-        fontSize: 11, color: 'rgba(255,255,255,0.5)', margin: '4px 0 0',
-      }}>{sub}</p>}
+      <p className="text-[11px] font-semibold tracking-wide">{label}</p>
+      <p className="text-[15px] sm:text-lg font-bold leading-tight mt-1 break-words">{value}</p>
+      {delta && <p className="text-[11px] font-semibold mt-1">{delta.label}</p>}
+      {sub && <p className="text-[11px] mt-1 text-white/90">{sub}</p>}
       {hasSpark && (
         <div style={{ marginTop: 8 }}>
-          <Sparkline data={sparkline} color={accentLight} height={40} />
+          <Sparkline data={sparkline} color="#ffffff" height={40} />
         </div>
       )}
     </div>
@@ -189,15 +176,13 @@ function formatRelativeTime(dateStr) {
   return `${then.getDate()}/${then.getMonth() + 1}`;
 }
 
-// Icon tint dark: bg pakai rgba warna aksen 0.25, color dilighten
-// agar kontras di glass card.
 const ACTIVITY_TYPE_META = {
-  penjualan:   { icon: ShoppingCart, bg: 'rgba(124,58,237,0.25)', color: '#C4B5FD' },
-  pembelian:   { icon: Package,      bg: 'rgba(217,119,6,0.25)',  color: '#FCD34D' },
-  tarik_tunai: { icon: Banknote,     bg: 'rgba(16,185,129,0.25)', color: '#6EE7B7' },
+  penjualan:   { icon: ShoppingCart, bg: '#ede9fe', color: '#7c3aed' },
+  pembelian:   { icon: Package,      bg: '#fef3c7', color: '#b45309' },
+  tarik_tunai: { icon: Banknote,     bg: '#d1fae5', color: '#047857' },
 };
 const getActivityMeta = (type) =>
-  ACTIVITY_TYPE_META[type] || { icon: Activity, bg: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.7)' };
+  ACTIVITY_TYPE_META[type] || { icon: Activity, bg: '#f1f5f9', color: '#475569' };
 
 function ActivityRow({ item }) {
   const meta = getActivityMeta(item.type);
@@ -209,17 +194,17 @@ function ActivityRow({ item }) {
         <Icon size={16} />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold truncate" style={{ color: '#fff' }}>
+        <p className="text-sm font-semibold truncate" style={{ color: '#1e293b' }}>
           {item.invoiceNumber || item.cabang?.nama || '—'}
         </p>
-        <p className="text-xs truncate mt-0.5" style={{ color: 'rgba(255,255,255,0.6)' }}>
+        <p className="text-xs truncate mt-0.5" style={{ color: '#64748b' }}>
           {item.cashierName || '—'} · {item.cabang?.nama || '—'}
         </p>
       </div>
       <div className="text-right shrink-0 ml-2">
         <div className="flex items-center gap-1.5 justify-end">
           <p className="text-sm font-bold" style={{
-            color: item.isVoid ? 'rgba(255,255,255,0.4)' : '#fff',
+            color: item.isVoid ? '#94a3b8' : '#1e293b',
             textDecoration: item.isVoid ? 'line-through' : 'none',
           }}>
             {fmtRp(item.total)}
@@ -228,7 +213,7 @@ function ActivityRow({ item }) {
             <span className="badge badge-red text-[10px] px-1.5 py-0.5">VOID</span>
           )}
         </div>
-        <p className="text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.5)' }}>
+        <p className="text-xs mt-0.5" style={{ color: '#64748b' }}>
           {formatRelativeTime(item.transactionDate)}
         </p>
       </div>
@@ -240,29 +225,29 @@ function RecentActivity({ items, loading }) {
   const list = Array.isArray(items) ? items.slice(0, 10) : [];
   return (
     <div className="overflow-hidden" style={{
-      background: 'rgba(255,255,255,0.06)',
-      border: '0.5px solid rgba(255,255,255,0.1)',
+      background: '#ffffff',
+      border: '1px solid #e2e8f0',
       borderRadius: 12,
     }}>
       <div className="px-5 py-4 flex items-center justify-between"
-        style={{ borderBottom: '0.5px solid rgba(255,255,255,0.08)' }}>
-        <h4 className="font-bold text-sm tracking-tight" style={{ color: '#fff' }}>Aktivitas Terbaru</h4>
+        style={{ borderBottom: '1px solid #e2e8f0' }}>
+        <h4 className="font-bold text-sm tracking-tight" style={{ color: '#1e293b' }}>Aktivitas Terbaru</h4>
         <a href="#" onClick={(e) => e.preventDefault()}
-          className="text-xs font-semibold" style={{ color: '#AFA9EC' }}>
+          className="text-xs font-semibold" style={{ color: '#2563eb' }}>
           Lihat semua
         </a>
       </div>
       {loading ? (
         <div className="p-8 flex justify-center">
-          <div className="animate-spin w-5 h-5 border-2 border-white/40 border-t-transparent rounded-full" />
+          <div className="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full" />
         </div>
       ) : list.length === 0 ? (
         <div className="p-8 text-center">
-          <Activity size={28} className="mx-auto mb-2" style={{ color: 'rgba(255,255,255,0.2)' }} />
-          <p className="text-sm" style={{ color: 'rgba(255,255,255,0.5)' }}>Belum ada aktivitas</p>
+          <Activity size={28} className="mx-auto mb-2" style={{ color: '#cbd5e1' }} />
+          <p className="text-sm" style={{ color: '#64748b' }}>Belum ada aktivitas</p>
         </div>
       ) : (
-        <div className="divide-y divide-white/10">
+        <div className="divide-y divide-slate-100">
           {list.map(item => <ActivityRow key={item._id} item={item} />)}
         </div>
       )}
@@ -333,28 +318,28 @@ function CabangTerbaikWidget({ cabangList, loading }) {
 
   return (
     <div className="overflow-hidden" style={{
-      background: 'rgba(255,255,255,0.06)',
-      border: '0.5px solid rgba(255,255,255,0.1)',
+      background: CARD_BG,
+      border: '1px solid #e2e8f0',
       borderRadius: 12,
     }}>
       <div className="px-5 py-4 flex items-center justify-between"
-        style={{ borderBottom: '0.5px solid rgba(255,255,255,0.08)' }}>
-        <h4 className="font-bold text-sm tracking-tight" style={{ color: '#fff' }}>Cabang Terbaik</h4>
+        style={{ borderBottom: '1px solid #e2e8f0' }}>
+        <h4 className="font-bold text-sm tracking-tight" style={{ color: '#1e293b' }}>Cabang Terbaik</h4>
         <a href="#" onClick={(e) => { e.preventDefault(); navigate('/owner/cabang'); }}
-          className="text-xs font-semibold" style={{ color: '#AFA9EC' }}>
+          className="text-xs font-semibold" style={{ color: '#2563eb' }}>
           Lihat semua
         </a>
       </div>
       {loading ? (
         <div className="p-8 flex justify-center">
-          <div className="animate-spin w-5 h-5 border-2 border-white/40 border-t-transparent rounded-full" />
+          <div className="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full" />
         </div>
       ) : list.length === 0 ? (
         <div className="p-8 text-center">
-          <p className="text-sm" style={{ color: 'rgba(255,255,255,0.5)' }}>Belum ada cabang</p>
+          <p className="text-sm" style={{ color: '#64748b' }}>Belum ada cabang</p>
         </div>
       ) : (
-        <div className="divide-y divide-white/10">
+        <div className="divide-y divide-slate-100">
           {list.map((c, i) => {
             const active = c.isActive
               ?? (c.subscription ? ['aktif','gratis'].includes(c.subscription.status) : true);
@@ -362,26 +347,26 @@ function CabangTerbaikWidget({ cabangList, loading }) {
               <div key={c._id} className="flex items-center gap-3 px-5 py-3">
                 <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
                   style={{
-                    background: i === 0 ? '#7F77DD' : 'rgba(255,255,255,0.1)',
-                    color: i === 0 ? '#fff' : 'rgba(255,255,255,0.7)',
+                    background: i === 0 ? '#8b1a6b' : '#e2e8f0',
+                    color: i === 0 ? '#fff' : '#475569',
                   }}>{i + 1}</div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-xs font-semibold truncate" title={c.nama} style={{ color: '#fff' }}>{c.nama}</p>
+                    <p className="text-xs font-semibold truncate" title={c.nama} style={{ color: '#1e293b' }}>{c.nama}</p>
                     {active && (
                       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0"
-                        style={{ background: 'rgba(16,185,129,0.2)', color: '#6EE7B7' }}>
+                        style={{ background: '#d1fae5', color: '#047857' }}>
                         Aktif
                       </span>
                     )}
                   </div>
                   {c.kode && (
-                    <p className="text-xs mt-0.5 truncate" style={{ color: 'rgba(255,255,255,0.5)' }}>{c.kode}</p>
+                    <p className="text-xs mt-0.5 truncate" style={{ color: '#64748b' }}>{c.kode}</p>
                   )}
                 </div>
                 <div className="text-right shrink-0 ml-2">
-                  <p className="text-sm font-bold" style={{ color: '#fff' }}>{fmtRp(c.harian?.omset)}</p>
-                  <p className="text-xs mt-0.5 whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.5)' }}>
+                  <p className="text-sm font-bold" style={{ color: '#1e293b' }}>{fmtRp(c.harian?.omset)}</p>
+                  <p className="text-xs mt-0.5 whitespace-nowrap" style={{ color: '#64748b' }}>
                     {c.harian?.count || 0} tx · {fmtRp(c.harian?.laba)}
                   </p>
                 </div>
@@ -402,20 +387,20 @@ function ProdukTerlarisTabs({ fisik, digital, loading }) {
   const list = Array.isArray(items) ? items.slice(0, 5) : [];
   return (
     <div className="overflow-hidden" style={{
-      background: 'rgba(255,255,255,0.06)',
-      border: '0.5px solid rgba(255,255,255,0.1)',
+      background: CARD_BG,
+      border: '1px solid #e2e8f0',
       borderRadius: 12,
     }}>
       <div className="px-5 py-4 flex items-center justify-between gap-2"
-        style={{ borderBottom: '0.5px solid rgba(255,255,255,0.08)' }}>
-        <h4 className="font-bold text-sm tracking-tight" style={{ color: '#fff' }}>Produk Terlaris</h4>
-        <div className="flex gap-1 rounded-lg p-0.5" style={{ background: 'rgba(255,255,255,0.1)' }}>
+        style={{ borderBottom: '1px solid #e2e8f0' }}>
+        <h4 className="font-bold text-sm tracking-tight" style={{ color: '#1e293b' }}>Produk Terlaris</h4>
+        <div className="flex gap-1 rounded-lg p-0.5" style={{ background: '#e2e8f0' }}>
           {[['fisik','Fisik'],['digital','Digital']].map(([k,l]) => (
             <button key={k} type="button" onClick={() => setActiveTab(k)}
               className="px-2.5 py-1 rounded-md text-xs font-semibold transition-colors"
               style={{
-                background: activeTab === k ? '#7F77DD' : 'transparent',
-                color: activeTab === k ? '#fff' : 'rgba(255,255,255,0.7)',
+                background: activeTab === k ? '#2563eb' : 'transparent',
+                color: activeTab === k ? '#fff' : '#475569',
                 border: 'none', cursor: 'pointer',
               }}>{l}</button>
           ))}
@@ -423,32 +408,32 @@ function ProdukTerlarisTabs({ fisik, digital, loading }) {
       </div>
       {loading ? (
         <div className="p-8 flex justify-center">
-          <div className="animate-spin w-5 h-5 border-2 border-white/40 border-t-transparent rounded-full" />
+          <div className="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full" />
         </div>
       ) : list.length === 0 ? (
         <div className="p-8 text-center">
-          <p className="text-sm" style={{ color: 'rgba(255,255,255,0.5)' }}>Belum ada data</p>
+          <p className="text-sm" style={{ color: '#64748b' }}>Belum ada data</p>
         </div>
       ) : (
-        <div className="divide-y divide-white/10">
+        <div className="divide-y divide-slate-100">
           {list.map((item, i) => {
             const nama = item.nama || item.name || item.kategori || '—';
             return (
               <div key={i} className="flex items-center gap-3 px-5 py-3">
                 <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
                   style={{
-                    background: i === 0 ? '#7F77DD' : 'rgba(255,255,255,0.1)',
-                    color: i === 0 ? '#fff' : 'rgba(255,255,255,0.7)',
+                    background: i === 0 ? '#8b1a6b' : '#e2e8f0',
+                    color: i === 0 ? '#fff' : '#475569',
                   }}>{i + 1}</div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold truncate" title={nama} style={{ color: '#fff' }}>
+                  <p className="text-xs font-semibold truncate" title={nama} style={{ color: '#1e293b' }}>
                     {nama}
                   </p>
-                  <p className="text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.5)' }}>
+                  <p className="text-xs mt-0.5" style={{ color: '#64748b' }}>
                     {item.qty ?? item.count ?? item.terjual ?? 0} terjual
                   </p>
                 </div>
-                <p className="text-xs font-bold shrink-0" style={{ color: '#fff' }}>
+                <p className="text-xs font-bold shrink-0" style={{ color: '#1e293b' }}>
                   {fmtRp(item.omset ?? item.total)}
                 </p>
               </div>
@@ -464,10 +449,10 @@ function ProdukTerlarisTabs({ fisik, digital, loading }) {
 // Selalu render 4 metode dengan urutan tetap. Data bisa array
 // [{metode, omset}] atau object {cash: N, ...} — dinormalisasi.
 const METODE_META = {
-  cash:     { label: 'Cash',     icon: Banknote },
-  qris:     { label: 'QRIS',     icon: QrCode },
-  transfer: { label: 'Transfer', icon: ArrowLeftRight },
-  hutang:   { label: 'Hutang',   icon: Clock },
+  cash:     { label: 'Cash',     icon: Banknote, color: '#16a34a' },
+  qris:     { label: 'QRIS',     icon: QrCode, color: '#2563eb' },
+  transfer: { label: 'Transfer', icon: ArrowLeftRight, color: '#7c3aed' },
+  hutang:   { label: 'Hutang',   icon: Clock, color: '#dc2626' },
 };
 const METODE_ORDER = ['cash', 'qris', 'transfer', 'hutang'];
 
@@ -485,20 +470,20 @@ function MetodePembayaranWidget({ data, loading }) {
 
   return (
     <div className="overflow-hidden" style={{
-      background: 'rgba(255,255,255,0.06)',
-      border: '0.5px solid rgba(255,255,255,0.1)',
+      background: CARD_BG,
+      border: '1px solid #e2e8f0',
       borderRadius: 12,
     }}>
       <div className="px-5 py-4"
-        style={{ borderBottom: '0.5px solid rgba(255,255,255,0.08)' }}>
-        <h4 className="font-bold text-sm tracking-tight" style={{ color: '#fff' }}>Metode Pembayaran</h4>
+        style={{ borderBottom: '1px solid #e2e8f0' }}>
+        <h4 className="font-bold text-sm tracking-tight" style={{ color: '#1e293b' }}>Metode Pembayaran</h4>
       </div>
       {loading ? (
         <div className="p-8 flex justify-center">
-          <div className="animate-spin w-5 h-5 border-2 border-white/40 border-t-transparent rounded-full" />
+          <div className="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full" />
         </div>
       ) : (
-        <div className="divide-y divide-white/10">
+        <div className="divide-y divide-slate-100">
           {METODE_ORDER.map(key => {
             const value = map[key] || 0;
             const pct = total > 0 ? (value / total) * 100 : 0;
@@ -508,21 +493,21 @@ function MetodePembayaranWidget({ data, loading }) {
               <div key={key} className="px-5 py-3">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                    style={{ background: 'rgba(127,119,221,0.2)', color: '#AFA9EC' }}>
+                    style={{ background: `${meta.color}1f`, color: meta.color }}>
                     <Icon size={16} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-baseline justify-between gap-2">
-                      <p className="text-sm font-semibold" style={{ color: '#fff' }}>{meta.label}</p>
-                      <p className="text-xs font-bold shrink-0" style={{ color: 'rgba(255,255,255,0.7)' }}>{pct.toFixed(1)}%</p>
+                      <p className="text-sm font-semibold" style={{ color: '#1e293b' }}>{meta.label}</p>
+                      <p className="text-xs font-bold shrink-0" style={{ color: '#475569' }}>{pct.toFixed(1)}%</p>
                     </div>
-                    <p className="text-sm font-bold mt-0.5 truncate" style={{ color: '#fff' }}>{fmtRp(value)}</p>
+                    <p className="text-sm font-bold mt-0.5 truncate" style={{ color: '#1e293b' }}>{fmtRp(value)}</p>
                   </div>
                 </div>
                 <div className="mt-2 h-1.5 rounded-full overflow-hidden"
-                  style={{ background: 'rgba(255,255,255,0.1)' }}>
+                  style={{ background: '#e2e8f0' }}>
                   <div className="h-full rounded-full transition-all"
-                    style={{ width: `${Math.min(pct, 100)}%`, background: 'rgba(127,119,221,0.5)' }} />
+                    style={{ width: `${Math.min(pct, 100)}%`, background: meta.color }} />
                 </div>
               </div>
             );
@@ -533,8 +518,8 @@ function MetodePembayaranWidget({ data, loading }) {
   );
 }
 
-// ── Ringkasan Cabang Panel (compact, glass) ──────────────────────
-// Card glass — dibungkus wrapper dark gradient di DashToko bersama
+// ── Ringkasan Cabang Panel (compact) ──────────────────────
+// Card — dibungkus panel putih di DashToko bersama
 // widget lain. Max 2 cabang biar tinggi seimbang dengan tetangganya.
 function RingkasanCabangPanel({ cabangList }) {
   const navigate = useNavigate();
@@ -542,18 +527,18 @@ function RingkasanCabangPanel({ cabangList }) {
 
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.06)',
-      border: '0.5px solid rgba(255,255,255,0.1)',
+      background: CARD_BG,
+      border: '1px solid #e2e8f0',
       borderRadius: 12, padding: 16,
       display: 'flex', flexDirection: 'column',
     }}>
       <div className="flex items-center justify-between mb-3">
-        <h4 style={{ fontSize: 14, fontWeight: 700, color: '#fff', margin: 0 }}>
+        <h4 style={{ fontSize: 14, fontWeight: 700, color: '#1e293b', margin: 0 }}>
           Ringkasan Cabang
         </h4>
         <button onClick={() => navigate('/owner/cabang')} type="button"
           style={{
-            fontSize: 11, fontWeight: 600, color: '#AFA9EC',
+            fontSize: 11, fontWeight: 600, color: '#2563eb',
             background: 'transparent', border: 'none', cursor: 'pointer',
           }}>
           Lihat semua
@@ -563,7 +548,7 @@ function RingkasanCabangPanel({ cabangList }) {
       {list.length === 0 ? (
         <div style={{
           padding: '20px 12px', textAlign: 'center', flex: 1,
-          fontSize: 12, color: 'rgba(255,255,255,0.5)',
+          fontSize: 12, color: '#64748b',
         }}>
           Belum ada cabang
         </div>
@@ -574,32 +559,32 @@ function RingkasanCabangPanel({ cabangList }) {
               ?? (c.subscription ? ['aktif','gratis'].includes(c.subscription.status) : true);
             return (
               <div key={c._id} style={{
-                background: 'rgba(255,255,255,0.05)',
-                border: '0.5px solid rgba(255,255,255,0.1)',
+                background: '#fff',
+                border: '1px solid #e2e8f0',
                 borderRadius: 10, padding: 10,
               }}>
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <p className="truncate" style={{
-                    fontSize: 12, fontWeight: 600, color: '#fff', margin: 0,
+                    fontSize: 12, fontWeight: 600, color: '#1e293b', margin: 0,
                   }}>{c.nama}</p>
                   {active && (
                     <span style={{
                       fontSize: 9, fontWeight: 700, padding: '2px 6px',
                       borderRadius: 999, whiteSpace: 'nowrap',
-                      background: 'rgba(16,185,129,0.2)', color: '#6EE7B7',
+                      background: '#d1fae5', color: '#047857',
                     }}>Aktif</span>
                   )}
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { label: 'OMSET', value: fmtRp(c.harian?.omset), color: '#fff' },
-                    { label: 'TX',    value: `${c.harian?.count || 0}`, color: '#fff' },
-                    { label: 'LABA',  value: fmtRp(c.harian?.laba), color: '#6EE7B7' },
+                    { label: 'OMSET', value: fmtRp(c.harian?.omset), color: '#1e293b' },
+                    { label: 'TX',    value: `${c.harian?.count || 0}`, color: '#1e293b' },
+                    { label: 'LABA',  value: fmtRp(c.harian?.laba), color: '#047857' },
                   ].map(s => (
                     <div key={s.label} className="min-w-0">
                       <p style={{
                         fontSize: 9, fontWeight: 600, letterSpacing: '0.05em',
-                        color: 'rgba(255,255,255,0.5)', margin: 0,
+                        color: '#64748b', margin: 0,
                       }}>{s.label}</p>
                       <p className="truncate" style={{
                         fontSize: 11, fontWeight: 700, color: s.color, margin: '2px 0 0',
@@ -616,9 +601,9 @@ function RingkasanCabangPanel({ cabangList }) {
       <button onClick={() => navigate('/owner/cabang')} type="button"
         style={{
           marginTop: 12, width: '100%', padding: '9px 12px', borderRadius: 10,
-          background: 'rgba(255,255,255,0.1)',
-          border: '0.5px solid rgba(255,255,255,0.15)',
-          color: '#fff', fontSize: 11, fontWeight: 600, cursor: 'pointer',
+          background: '#eff6ff',
+          border: '1px solid #bfdbfe',
+          color: '#1d4ed8', fontSize: 11, fontWeight: 600, cursor: 'pointer',
         }}>
         Kelola Semua Cabang
       </button>
@@ -701,23 +686,18 @@ function DashToko({ cabangList, period, recentActivity, loadingActivity }) {
     jumlahTx: cabangList.reduce((s, c) => s + (c.sparkline?.[i]?.jumlahTx ?? 0), 0),
   }));
 
-  const HERO_GRADIENT = 'linear-gradient(120deg, #26215C 0%, #3C3489 50%, #7F77DD 100%)';
-
   return (
     <div className="space-y-4">
-      {/* Wrapper gradient gelap untuk 4 kartu statistik */}
-      <div style={{
-        background: HERO_GRADIENT, borderRadius: 12, padding: 16,
-        boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
-      }}>
+      {/* Panel untuk 4 kartu statistik */}
+      <div style={PANEL_STYLE}>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <MetricCard label="Total Omset" value={fmtRp(totalOmset)} sub="Semua cabang"
             delta={deltaOmset}
-            icon={DollarSign}  accent="violet"
+            icon={DollarSign}  accent="blue"
             sparkline={sparklineGabungan.map(d => d.omset)} />
           <MetricCard label="Total Laba"  value={fmtRp(totalLaba)}  sub="Semua cabang"
             delta={deltaLaba}
-            icon={TrendingUp}  accent="amber"
+            icon={TrendingUp}  accent="green"
             sparkline={sparklineGabungan.map(d => d.laba)} />
           <MetricCard label="Transaksi"   value={`${totalTx} tx`}   sub="Semua cabang"
             delta={deltaTx}
@@ -731,36 +711,33 @@ function DashToko({ cabangList, period, recentActivity, loadingActivity }) {
       <div className="space-y-4">
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           {[
-            {title:'Omset per Cabang', metric:'omset', rows: omsetRows, ic:'#AFA9EC'},
-            {title:'Laba per Cabang',  metric:'laba',  rows: labaRows,  ic:'#FAC775'},
-          ].map(({title, metric, rows, ic}) => (
-            <div key={metric} className="rounded-2xl p-5" style={{
-              background: 'linear-gradient(120deg, #26215C 0%, #3C3489 50%, #7F77DD 100%)',
-              boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
-            }}>
+            {title:'Omset per Cabang', metric:'omset', rows: omsetRows, ic:'#3b82f6', bg:'to-blue-50'},
+            {title:'Laba per Cabang',  metric:'laba',  rows: labaRows,  ic:'#10b981', bg:'to-emerald-50'},
+          ].map(({title, metric, rows, ic, bg}) => (
+            <div key={metric} className={`rounded-2xl p-5 bg-gradient-to-br from-white ${bg} border border-slate-100 shadow-sm`}>
               <div className="flex items-center justify-between mb-4">
-                <h4 className="font-bold text-sm tracking-tight" style={{color: '#fff'}}>{title}</h4>
+                <h4 className="font-bold text-sm tracking-tight text-slate-700">{title}</h4>
                 <BarChart3 size={14} style={{color: ic}} />
               </div>
               {loadingChart ? (
                 <div className="h-[180px] flex items-center justify-center">
-                  <div className="animate-spin w-5 h-5 border-2 border-white/40 border-t-transparent rounded-full" />
+                  <div className="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full" />
                 </div>
               ) : rows.length === 0 || chartData.series.length === 0 ? (
                 <div className="h-[180px] flex items-center justify-center">
-                  <p className="text-xs" style={{color: 'rgba(255,255,255,0.6)'}}>Belum ada data</p>
+                  <p className="text-xs text-slate-500">Belum ada data</p>
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height={180}>
                   <LineChart data={rows} margin={{top:4,right:8,left:0,bottom:0}}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.12)" vertical={false} />
-                    <XAxis dataKey="label" tick={{fontSize:10,fill:'rgba(255,255,255,0.65)'}} axisLine={false} tickLine={false}
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                    <XAxis dataKey="label" tick={{fontSize:10,fill:'#64748b'}} axisLine={false} tickLine={false}
                       interval="preserveStartEnd" minTickGap={12} />
-                    <YAxis tick={{fontSize:10,fill:'rgba(255,255,255,0.65)'}} axisLine={false} tickLine={false}
+                    <YAxis tick={{fontSize:10,fill:'#64748b'}} axisLine={false} tickLine={false}
                       tickFormatter={v=>v>=1e6?`${(v/1e6).toFixed(1)}jt`:v>=1e3?`${(v/1e3).toFixed(0)}k`:v} />
                     <Tooltip content={<CustomTooltip />} />
                     <Legend iconType="circle" iconSize={8}
-                      wrapperStyle={{fontSize: 11, paddingTop: 4, color: 'rgba(255,255,255,0.85)'}} />
+                      wrapperStyle={{fontSize: 11, paddingTop: 4, color: '#475569'}} />
                     {chartData.series.map((s, i) => (
                       <Line key={`s${i}`} type="monotone" dataKey={`s${i}`}
                         name={s.nama || s.kode || `Cabang ${i+1}`}
@@ -776,11 +753,7 @@ function DashToko({ cabangList, period, recentActivity, loadingActivity }) {
 
       </div>
 
-      <div style={{
-        background: 'linear-gradient(120deg, #26215C 0%, #3C3489 50%, #7F77DD 100%)',
-        borderRadius: 12, padding: 16,
-        boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
-      }}>
+      <div style={PANEL_STYLE}>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           <RingkasanCabangPanel cabangList={cabangList} />
           <CabangTerbaikWidget cabangList={cabangList} />
@@ -793,11 +766,7 @@ function DashToko({ cabangList, period, recentActivity, loadingActivity }) {
         </div>
       </div>
 
-      <div style={{
-        background: 'linear-gradient(120deg, #26215C 0%, #3C3489 50%, #7F77DD 100%)',
-        borderRadius: 12, padding: 16,
-        boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
-      }}>
+      <div style={PANEL_STYLE}>
         <RecentActivity items={recentActivity} loading={loadingActivity} />
       </div>
     </div>
@@ -862,7 +831,7 @@ export default function OwnerDashboardPage() {
     { icon: CheckCircle,label: 'CABANG AKTIF', value: activeCabangs.length,    sub: `${pctActive}% dari total` },
     { icon: Users,      label: 'TOTAL USER',   value: users.length,            sub: 'Semua pengguna' },
     { icon: DollarSign, label: 'OMSET HARI INI', value: fmtRp(heroOmsetHariIni),
-      sub: heroOmsetDelta.label, subColor: DELTA_COLOR_DARK[heroOmsetDelta.color] },
+      sub: heroOmsetDelta.label, subColor: DELTA_COLOR[heroOmsetDelta.color] },
   ];
 
   if (loading) return (
@@ -872,14 +841,13 @@ export default function OwnerDashboardPage() {
   );
 
   return (
-    <div className="p-4 lg:p-6 max-w-6xl mx-auto pb-24 lg:pb-6">
+    <div className="lg:p-6 max-w-6xl mx-auto pb-4 lg:pb-6">
 
       {/* ── Hero Banner (sambutan + 3 stat menyatu) ── */}
       <div style={{
-        background: 'linear-gradient(120deg, #26215C 0%, #3C3489 50%, #7F77DD 100%)',
+        ...HERO_STYLE,
         borderRadius: 12, padding: '18px 20px', marginBottom: 20,
         position: 'relative', overflow: 'hidden',
-        boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
       }}>
         {/* Ilustrasi dekoratif: laptop + grafik naik. Absolute di kanan,
             opacity rendah, hidden di mobile agar tidak menyita ruang. */}
@@ -917,26 +885,31 @@ export default function OwnerDashboardPage() {
             const Icon = s.icon;
             return (
               <div key={s.label}
-                className={`text-center px-3 ${i > 0 ? 'lg:border-l lg:border-white/20' : ''}`}>
+                className={`text-center px-1 sm:px-3 ${i > 0 ? 'lg:border-l lg:border-white/20' : ''}`}>
                 <div className="mx-auto flex items-center justify-center" style={{
                   width: 36, height: 36, borderRadius: '50%',
-                  background: 'rgba(255,255,255,0.12)', color: '#fff', marginBottom: 8,
+                  background: 'rgba(255,255,255,0.18)', color: '#fff', marginBottom: 8,
                 }}>
                   <Icon size={16} />
                 </div>
                 <p style={{
                   fontSize: 10, fontWeight: 600, letterSpacing: '0.12em',
-                  color: 'rgba(255,255,255,0.65)', margin: 0,
+                  color: 'rgba(255,255,255,0.9)', margin: 0,
                 }}>{s.label}</p>
-                <p className="break-all" style={{
-                  fontSize: 18, fontWeight: 700, lineHeight: 1.2,
+                <p className="text-base sm:text-lg break-words" style={{
+                  fontWeight: 700, lineHeight: 1.2,
                   color: '#fff', margin: '4px 0 0',
                 }}>{s.value}</p>
                 {s.sub && (
                   <p style={{
-                    fontSize: 10, fontWeight: 500,
-                    color: s.subColor || 'rgba(255,255,255,0.5)',
-                    margin: '2px 0 0',
+                    fontSize: 10, fontWeight: 600,
+                    color: s.subColor || 'rgba(255,255,255,0.9)',
+                    margin: '4px 0 0',
+                    // Naik/turun diberi pil putih supaya merah/hijau terbaca di magenta
+                    ...(s.subColor && {
+                      display: 'inline-block', background: '#fff',
+                      padding: '2px 8px', borderRadius: 999,
+                    }),
                   }}>{s.sub}</p>
                 )}
               </div>
@@ -948,7 +921,7 @@ export default function OwnerDashboardPage() {
 
       {/* ── Dashboard Content ── */}
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-        <p className="text-xs font-semibold text-slate-500">Data berdasarkan periode:</p>
+        <p className="text-xs font-semibold text-slate-600">Data berdasarkan periode:</p>
         <PeriodSel value={period} onChange={setPeriod} />
       </div>
       {cabangList.length === 0 ? (

@@ -11,9 +11,9 @@ import {
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { formatRupiah, PAYMENT_LABELS } from '../utils/helpers';
+import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
 
-const HERO_GRADIENT = 'linear-gradient(120deg, #26215C 0%, #3C3489 50%, #7F77DD 100%)';
-const PALETTE = ['#93C5FD','#6EE7B7','#FCD34D','#AFA9EC','#F0ABFC','#5EEAD4','#FDBA74'];
+const PALETTE = ['#2563eb','#047857','#b45309','#7c3aed','#c026d3','#0d9488','#ea580c'];
 
 const PERIODS = [
   ['today', 'Hari Ini'],
@@ -34,8 +34,7 @@ const pctDelta = (curr, prev) => {
 function GradientPanel({ children, style = {}, className = '', ...rest }) {
   return (
     <div {...rest} className={`report-panel ${className}`.trim()} style={{
-      background: HERO_GRADIENT, borderRadius: 12, padding: 16,
-      boxShadow: '0 10px 28px -8px rgba(38,33,92,0.35), inset 0 1px 0 rgba(255,255,255,0.10)',
+      ...PANEL_STYLE, padding: 16,
       ...style,
     }}>{children}</div>
   );
@@ -44,8 +43,8 @@ function GradientPanel({ children, style = {}, className = '', ...rest }) {
 function DarkCard({ children, style = {} }) {
   return (
     <div className="report-card" style={{
-      background: 'rgba(255,255,255,0.06)',
-      border: '0.5px solid rgba(255,255,255,0.1)',
+      background: CARD_BG,
+      border: '1px solid #e2e8f0',
       borderRadius: 10, padding: 12,
       ...style,
     }}>{children}</div>
@@ -56,16 +55,16 @@ function PeriodSel({ value, onChange }) {
   return (
     <div className="flex gap-1 rounded-lg p-1"
       style={{
-        background: 'rgba(255,255,255,0.08)',
-        border: '0.5px solid rgba(255,255,255,0.15)',
+        background: '#fff',
+        border: '1px solid #e2e8f0',
       }}>
       {PERIODS.map(([k, l]) => (
         <button key={k} type="button" onClick={() => onChange(k)}
           style={{
             padding: '4px 10px', borderRadius: 6,
             fontSize: 11, fontWeight: 600, border: 'none', cursor: 'pointer',
-            background: value === k ? '#7F77DD' : 'transparent',
-            color: value === k ? '#fff' : 'rgba(255,255,255,0.65)',
+            background: value === k ? '#2563eb' : 'transparent',
+            color: value === k ? '#fff' : '#475569',
             transition: 'background 0.15s',
           }}>{l}</button>
       ))}
@@ -76,14 +75,14 @@ function PeriodSel({ value, onChange }) {
 function InlineTabs({ tabs, value, onChange }) {
   return (
     <div className="flex gap-1 mb-3 p-1 rounded-lg report-hide-print"
-      style={{ background: 'rgba(255,255,255,0.08)', border: '0.5px solid rgba(255,255,255,0.15)' }}>
+      style={{ background: '#fff', border: '1px solid #e2e8f0' }}>
       {tabs.map(([k, l]) => (
         <button key={k} type="button" onClick={() => onChange(k)}
           style={{
             flex: 1, padding: '4px 8px', borderRadius: 6,
             fontSize: 11, fontWeight: 600, border: 'none', cursor: 'pointer',
-            background: value === k ? '#7F77DD' : 'transparent',
-            color: value === k ? '#fff' : 'rgba(255,255,255,0.65)',
+            background: value === k ? '#2563eb' : 'transparent',
+            color: value === k ? '#fff' : '#475569',
           }}>{l}</button>
       ))}
     </div>
@@ -115,7 +114,7 @@ function DeltaBadge({ pct }) {
   const isFlat = pct === 0;
   const isUp = pct > 0;
   const Icon = isFlat ? Minus : (isUp ? ArrowUp : ArrowDown);
-  const color = isFlat ? '#94a3b8' : (isUp ? '#6EE7B7' : '#F87171');
+  const color = isFlat ? '#475569' : (isUp ? '#047857' : '#dc2626');
   const bg    = isFlat ? 'rgba(148,163,184,0.15)'
               : (isUp ? 'rgba(110,231,183,0.15)' : 'rgba(248,113,113,0.15)');
   return (
@@ -143,17 +142,17 @@ function PerbandinganPanel({ data }) {
   const Row = ({ label, curr, prev, kind }) => (
     <div className="grid grid-cols-2 gap-4">
       <div>
-        <p className="text-xs" style={{ color: 'rgba(255,255,255,0.55)' }}>Minggu ini · {label}</p>
+        <p className="text-xs" style={{ color: '#64748b' }}>Minggu ini · {label}</p>
         <div className="flex items-center gap-2 mt-1 flex-wrap">
-          <span className="text-base font-bold" style={{ color: '#fff' }}>
+          <span className="text-base font-bold" style={{ color: '#1e293b' }}>
             {kind === 'count' ? `${curr || 0} tx` : fmtRp(curr)}
           </span>
           <DeltaBadge pct={delta?.[kind]} />
         </div>
       </div>
       <div>
-        <p className="text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>Minggu lalu</p>
-        <p className="text-sm mt-1" style={{ color: 'rgba(255,255,255,0.7)' }}>
+        <p className="text-xs" style={{ color: '#64748b' }}>Minggu lalu</p>
+        <p className="text-sm mt-1" style={{ color: '#475569' }}>
           {kind === 'count' ? `${prev || 0} tx` : fmtRp(prev)}
         </p>
       </div>
@@ -163,8 +162,8 @@ function PerbandinganPanel({ data }) {
   return (
     <GradientPanel>
       <div className="flex items-center gap-2 mb-3">
-        <TrendingUp size={14} style={{ color: '#AFA9EC' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#fff' }}>
+        <TrendingUp size={14} style={{ color: '#7c3aed' }} />
+        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>
           Perbandingan Minggu Ini vs Minggu Lalu
         </h4>
       </div>
@@ -190,24 +189,24 @@ function TrendPanel({ data }) {
   return (
     <GradientPanel style={{ padding: 20 }}>
       <div className="flex items-center justify-between mb-4">
-        <h4 className="font-bold text-sm" style={{ color: '#fff' }}>Trend Omset Harian</h4>
-        <BarChart3 size={14} style={{ color: '#AFA9EC' }} />
+        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Trend Omset Harian</h4>
+        <BarChart3 size={14} style={{ color: '#7c3aed' }} />
       </div>
       {rows.length === 0 || series.length === 0 ? (
         <div className="h-[200px] flex items-center justify-center">
-          <p className="text-xs" style={{ color: 'rgba(255,255,255,0.6)' }}>Belum ada data trend</p>
+          <p className="text-xs" style={{ color: '#64748b' }}>Belum ada data trend</p>
         </div>
       ) : (
         <ResponsiveContainer width="100%" height={220}>
           <LineChart data={rows} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.12)" vertical={false} />
-            <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.65)' }}
+            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+            <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#475569' }}
               axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={12} />
-            <YAxis tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.65)' }}
+            <YAxis tick={{ fontSize: 10, fill: '#475569' }}
               axisLine={false} tickLine={false} tickFormatter={fmtCompact} />
             <Tooltip content={<CustomTooltip />} />
             <Legend iconType="circle" iconSize={8}
-              wrapperStyle={{ fontSize: 11, paddingTop: 4, color: 'rgba(255,255,255,0.85)' }} />
+              wrapperStyle={{ fontSize: 11, paddingTop: 4, color: '#334155' }} />
             {series.map((s, i) => (
               <Line key={`s${i}`} type="monotone" dataKey={`s${i}`}
                 name={s.nama || s.kode || `Cabang ${i+1}`}
@@ -237,13 +236,13 @@ function ProdukTerlarisPanel({ data }) {
   return (
     <GradientPanel>
       <div className="flex items-center gap-2 mb-3">
-        <Package size={14} style={{ color: '#AFA9EC' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#fff' }}>Produk Terlaris</h4>
+        <Package size={14} style={{ color: '#7c3aed' }} />
+        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Produk Terlaris</h4>
       </div>
       <InlineTabs tabs={PRODUK_TABS} value={tab} onChange={setTab} />
       {rows.length === 0 ? (
         <div className="py-6 text-center">
-          <p className="text-xs" style={{ color: 'rgba(255,255,255,0.5)' }}>Belum ada data</p>
+          <p className="text-xs" style={{ color: '#64748b' }}>Belum ada data</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -256,13 +255,13 @@ function ProdukTerlarisPanel({ data }) {
                     style={{ background: PALETTE[i % PALETTE.length] + '33', color: PALETTE[i % PALETTE.length] }}>
                     {i + 1}
                   </span>
-                  <span className="text-xs truncate" style={{ color: '#fff' }} title={name}>
+                  <span className="text-xs truncate" style={{ color: '#1e293b' }} title={name}>
                     {name}
                   </span>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-xs font-bold" style={{ color: '#fff' }}>{r.terjual || 0}x</p>
-                  <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.5)' }}>{fmtRp(r.omset)}</p>
+                  <p className="text-xs font-bold" style={{ color: '#1e293b' }}>{r.terjual || 0}x</p>
+                  <p className="text-[10px]" style={{ color: '#64748b' }}>{fmtRp(r.omset)}</p>
                 </div>
               </div>
             );
@@ -287,15 +286,15 @@ function MetodePembayaranPanel({ data }) {
   return (
     <GradientPanel>
       <div className="flex items-center gap-2 mb-3">
-        <CreditCard size={14} style={{ color: '#AFA9EC' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#fff' }}>Metode Pembayaran</h4>
+        <CreditCard size={14} style={{ color: '#7c3aed' }} />
+        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Metode Pembayaran</h4>
       </div>
       <InlineTabs tabs={METODE_TABS} value={mode} onChange={setMode} />
 
       {mode === 'global' ? (
         global.length === 0 ? (
           <div className="py-6 text-center">
-            <p className="text-xs" style={{ color: 'rgba(255,255,255,0.5)' }}>Belum ada data</p>
+            <p className="text-xs" style={{ color: '#64748b' }}>Belum ada data</p>
           </div>
         ) : (
           <div className="space-y-2.5">
@@ -305,15 +304,15 @@ function MetodePembayaranPanel({ data }) {
               return (
                 <div key={m.method || i}>
                   <div className="flex items-center justify-between mb-1 text-xs">
-                    <span style={{ color: '#fff', fontWeight: 600 }}>
+                    <span style={{ color: '#1e293b', fontWeight: 600 }}>
                       {PAYMENT_LABELS[m.method] || m.method || '—'}
                     </span>
-                    <span style={{ color: 'rgba(255,255,255,0.6)' }}>{fmtRp(m.total)}</span>
+                    <span style={{ color: '#64748b' }}>{fmtRp(m.total)}</span>
                   </div>
                   <div className="h-1.5 rounded-full overflow-hidden"
                     style={{
-                      background: 'rgba(255,255,255,0.04)',
-                      border: '0.5px solid rgba(255,255,255,0.08)',
+                      background: '#f8fafc',
+                      border: '1px solid #e2e8f0',
                     }}>
                     <div className="h-full rounded-full"
                       style={{ width: `${pct}%`, background: color, transition: 'width 0.3s' }} />
@@ -326,7 +325,7 @@ function MetodePembayaranPanel({ data }) {
       ) : (
         perCabang.length === 0 ? (
           <div className="py-6 text-center">
-            <p className="text-xs" style={{ color: 'rgba(255,255,255,0.5)' }}>Belum ada data</p>
+            <p className="text-xs" style={{ color: '#64748b' }}>Belum ada data</p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -338,8 +337,8 @@ function MetodePembayaranPanel({ data }) {
               return (
                 <div key={cbId}
                   style={{
-                    background: 'rgba(255,255,255,0.04)',
-                    border: '0.5px solid rgba(255,255,255,0.08)',
+                    background: '#f8fafc',
+                    border: '1px solid #e2e8f0',
                     borderRadius: 10, padding: 10,
                   }}>
                   <button type="button"
@@ -348,13 +347,13 @@ function MetodePembayaranPanel({ data }) {
                     style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}>
                     <div className="flex items-center gap-1.5">
                       {isOpen
-                        ? <ChevronDown size={12} style={{ color: 'rgba(255,255,255,0.5)' }} />
-                        : <ChevronRight size={12} style={{ color: 'rgba(255,255,255,0.5)' }} />}
-                      <span className="text-xs font-semibold" style={{ color: '#fff' }}>
+                        ? <ChevronDown size={12} style={{ color: '#64748b' }} />
+                        : <ChevronRight size={12} style={{ color: '#64748b' }} />}
+                      <span className="text-xs font-semibold" style={{ color: '#1e293b' }}>
                         {cb.cabangNama || '—'}
                       </span>
                     </div>
-                    <span className="text-xs" style={{ color: 'rgba(255,255,255,0.65)' }}>
+                    <span className="text-xs" style={{ color: '#475569' }}>
                       {fmtRp(totalCb)}
                     </span>
                   </button>
@@ -362,10 +361,10 @@ function MetodePembayaranPanel({ data }) {
                     <div className="mt-2 space-y-1 pl-4">
                       {methods.map((m, i) => (
                         <div key={m.method || i} className="flex items-center justify-between text-[11px]">
-                          <span style={{ color: 'rgba(255,255,255,0.75)' }}>
+                          <span style={{ color: '#475569' }}>
                             {PAYMENT_LABELS[m.method] || m.method || '—'}
                           </span>
-                          <span style={{ color: 'rgba(255,255,255,0.9)', fontWeight: 600 }}>
+                          <span style={{ color: '#334155', fontWeight: 600 }}>
                             {fmtRp(m.total)}
                           </span>
                         </div>
@@ -397,31 +396,31 @@ function PeakHoursPanel({ data }) {
   return (
     <GradientPanel>
       <div className="flex items-center gap-2 mb-3">
-        <Clock size={14} style={{ color: '#AFA9EC' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#fff' }}>Peak Hours</h4>
+        <Clock size={14} style={{ color: '#7c3aed' }} />
+        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Peak Hours</h4>
       </div>
       {!hasData ? (
         <div className="py-6 text-center">
-          <p className="text-xs" style={{ color: 'rgba(255,255,255,0.5)' }}>Belum ada data jam</p>
+          <p className="text-xs" style={{ color: '#64748b' }}>Belum ada data jam</p>
         </div>
       ) : (
         <>
-          <p className="text-[10px] mb-2" style={{ color: 'rgba(255,255,255,0.55)' }}>
-            Tersibuk: <span style={{ color: '#FCD34D', fontWeight: 700 }}>
+          <p className="text-[10px] mb-2" style={{ color: '#64748b' }}>
+            Tersibuk: <span style={{ color: '#b45309', fontWeight: 700 }}>
               {String(busiestJam).padStart(2,'0')}:00
             </span>
           </p>
           <ResponsiveContainer width="100%" height={140}>
             <BarChart data={bars} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" vertical={false} />
-              <XAxis dataKey="jam" tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.6)' }}
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+              <XAxis dataKey="jam" tick={{ fontSize: 9, fill: '#64748b' }}
                 axisLine={false} tickLine={false} interval={3}
                 tickFormatter={v => String(v).padStart(2,'0')} />
               <YAxis hide />
               <Tooltip content={<CustomTooltip />} />
               <Bar dataKey="count" name="Tx" radius={[3,3,0,0]}>
                 {bars.map((b, i) => (
-                  <Cell key={i} fill={b.jam === busiestJam ? '#FCD34D' : '#7F77DD'} />
+                  <Cell key={i} fill={b.jam === busiestJam ? '#f59e0b' : '#2563eb'} />
                 ))}
               </Bar>
             </BarChart>
@@ -442,36 +441,36 @@ function VoidPanel({ data }) {
   return (
     <GradientPanel>
       <div className="flex items-center gap-2 mb-4">
-        <Ban size={14} style={{ color: '#F87171' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#fff' }}>Ringkasan Void</h4>
+        <Ban size={14} style={{ color: '#dc2626' }} />
+        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Ringkasan Void</h4>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {/* Kolom 1: angka besar */}
         <div className="grid grid-cols-2 md:grid-cols-1 gap-3">
           <DarkCard>
-            <p className="text-xs" style={{ color: 'rgba(255,255,255,0.55)' }}>Jumlah Void</p>
-            <p className="text-2xl font-black mt-1" style={{ color: '#F87171' }}>{count}</p>
+            <p className="text-xs" style={{ color: '#64748b' }}>Jumlah Void</p>
+            <p className="text-2xl font-black mt-1" style={{ color: '#dc2626' }}>{count}</p>
           </DarkCard>
           <DarkCard>
-            <p className="text-xs" style={{ color: 'rgba(255,255,255,0.55)' }}>Total Nilai</p>
-            <p className="text-lg font-bold mt-1" style={{ color: '#F87171' }}>{fmtRp(totalNilai)}</p>
+            <p className="text-xs" style={{ color: '#64748b' }}>Total Nilai</p>
+            <p className="text-lg font-bold mt-1" style={{ color: '#dc2626' }}>{fmtRp(totalNilai)}</p>
           </DarkCard>
         </div>
         {/* Kolom 2: top alasan */}
         <DarkCard>
-          <p className="text-xs mb-2" style={{ color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>
+          <p className="text-xs mb-2" style={{ color: '#475569', fontWeight: 600 }}>
             Top Alasan
           </p>
           {topReasons.length === 0 ? (
-            <p className="text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>—</p>
+            <p className="text-xs" style={{ color: '#64748b' }}>—</p>
           ) : (
             <div className="space-y-1.5">
               {topReasons.slice(0, 5).map((r, i) => (
                 <div key={i} className="flex justify-between text-xs gap-2">
-                  <span className="truncate" style={{ color: 'rgba(255,255,255,0.8)' }} title={r.reason}>
+                  <span className="truncate" style={{ color: '#475569' }} title={r.reason}>
                     {i + 1}. {r.reason || '—'}
                   </span>
-                  <span className="shrink-0 font-semibold" style={{ color: '#fff' }}>{r.count}x</span>
+                  <span className="shrink-0 font-semibold" style={{ color: '#1e293b' }}>{r.count}x</span>
                 </div>
               ))}
             </div>
@@ -480,17 +479,17 @@ function VoidPanel({ data }) {
         {/* Kolom 3: per cabang (hanya kalau > 1 cabang) */}
         {perCabang.length > 1 ? (
           <DarkCard>
-            <p className="text-xs mb-2" style={{ color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>
+            <p className="text-xs mb-2" style={{ color: '#475569', fontWeight: 600 }}>
               Per Cabang
             </p>
             <div className="space-y-1.5">
               {perCabang.map((c, i) => (
                 <div key={i} className="flex justify-between text-xs gap-2">
-                  <span className="truncate" style={{ color: 'rgba(255,255,255,0.8)' }}>
+                  <span className="truncate" style={{ color: '#475569' }}>
                     {c.cabangNama || '—'}
                   </span>
-                  <span className="shrink-0" style={{ color: '#fff' }}>
-                    <span style={{ color: 'rgba(255,255,255,0.5)' }}>{c.count || 0}x · </span>
+                  <span className="shrink-0" style={{ color: '#1e293b' }}>
+                    <span style={{ color: '#64748b' }}>{c.count || 0}x · </span>
                     {fmtRp(c.totalNilai)}
                   </span>
                 </div>
@@ -499,7 +498,7 @@ function VoidPanel({ data }) {
           </DarkCard>
         ) : (
           <DarkCard style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <p className="text-xs" style={{ color: 'rgba(255,255,255,0.35)' }}>
+            <p className="text-xs" style={{ color: '#64748b' }}>
               Breakdown per cabang tersedia jika &gt; 1 cabang aktif
             </p>
           </DarkCard>
@@ -577,12 +576,12 @@ export default function OwnerPenjualanPage() {
       {/* ── Header ── */}
       <div className="flex items-center justify-between mb-4 gap-3 flex-wrap report-hide-print">
         <PeriodSel value={range} onChange={setRange} />
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 flex-wrap">
           <select value={cabangId} onChange={e => setCabangId(e.target.value)}
             style={{
-              background: 'rgba(255,255,255,0.08)',
-              border: '0.5px solid rgba(255,255,255,0.15)',
-              color: '#fff', borderRadius: 10,
+              background: '#fff',
+              border: '1px solid #e2e8f0',
+              color: '#1e293b', borderRadius: 10,
               padding: '7px 10px', fontSize: 12,
               cursor: 'pointer', outline: 'none',
             }}>
@@ -596,9 +595,9 @@ export default function OwnerPenjualanPage() {
           <button type="button" onClick={loadAnalytics} title="Muat ulang"
             style={{
               padding: 8, borderRadius: 10,
-              background: 'rgba(255,255,255,0.08)',
-              border: '0.5px solid rgba(255,255,255,0.15)',
-              color: '#fff', display: 'flex', alignItems: 'center',
+              background: '#fff',
+              border: '1px solid #e2e8f0',
+              color: '#1e293b', display: 'flex', alignItems: 'center',
               cursor: 'pointer',
             }}>
             <RefreshCw size={13} />
@@ -606,8 +605,8 @@ export default function OwnerPenjualanPage() {
           <button type="button" onClick={handlePrintLaporan} title="Cetak Laporan"
             style={{
               padding: '7px 12px', borderRadius: 10,
-              background: '#7F77DD',
-              border: '0.5px solid rgba(255,255,255,0.15)',
+              background: '#2563eb',
+              border: '1px solid #e2e8f0',
               color: '#fff', display: 'flex', alignItems: 'center', gap: 6,
               fontSize: 12, fontWeight: 600,
               cursor: 'pointer',
@@ -621,14 +620,14 @@ export default function OwnerPenjualanPage() {
       {loading ? (
         <GradientPanel style={{ padding: 40 }}>
           <div className="flex justify-center">
-            <div className="animate-spin w-6 h-6 border-2 border-white/40 border-t-transparent rounded-full" />
+            <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full" />
           </div>
         </GradientPanel>
       ) : !analytics ? (
         <GradientPanel style={{ padding: 40 }}>
           <div className="text-center">
-            <BarChart3 size={32} className="mx-auto mb-3" style={{ color: 'rgba(255,255,255,0.25)' }} />
-            <p className="text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>
+            <BarChart3 size={32} className="mx-auto mb-3" style={{ color: '#94a3b8' }} />
+            <p className="text-sm" style={{ color: '#64748b' }}>
               Belum ada data analytics
             </p>
           </div>

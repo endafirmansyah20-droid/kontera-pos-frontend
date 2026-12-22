@@ -78,34 +78,36 @@ export const notificationAPI = {
 };
 
 // ─── Products ────────────────────────────
-export const productAPI = {
-  getAll:          (p)     => api.get('/products', { params: p }),
-  getByCode:       (code)  => api.get(`/products/by-code/${code}`),
-  getLowStock:     ()      => api.get('/products/low-stock'),
-  getHargaRugi:    ()      => api.get('/products/harga-rugi'),
-  create:          (d)     => api.post('/products', d),
-  update:          (id, d) => api.put(`/products/${id}`, d),
-  delete:          (id)    => api.delete(`/products/${id}`),
-  addStock:        (id, d) => api.post(`/products/${id}/add-stock`, d),
-  getStockLogs:    (id)    => api.get(`/products/${id}/stock-logs`),
-  toggleEarnPoints:(id)    => api.patch(`/products/${id}/earn-points`),
-  bulkSetPoints:   (poin)  => api.post('/products/bulk-set-points', { pointValue: poin }),
-};
+const buatProductAPI = (http) => ({
+  getAll:          (p)     => http.get('/products', { params: p }),
+  getByCode:       (code)  => http.get(`/products/by-code/${code}`),
+  getLowStock:     ()      => http.get('/products/low-stock'),
+  getHargaRugi:    ()      => http.get('/products/harga-rugi'),
+  create:          (d)     => http.post('/products', d),
+  update:          (id, d) => http.put(`/products/${id}`, d),
+  delete:          (id)    => http.delete(`/products/${id}`),
+  addStock:        (id, d) => http.post(`/products/${id}/add-stock`, d),
+  getStockLogs:    (id)    => http.get(`/products/${id}/stock-logs`),
+  toggleEarnPoints:(id)    => http.patch(`/products/${id}/earn-points`),
+  bulkSetPoints:   (poin)  => http.post('/products/bulk-set-points', { pointValue: poin }),
+});
+export const productAPI = buatProductAPI(api);
 
 // ─── Transactions ─────────────────────────
-export const transactionAPI = {
-  getAll: (p, config) => api.get('/transactions', { params: p, ...config }),
-  getById: (id) => api.get(`/transactions/${id}`),
-  create: (d) => api.post('/transactions', d),
-  void: (id, d) => api.put(`/transactions/${id}/void`, d),
-  getTodaySummary: () => api.get('/transactions/today-summary'),
-  getPerSumber: (akunId, p) => api.get(`/transactions/per-sumber/${akunId}`, { params: p }),
-  editItem: (transactionId, itemId, d) => api.put(`/transactions/${transactionId}/item/${itemId}`, d),
-  getHutang: (p) => api.get('/transactions/hutang/list', { params: p }),
-  bayarHutang: (id, data) => api.post(`/transactions/${id}/bayar-hutang`, data),
-  getVoided: (p) => api.get('/transactions/voided/list', { params: p }),
-  getAnomalyCount: () => api.get('/transactions/anomaly/count'),
-};
+const buatTransactionAPI = (http) => ({
+  getAll: (p, config) => http.get('/transactions', { params: p, ...config }),
+  getById: (id) => http.get(`/transactions/${id}`),
+  create: (d) => http.post('/transactions', d),
+  void: (id, d) => http.put(`/transactions/${id}/void`, d),
+  getTodaySummary: () => http.get('/transactions/today-summary'),
+  getPerSumber: (akunId, p) => http.get(`/transactions/per-sumber/${akunId}`, { params: p }),
+  editItem: (transactionId, itemId, d) => http.put(`/transactions/${transactionId}/item/${itemId}`, d),
+  getHutang: (p) => http.get('/transactions/hutang/list', { params: p }),
+  bayarHutang: (id, data) => http.post(`/transactions/${id}/bayar-hutang`, data),
+  getVoided: (p) => http.get('/transactions/voided/list', { params: p }),
+  getAnomalyCount: () => http.get('/transactions/anomaly/count'),
+});
+export const transactionAPI = buatTransactionAPI(api);
 
 // ─── Dashboard ───────────────────────────
 export const dashboardAPI = {
@@ -189,23 +191,25 @@ export const cabangAPI = {
 };
 
 // ─── Settings ────────────────────────────
-export const settingsAPI = {
-  get: () => api.get('/settings'),
-  update: (d) => api.put('/settings', d),
-};
+const buatSettingsAPI = (http) => ({
+  get: () => http.get('/settings'),
+  update: (d) => http.put('/settings', d),
+});
+export const settingsAPI = buatSettingsAPI(api);
 
 // ─── Saldo ───────────────────────────────────────
-export const saldoAPI = {
-  getAll: () => api.get('/saldo', { params: { _t: Date.now() } }),
-  getAllAdmin: () => api.get('/saldo/admin/all'),
-  getMutasi: (akunId, p) => api.get(`/saldo/${akunId}/mutasi`, { params: p }),
-  topUp: (d) => api.post('/saldo/topup', d),
-  transfer: (d) => api.post('/saldo/transfer', d),
-  koreksi: (d) => api.post('/saldo/koreksi', d),
-  tambahAkun: (d) => api.post('/saldo/akun', d),
-  updateAkun: (akunId, d) => api.put(`/saldo/akun/${akunId}`, d),
-  deleteAkun: (akunId) => api.delete(`/saldo/akun/${akunId}`),
-};
+const buatSaldoAPI = (http) => ({
+  getAll: () => http.get('/saldo', { params: { _t: Date.now() } }),
+  getAllAdmin: () => http.get('/saldo/admin/all'),
+  getMutasi: (akunId, p) => http.get(`/saldo/${akunId}/mutasi`, { params: p }),
+  topUp: (d) => http.post('/saldo/topup', d),
+  transfer: (d) => http.post('/saldo/transfer', d),
+  koreksi: (d) => http.post('/saldo/koreksi', d),
+  tambahAkun: (d) => http.post('/saldo/akun', d),
+  updateAkun: (akunId, d) => http.put(`/saldo/akun/${akunId}`, d),
+  deleteAkun: (akunId) => http.delete(`/saldo/akun/${akunId}`),
+});
+export const saldoAPI = buatSaldoAPI(api);
 
 // ─── Closing Kas ─────────────────────────────────
 export const closingKasAPI = {
@@ -219,14 +223,15 @@ export const closingKasAPI = {
   resetCashMinus: () => api.post('/closing-kas/reset-cash-minus'),
 };
 
-export const pembelianAPI = {
-  getAll: (p) => api.get('/pembelian', { params: p }),
-  create: (d) => api.post('/pembelian', d),
-  getDetail: (id) => api.get(`/pembelian/${id}`),
-  updateHargaJual: (d) => api.post('/pembelian/update-harga', d),
-  batalkan: (id, d) => api.post(`/pembelian/${id}/batalkan`, d),
-  edit: (id, d) => api.put(`/pembelian/${id}`, d),
-};
+const buatPembelianAPI = (http) => ({
+  getAll: (p) => http.get('/pembelian', { params: p }),
+  create: (d) => http.post('/pembelian', d),
+  getDetail: (id) => http.get(`/pembelian/${id}`),
+  updateHargaJual: (d) => http.post('/pembelian/update-harga', d),
+  batalkan: (id, d) => http.post(`/pembelian/${id}/batalkan`, d),
+  edit: (id, d) => http.put(`/pembelian/${id}`, d),
+});
+export const pembelianAPI = buatPembelianAPI(api);
 
 // ─── Absensi ─────────────────────────────────────
 export const absensiAPI = {
@@ -280,4 +285,25 @@ export const servicePriceAPI = {
   create: (data)    => api.post('/service-price', data),
   update: (id, data) => api.put(`/service-price/${id}`, data),
   delete: (id)      => api.delete(`/service-price/${id}`),
+};
+
+// ─── API terkunci ke satu cabang (dipakai Owner) ──
+// Setiap permintaan otomatis membawa ?cabang=<id>. Server memeriksa bahwa
+// cabang itu milik owner yang login.
+export const apiUntukCabang = (cabangId) => {
+  const cfg = (c = {}) => ({ ...c, params: { ...(c.params || {}), cabang: cabangId } });
+  const http = {
+    get:    (url, c)    => api.get(url, cfg(c)),
+    delete: (url, c)    => api.delete(url, cfg(c)),
+    post:   (url, d, c) => api.post(url, d, cfg(c)),
+    put:    (url, d, c) => api.put(url, d, cfg(c)),
+    patch:  (url, d, c) => api.patch(url, d, cfg(c)),
+  };
+  return {
+    productAPI:     buatProductAPI(http),
+    transactionAPI: buatTransactionAPI(http),
+    settingsAPI:    buatSettingsAPI(http),
+    saldoAPI:       buatSaldoAPI(http),
+    pembelianAPI:   buatPembelianAPI(http),
+  };
 };

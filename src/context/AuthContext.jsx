@@ -11,14 +11,15 @@ export const AuthProvider = ({ children }) => {
     return localStorage.getItem('darkMode') === 'true';
   });
 
-  // Apply dark mode class ke <html>
+  // Apply dark mode class ke <html>. Tampilan Owner selalu terang.
+  const isOwnerUser = user?.role === 'owner';
   useEffect(() => {
-    if (darkMode) {
+    if (darkMode && !isOwnerUser) {
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
     }
-  }, [darkMode]);
+  }, [darkMode, isOwnerUser]);
 
   const toggleDarkMode = () => setDarkMode(v => {
     const next = !v;
@@ -37,17 +38,6 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   useEffect(() => { fetchMe(); }, [fetchMe]);
-
-  // Owner UI dark-only (Layout memaksa main #0f172a & toggle disembunyikan
-  // di Sidebar). Force darkMode=true tanpa syarat supaya .card & komponen
-  // shared dengan varian dark: ikut render sebagai dark. Menormalisasi
-  // stale localStorage=false dari owner yg toggle sebelum toggle ditutup.
-  useEffect(() => {
-    if (user?.role === 'owner' && !darkMode) {
-      localStorage.setItem('darkMode', 'true');
-      setDarkMode(true);
-    }
-  }, [user, darkMode]);
 
   const login = async (username, password) => {
     const { data } = await authAPI.login({ username, password });

@@ -25,6 +25,8 @@ const OWNER_NAV = [
   { to: '/owner/cabang',    icon: Building2,       label: 'Cabang'     },
   { to: '/owner/karyawan',  icon: BarChart2,       label: 'Karyawan'   },
   { to: '/owner/absensi',   icon: Fingerprint,     label: 'Absensi'    },
+  { to: '/owner/stok',      icon: Package,         label: 'Stok'       },
+  { to: '/owner/saldo',     icon: Wallet,          label: 'Saldo'      },
   { to: '/owner/penjualan', icon: BarChart3,       label: 'Penjualan'  },
   { to: '/owner/service',   icon: Wrench,          label: 'Service HP' },
   { to: '/keuangan',        icon: Wallet2,         label: 'Keuangan'   },
@@ -155,9 +157,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex flex-col w-60 fixed inset-y-0 left-0 z-30 shadow-lg"
         style={{
-          background: isOwner
-            ? 'linear-gradient(180deg, #3C3489 0%, #26215C 100%)'
-            : '#8b1a6b'
+          background: '#8b1a6b'
         }}>
         <div className="flex flex-col h-full">
           <div className="px-5 py-6 border-b border-white/10">
@@ -180,7 +180,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
           </div>
           <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
             {isOwner && (
-              <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-white/40 px-4 mb-1.5">MENU UTAMA</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-white/70 px-4 mb-1.5">MENU UTAMA</p>
             )}
             {activeNav.map(({ to, icon: Icon, label, badge }) => {
               const count = badge ? getBadgeCount(badge) : 0;
@@ -188,7 +188,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
                 <React.Fragment key={to}>
                   {/* Section label "LAINNYA" muncul sebelum /pengaturan hanya untuk Owner */}
                   {isOwner && to === '/pengaturan' && (
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-white/40 px-4 mt-4 mb-1.5">LAINNYA</p>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-white/70 px-4 mt-4 mb-1.5">LAINNYA</p>
                   )}
                   <NavLink to={to} end
                     className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
@@ -223,13 +223,13 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
                   </div>
                   <div className="min-w-0">
                     <p className="text-[11px] font-semibold text-white/80 leading-tight">KonterA</p>
-                    <p className="text-[9px] text-white/40 leading-tight">Sistem Manajemen Konter</p>
+                    <p className="text-[9px] text-white/70 leading-tight">Sistem Manajemen Konter</p>
                   </div>
                 </div>
-                <p className="text-[9px] text-white/30 mt-1.5">© 2026 KonterA · v2.0.0</p>
+                <p className="text-[9px] text-white/70 mt-1.5">© 2026 KonterA · v2.0.0</p>
               </div>
             )}
-            {/* Owner permanent dark (Layout.jsx) — sembunyikan toggle biar tidak menyesatkan */}
+            {/* Tampilan Owner selalu terang — toggle disembunyikan */}
             {!isOwner && (
               <button onClick={toggleDarkMode} className="sidebar-link w-full mb-1">
                 {darkMode ? <Sun size={18} /> : <Moon size={18} />}
@@ -260,7 +260,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
             </div>
             <span className="font-bold text-slate-800 text-sm">KonterA</span>
           </div>
-          <span className="text-xs font-semibold text-violet-300/60 uppercase tracking-wider">
+          <span className={`text-xs font-semibold uppercase tracking-wider ${isOwner ? 'text-slate-500' : 'text-violet-300/60'}`}>
             {activeNav.find(i => i.to === location.pathname)?.label || ''}
           </span>
           <div className="flex items-center gap-2">

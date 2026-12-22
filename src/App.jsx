@@ -18,6 +18,8 @@ import OwnerCabangDetailPage from './pages/OwnerCabangDetailPage';
 import OwnerKaryawanPage from './pages/OwnerKaryawanPage';
 import OwnerKaryawanDetailPage from './pages/OwnerKaryawanDetailPage';
 import OwnerAbsensiPage from './pages/OwnerAbsensiPage';
+import OwnerStokPage from './pages/OwnerStokPage';
+import OwnerSaldoPage from './pages/OwnerSaldoPage';
 import OwnerPenjualanPage from './pages/OwnerPenjualanPage';
 import OwnerServicePage from './pages/OwnerServicePage';
 import OwnerLaporanPage from './pages/OwnerLaporanPage';
@@ -142,6 +144,8 @@ function AppRoutes() {
       <Route path="/owner/karyawan" element={<OwnerRoute><OwnerKaryawanPage /></OwnerRoute>} />
       <Route path="/owner/karyawan/:cashierId" element={<OwnerRoute><OwnerKaryawanDetailPage /></OwnerRoute>} />
       <Route path="/owner/absensi"   element={<OwnerRoute><OwnerAbsensiPage /></OwnerRoute>} />
+      <Route path="/owner/stok"      element={<OwnerRoute><OwnerStokPage /></OwnerRoute>} />
+      <Route path="/owner/saldo"     element={<OwnerRoute><OwnerSaldoPage /></OwnerRoute>} />
       <Route path="/owner/penjualan" element={<OwnerRoute><OwnerPenjualanPage /></OwnerRoute>} />
       <Route path="/owner/service"   element={<OwnerRoute><OwnerServicePage /></OwnerRoute>} />
       <Route path="/owner/laporan"   element={<OwnerRoute><OwnerLaporanPage /></OwnerRoute>} />
