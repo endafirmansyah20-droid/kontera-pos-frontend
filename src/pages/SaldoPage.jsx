@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import PilihAkun, { getAkunIcon, iconSrc } from '../components/PilihAkun';
 
 const GROUP_ORDER = ['Server Pulsa', 'Bank', 'E-Wallet', 'Tunai'];
 
@@ -45,31 +46,6 @@ const ICON_OPTIONS = [
   { file: 'seabank.png',     label: 'SeaBank' },
   { file: 'shopeepay.png',   label: 'ShopeePay' },
 ];
-
-const getAkunIcon = (akunId = '') => {
-  const id = String(akunId).toLowerCase();
-  if (id.includes('brilink'))  return 'brilink.png';
-  if (id.includes('brimo'))    return 'bri.png';
-  if (id.includes('bri'))      return 'bri.png';
-  if (id.includes('bca'))      return 'bca.png';
-  if (id.includes('bni'))      return 'bni.png';
-  if (id.includes('permata'))  return 'permata.png';
-  if (id.includes('seabank'))  return 'seabank.png';
-  if (id.includes('dana'))     return 'dana.png';
-  if (id.includes('ovo'))      return 'ovo.png';
-  if (id.includes('gopay'))    return 'gopay.png';
-  if (id.includes('shopee'))   return 'shopeepay.png';
-  if (id.includes('linkaja'))  return 'linkaja.png';
-  if (id.includes('qris'))     return 'qris.png';
-  if (id.includes('digipos'))  return 'digipos.png';
-  if (id.includes('isaku'))    return 'isaku.png';
-  if (id.includes('radar'))    return 'radarpulsa.png';
-  if (id.includes('mitra'))    return 'mitrabl.png';
-  if (id.includes('tunai'))    return 'kastunai.png';
-  return 'bank.png';
-};
-
-const iconSrc = (akun) => `/icons/${akun?.iconFile || getAkunIcon(akun?.akunId)}`;
 
 // `cabang` ({ _id, nama }) hanya diisi dari halaman Owner: semua data & perubahan
 // dikunci ke cabang itu, dan owner mendapat tombol yang sama seperti admin.
@@ -321,37 +297,6 @@ export default function SaldoPage({ cabang = null }) {
     if (k.includes('koreksi')) return { label: 'Koreksi', cls: 'bg-yellow-100 text-yellow-700' };
     return { label: 'Lainnya', cls: 'bg-slate-100 text-slate-600' };
   };
-
-  const SumberDanaSelect = ({ value, onChange, label = 'Akun', excludeAkunId = '' }) => (
-    <div>
-      <label className="label">{label}</label>
-      <select className="input" value={value} onChange={e => onChange(e.target.value)}>
-        <option value="">-- Pilih Akun --</option>
-        {GROUP_ORDER.map(g => {
-          const group = allSaldos.filter(s => s.group === g && s.akunId !== excludeAkunId);
-          if (!group.length) return null;
-          return (
-            <optgroup key={g} label={g}>
-              {group.map(s => (
-                <option key={s.akunId} value={s.akunId}>
-                  {s.icon} {s.namaAkun} — {formatRupiah(s.saldo)}
-                </option>
-              ))}
-            </optgroup>
-          );
-        })}
-      </select>
-      {value && (() => {
-        const info = allSaldos.find(s => s.akunId === value);
-        return info ? (
-          <div className={`mt-1.5 flex justify-between px-3 py-2 rounded-lg text-xs ${info.saldo < 50000 ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-700'}`}>
-            <span>Saldo {info.namaAkun}</span>
-            <span className="font-bold">{formatRupiah(info.saldo)}</span>
-          </div>
-        ) : null;
-      })()}
-    </div>
-  );
 
   const SaldoKartu = ({ akun }) => (
     <div className={`card hover:shadow-card-hover transition-all ${akun.saldo < 0 ? 'border-red-200 bg-red-50' : akun.saldo < 50000 ? 'border-yellow-200 bg-yellow-50' : ''}`}>
@@ -660,7 +605,7 @@ export default function SaldoPage({ cabang = null }) {
       {/* ── Modal: Top Up ── */}
       <Modal open={showTopUp} onClose={() => setShowTopUp(false)} title="Top Up Saldo" size="sm">
         <div className="space-y-3">
-          <SumberDanaSelect value={topUpForm.akunId} onChange={v => setTopUpForm(f => ({ ...f, akunId: v }))} label="Akun" />
+          <PilihAkun akun={allSaldos} value={topUpForm.akunId} onChange={v => setTopUpForm(f => ({ ...f, akunId: v }))} label="Akun" />
           <div>
             <label className="label">Nominal Top Up (Rp)</label>
             <div className="relative">
@@ -695,8 +640,11 @@ export default function SaldoPage({ cabang = null }) {
       {/* ── Modal: Transfer ── */}
       <Modal open={showTransfer} onClose={() => setShowTransfer(false)} title="Transfer Antar Akun" size="sm">
         <div className="space-y-3">
-          <SumberDanaSelect value={transferForm.fromAkunId} onChange={v => setTransferForm(f => ({ ...f, fromAkunId: v }))} label="Dari Akun" />
-          <SumberDanaSelect value={transferForm.toAkunId} onChange={v => setTransferForm(f => ({ ...f, toAkunId: v }))} label="Ke Akun" excludeAkunId={transferForm.fromAkunId} />
+          {/* Akun asal yang sama dengan tujuan mengosongkan tujuan */}
+          <PilihAkun label="Dari Akun" akun={allSaldos} value={transferForm.fromAkunId}
+            onChange={v => setTransferForm(f => ({ ...f, fromAkunId: v, toAkunId: f.toAkunId === v ? '' : f.toAkunId }))} />
+          <PilihAkun label="Ke Akun" akun={allSaldos.filter(s => s.akunId !== transferForm.fromAkunId)} value={transferForm.toAkunId}
+            onChange={v => setTransferForm(f => ({ ...f, toAkunId: v }))} />
           <div>
             <label className="label">Jumlah Transfer (Rp)</label>
             <div className="relative">
@@ -735,7 +683,7 @@ export default function SaldoPage({ cabang = null }) {
           <p className="text-xs text-yellow-700">⚠️ Koreksi manual akan langsung mengubah saldo. Gunakan hanya untuk penyesuaian.</p>
         </div>
         <div className="space-y-3">
-          <SumberDanaSelect value={koreksiForm.akunId} onChange={v => setKoreksiForm(f => ({ ...f, akunId: v }))} label="Akun" />
+          <PilihAkun akun={allSaldos} value={koreksiForm.akunId} onChange={v => setKoreksiForm(f => ({ ...f, akunId: v }))} label="Akun" />
           <div>
             <label className="label">Saldo Baru (Rp)</label>
             <div className="relative">

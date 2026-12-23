@@ -4,6 +4,7 @@ import api, { productAPI, transactionAPI, settingsAPI, saldoAPI, customerAPI, po
 import { formatRupiah, formatNumber, formatDateTime, PAYMENT_LABELS, PAYMENT_COLORS } from '../utils/helpers';
 import { Modal, EmptyState, ReceiptView, PageHeader, Loader, SearchInput } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
+import PilihAkun, { iconSrc } from '../components/PilihAkun';
 import { useLocation } from 'react-router-dom';
 import {
   ShoppingCart, Search, Plus, Minus, X, CheckCircle2, Loader2,
@@ -57,32 +58,6 @@ const resolveAllowedMenuIds = (allowedMenus, menuOrder) => {
 
 const PAYMENT_METHODS = ['cash', 'qris', 'transfer', 'hutang'];
 
-// ─── Akun Icon Helpers (sinkron dgn SaldoPage.jsx) ────────────
-const getAkunIcon = (akunId = '') => {
-  const id = String(akunId).toLowerCase();
-  if (id.includes('brilink'))  return 'brilink.png';
-  if (id.includes('brimo'))    return 'bri.png';
-  if (id.includes('bri'))      return 'bri.png';
-  if (id.includes('bca'))      return 'bca.png';
-  if (id.includes('bni'))      return 'bni.png';
-  if (id.includes('permata'))  return 'permata.png';
-  if (id.includes('seabank'))  return 'seabank.png';
-  if (id.includes('dana'))     return 'dana.png';
-  if (id.includes('ovo'))      return 'ovo.png';
-  if (id.includes('gopay'))    return 'gopay.png';
-  if (id.includes('shopee'))   return 'shopeepay.png';
-  if (id.includes('linkaja'))  return 'linkaja.png';
-  if (id.includes('qris'))     return 'qris.png';
-  if (id.includes('digipos'))  return 'digipos.png';
-  if (id.includes('isaku'))    return 'isaku.png';
-  if (id.includes('radar'))    return 'radarpulsa.png';
-  if (id.includes('mitra'))    return 'mitrabl.png';
-  if (id.includes('tunai'))    return 'kastunai.png';
-  return 'bank.png';
-};
-
-const iconSrc = (akun) => `/icons/${akun?.iconFile || getAkunIcon(akun?.akunId)}`;
-
 // ─── Rupiah Input ─────────────────────────────────────────────
 const RupiahInput = memo(({ value, onChange, placeholder = '0' }) => {
   const formatDisplay = (raw) => {
@@ -103,18 +78,6 @@ const RupiahInput = memo(({ value, onChange, placeholder = '0' }) => {
   );
 });
 
-// ─── Saldo Info Box ───────────────────────────────────────────
-const SaldoBox = memo(({ saldos, akunId }) => {
-  const info = saldos.find(s => s.akunId === akunId);
-  if (!info) return null;
-  return (
-    <div className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs mt-1.5 ${info.saldo < 50000 ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-700'}`}>
-      <span>{info.icon} Saldo {info.namaAkun}</span>
-      <span className="font-bold">{formatRupiah(info.saldo)}</span>
-    </div>
-  );
-});
-
 // ─── Kategori per Group Sumber Dana ──────────────────────────
 const MENU_PER_GROUP = {
   'Server Pulsa': ['pulsa', 'kuota', 'ewallet', 'token_listrik', 'game', 'transfer', 'tarik_tunai', 'tagihan'],
@@ -123,30 +86,8 @@ const MENU_PER_GROUP = {
   'Tunai':        [],
 };
 
-// ─── Sumber Dana Select ───────────────────────────────────────
-const SumberDanaSelect = memo(({ saldos, value, onChange, label = 'Sumber Dana' }) => (
-  <div>
-    <label className="label">{label}</label>
-    <select className="input" value={value} onChange={e => onChange(e.target.value)}>
-      <option value="">-- Pilih Sumber Dana --</option>
-      {['Server Pulsa', 'Bank', 'E-Wallet', 'Tunai'].map(g => {
-        const group = saldos.filter(s => s.group === g);
-        if (!group.length) return null;
-        return (
-          <optgroup key={g} label={g}>
-            {group.map(s => (
-              <option key={s.akunId} value={s.akunId}>
-                {s.icon} {s.namaAkun} — {formatRupiah(s.saldo)}
-              </option>
-            ))}
-          </optgroup>
-        );
-      })}
-    </select>
-    {value && <SaldoBox saldos={saldos} akunId={value} />}
-  </div>
-));
-
+// Sumber dana ketiga formulir di bawah = akun yang diklik di awal (`defaultSumber`).
+// Mengganti akun lewat tombol "Ganti"; `key` di pemanggil membuat formulir baru per akun.
 // ─── Digital Form ─────────────────────────────────────────────
 const DigitalForm = memo(({ saldos, digitalMenu, onAddToCart, defaultSumber = '' }) => {
   const [form, setForm] = useState({ sumberDana: defaultSumber, targetNumber: '', nominal: '', hargaJual: '', cashback: '', keterangan: '' });
@@ -176,7 +117,6 @@ const DigitalForm = memo(({ saldos, digitalMenu, onAddToCart, defaultSumber = ''
 
   return (
     <div className="p-3 space-y-3">
-      <SumberDanaSelect saldos={saldos} value={form.sumberDana} onChange={v => F('sumberDana', v)} />
       <div>
         <label className="label">Nomor Tujuan</label>
         <input className="input" placeholder="08xxxxxxxxxx" value={form.targetNumber} onChange={e => F('targetNumber', e.target.value)} />
@@ -241,7 +181,6 @@ const TransferForm = memo(({ saldos, onAddToCart, defaultSumber = '' }) => {
 
   return (
     <div className="p-3 space-y-3">
-      <SumberDanaSelect saldos={saldos} value={form.sumberDana} onChange={v => F('sumberDana', v)} />
       <div>
         <label className="label">Nomor Tujuan <span className="text-slate-400 font-normal text-xs">(opsional)</span></label>
         <input className="input" placeholder="No. HP / No. Rekening" value={form.nomorTujuan} onChange={e => F('nomorTujuan', e.target.value)} />
@@ -280,7 +219,7 @@ const TransferForm = memo(({ saldos, onAddToCart, defaultSumber = '' }) => {
 
 // ─── Tarik Tunai Form ─────────────────────────────────────────
 const TarikTunaiForm = memo(({ saldos, onAddToCart, defaultSumber = '' }) => {
-  const [sumber, setSumber] = useState(defaultSumber);
+  const sumber = defaultSumber;
   const [nominal, setNominal] = useState('');
   const [biaya, setBiaya] = useState('2000');
 
@@ -305,7 +244,6 @@ const TarikTunaiForm = memo(({ saldos, onAddToCart, defaultSumber = '' }) => {
 
   return (
     <div className="p-3 space-y-3">
-      <SumberDanaSelect saldos={saldos} value={sumber} onChange={setSumber} />
       <div>
         <label className="label">Nominal Tarik (Rp)</label>
         <RupiahInput value={nominal} onChange={setNominal} placeholder="Nominal tarik" />
@@ -1182,7 +1120,7 @@ export default function TransaksiPage() {
             <button onClick={() => removeItem(idx)} className="text-red-400 hover:text-red-600 flex-shrink-0 p-1 -m-1"><X size={16} /></button>
           </div>
           {item.type === 'jasa' && <span className="badge badge-green text-xs mb-1">Jasa</span>}
-          {item.sumberDana && <p className="text-xs text-blue-500 mb-0.5 truncate">{item.sumberDanaIcon} {item.sumberDanaLabel}</p>}
+          {item.sumberDana && <p className="text-xs text-blue-500 mb-0.5 flex items-center gap-1.5"><img src={iconSrc(saldos.find(s => s.akunId === item.sumberDana) || { akunId: item.sumberDana })} alt="" className="w-5 h-5 object-contain rounded flex-shrink-0" /><span className="truncate">{item.sumberDanaLabel}</span></p>}
           {item.targetNumber && <p className="text-xs text-slate-400 mb-1 truncate">→ {item.targetNumber}</p>}
           {item.modalStok > item.sellPrice && (
             <p className="text-xs font-semibold text-red-600 flex items-center gap-1 mb-0.5">
@@ -1330,21 +1268,11 @@ export default function TransaksiPage() {
 
         {(paymentMethod === 'transfer' || paymentMethod === 'qris') && (
           <div>
-            <label className="label text-xs">{paymentMethod === 'transfer' ? '🏦 Transfer masuk ke' : '📱 QRIS masuk ke'}</label>
-            <select className="input text-sm"
+            <PilihAkun key={paymentMethod} akun={saldos} tampilSaldo={false}
+              label={paymentMethod === 'transfer' ? 'Transfer masuk ke' : 'QRIS masuk ke'}
+              urutanGrup={['Bank', 'E-Wallet', 'Server Pulsa', 'Tunai']}
               value={paymentMethod === 'transfer' ? akunTransfer : akunQris}
-              onChange={e => paymentMethod === 'transfer' ? setAkunTransfer(e.target.value) : setAkunQris(e.target.value)}>
-              <option value="">-- Pilih Akun --</option>
-              {['Bank', 'E-Wallet', 'Server Pulsa', 'Tunai'].map(g => {
-                const group = saldos.filter(s => s.group === g);
-                if (!group.length) return null;
-                return (
-                  <optgroup key={g} label={g}>
-                    {group.map(s => <option key={s.akunId} value={s.akunId}>{s.icon} {s.namaAkun}</option>)}
-                  </optgroup>
-                );
-              })}
-            </select>
+              onChange={paymentMethod === 'transfer' ? setAkunTransfer : setAkunQris} />
           </div>
         )}
 
@@ -1999,7 +1927,7 @@ export default function TransaksiPage() {
                         <td className="text-xs">
                           {item.sumberDanaLabel
                             ? <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-600 px-2 py-0.5 rounded-md font-medium">
-                                {item.sumberDanaIcon && <span>{item.sumberDanaIcon}</span>}
+                                {item.sumberDana && <img src={iconSrc(saldos.find(s => s.akunId === item.sumberDana) || { akunId: item.sumberDana })} alt="" className="w-5 h-5 object-contain rounded flex-shrink-0" />}
                                 {item.sumberDanaLabel}
                               </span>
                             : <span className="text-slate-300">-</span>
