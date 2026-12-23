@@ -9,7 +9,9 @@ import { PANEL_STYLE } from '../utils/ownerTheme';
 // - "Semua Cabang": menampilkan `renderSemua(daftarCabang)`, hanya untuk melihat.
 // - Satu cabang: menampilkan `renderCabang(cabang, daftarCabang)`. Diberi `key` cabang supaya
 //   formulir yang sedang terbuka tidak terbawa saat pindah cabang.
-export default function OwnerPilihCabang({ renderSemua, renderCabang }) {
+// - `wajibPilih` (halaman Transaksi): tanpa "Semua Cabang"; owner dengan satu cabang
+//   langsung masuk ke cabang itu.
+export default function OwnerPilihCabang({ renderSemua, renderCabang, wajibPilih = false }) {
   const [params, setParams] = useSearchParams();
   const cabangId = params.get('cabang') || '';
   const [daftar, setDaftar] = useState([]);
@@ -33,23 +35,24 @@ export default function OwnerPilihCabang({ renderSemua, renderCabang }) {
     </div>
   );
 
-  const cabang = daftar.find(c => c._id === cabangId) || null;
+  const cabang = daftar.find(c => c._id === cabangId)
+    || (wajibPilih && daftar.length === 1 ? daftar[0] : null);
 
   return (
     <div className="max-w-6xl mx-auto pb-24 lg:pb-6 lg:pt-6">
-      <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3" style={PANEL_STYLE}>
+      {!(wajibPilih && daftar.length <= 1) && <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3" style={PANEL_STYLE}>
         <label htmlFor="pilih-cabang" className="flex items-center gap-2 text-sm font-bold text-slate-700">
           <Building2 size={16} style={{ color: '#8b1a6b' }} /> Pilih Cabang
         </label>
         <select id="pilih-cabang" className="input w-full sm:w-72" value={cabang?._id || ''}
           onChange={e => setParams(e.target.value ? { cabang: e.target.value } : {}, { replace: true })}>
-          <option value="">Semua Cabang</option>
+          <option value="">{wajibPilih ? '-- Pilih cabang --' : 'Semua Cabang'}</option>
           {daftar.map(c => (
             <option key={c._id} value={c._id}>{c.nama}{c.isActive === false ? ' (nonaktif)' : ''}</option>
           ))}
         </select>
-        {!cabang && <p className="text-xs text-slate-600">Pilih satu cabang untuk mengedit.</p>}
-      </div>
+        {!cabang && <p className="text-xs text-slate-600">{wajibPilih ? 'Pilih cabang tempat Anda berjualan.' : 'Pilih satu cabang untuk mengedit.'}</p>}
+      </div>}
 
       {cabang ? (
         <NamaCabangContext.Provider value={cabang.nama}>

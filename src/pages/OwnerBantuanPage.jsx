@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   HelpCircle, Search, MessageCircle, Mail, ChevronDown,
   LayoutDashboard, Building2, Users, ShoppingCart, Wrench,
-  Wallet2, BarChart3, BookOpen, Inbox,
+  Wallet2, BarChart3, BookOpen, Inbox, Store,
 } from 'lucide-react';
 import { PANEL_STYLE } from '../utils/ownerTheme';
 
@@ -59,6 +59,11 @@ const PANDUAN = [
     icon: LayoutDashboard,
     title: 'Dashboard',
     desc: 'Ringkasan real-time seluruh cabang: total omzet hari ini, transaksi, top produk, dan grafik penjualan per jam. Cocok untuk cek kondisi bisnis sekilas.',
+  },
+  {
+    icon: Store,
+    title: 'Transaksi',
+    desc: 'Kasir untuk Anda yang ikut jaga toko, tanpa perlu akun karyawan. Kalau cabangnya lebih dari satu, pilih dulu cabangnya. Transaksi tercatat atas nama Anda, dan stok serta saldo cabang itu ikut berubah.',
   },
   {
     icon: Building2,

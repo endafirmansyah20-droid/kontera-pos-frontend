@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect, useCallback, memo } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo, memo } from 'react';
 import ReactDOM from 'react-dom';
-import api, { productAPI, transactionAPI, settingsAPI, saldoAPI, customerAPI, pointAPI } from '../services/api';
+import * as apiBiasa from '../services/api';
 import { formatRupiah, formatNumber, formatDateTime, PAYMENT_LABELS, PAYMENT_COLORS } from '../utils/helpers';
 import { Modal, EmptyState, ReceiptView, PageHeader, Loader, SearchInput } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
@@ -388,7 +388,7 @@ const JasaForm = memo(({ onAddToCart }) => {
 // bulan berjalan supaya karyawan juga bisa akses — endpoint /dashboard/*
 // admin-only dan akan 403 untuk karyawan.
 // ══════════════════════════════════════════════════════════════
-function TargetMiniWidget() {
+function TargetMiniWidget({ cabangId }) {
   const { cabang } = useAuth();
   const [data, setData] = useState(null);
 
@@ -400,6 +400,8 @@ function TargetMiniWidget() {
 
   useEffect(() => {
     let cancelled = false;
+    const khusus = cabangId ? apiBiasa.apiUntukCabang(cabangId) : null;
+    const { transactionAPI } = khusus || apiBiasa;
     (async () => {
       const now   = new Date();
       const year  = now.getFullYear();
@@ -409,7 +411,7 @@ function TargetMiniWidget() {
         // backward compat untuk tenant yang backend-nya belum push field
         // targetOmset/targetTransaksi ke /auth/me.
         needFallbackTarget
-          ? api.get('/dashboard/target-omset').catch(() => null)
+          ? (khusus ? khusus.getTargetOmset() : apiBiasa.default.get('/dashboard/target-omset')).catch(() => null)
           : Promise.resolve(null),
         transactionAPI.getAll({ year, month, limit: 9999 }, { timeout: 45000 }).catch(() => null),
       ]);
@@ -434,7 +436,7 @@ function TargetMiniWidget() {
       });
     })();
     return () => { cancelled = true; };
-  }, [cabangTargetOmset, cabangTargetTransaksi, needFallbackTarget]);
+  }, [cabangId, cabangTargetOmset, cabangTargetTransaksi, needFallbackTarget]);
 
   if (!data) return null;
   const { targetOmset, targetTransaksi, omsetBulanIni, transaksiBulanIni } = data;
@@ -484,8 +486,13 @@ function TargetMiniWidget() {
 // ══════════════════════════════════════════════════════════════
 // KOMPONEN UTAMA
 // ══════════════════════════════════════════════════════════════
-export default function TransaksiPage() {
+// `cabang` ({ _id, nama }) hanya diisi dari halaman Owner: semua data & transaksi
+// dikunci ke cabang itu, dan kasirnya tercatat atas nama Owner.
+export default function TransaksiPage({ cabang = null }) {
   const { user, isAdmin, isOwner, isSuperAdmin } = useAuth();
+  const cabangId = cabang?._id;
+  const { productAPI, transactionAPI, settingsAPI, saldoAPI, customerAPI, pointAPI } = useMemo(
+    () => (cabangId ? apiBiasa.apiUntukCabang(cabangId) : apiBiasa), [cabangId]);
   const location = useLocation();
   // FIXED: Baca state dari navigate (dari widget dashboard anomaly)
   useEffect(() => {
@@ -695,7 +702,7 @@ export default function TransaksiPage() {
       const kas = all.find(s => s.akunId === 'tunai');
       setKasTunai(kas?.saldo || 0);
     }).catch(() => {});
-  }, []);
+  }, [saldoAPI]);
 
   const loadTodaySummary = useCallback(() => {
     transactionAPI.getTodaySummary()
@@ -705,7 +712,7 @@ export default function TransaksiPage() {
         setTodayItems(d.totalItems || 0);
       })
       .catch(() => {});
-  }, []);
+  }, [transactionAPI]);
 
   useEffect(() => {
     settingsAPI.get().then(r => {
@@ -716,7 +723,7 @@ export default function TransaksiPage() {
     refreshSaldos();
     loadTodaySummary();
     codeRef.current?.focus();
-  }, [refreshSaldos, loadTodaySummary]);
+  }, [refreshSaldos, loadTodaySummary, settingsAPI, productAPI]);
 
   const loadTransactions = useCallback(async () => {
     setTxLoading(true);
@@ -1343,7 +1350,7 @@ export default function TransaksiPage() {
 
       <PageHeader
         title="Transaksi"
-        subtitle="Kasir produk fisik, jasa & digital"
+        subtitle={cabang ? `Cabang: ${cabang.nama}` : 'Kasir produk fisik, jasa & digital'}
         actions={
           <div className="flex items-center gap-2">
             <button className="btn btn-outline" onClick={() => {
@@ -1671,7 +1678,7 @@ export default function TransaksiPage() {
       {/* ══ RIWAYAT ══ */}
       {activeMainTab === 'riwayat' && (
         <div className="pb-24 lg:pb-0">
-          <TargetMiniWidget />
+          <TargetMiniWidget cabangId={cabangId} />
           <div className="card mb-4">
             {isPrivileged && (
               <div className="flex items-center gap-2 mb-2">

@@ -130,13 +130,14 @@ export const financeAPI = {
 };
 
 // ─── Customers ───────────────────────────
-export const customerAPI = {
-  getAll: (p) => api.get('/customers', { params: p }),
-  create: (d) => api.post('/customers', d),
-  update: (id, d) => api.put(`/customers/${id}`, d),
-  delete: (id) => api.delete(`/customers/${id}`),
-  getTransactions: (id) => api.get(`/customers/${id}/transactions`),
-};
+const buatCustomerAPI = (http) => ({
+  getAll: (p) => http.get('/customers', { params: p }),
+  create: (d) => http.post('/customers', d),
+  update: (id, d) => http.put(`/customers/${id}`, d),
+  delete: (id) => http.delete(`/customers/${id}`),
+  getTransactions: (id) => http.get(`/customers/${id}/transactions`),
+});
+export const customerAPI = buatCustomerAPI(api);
 
 // ─── Reports ─────────────────────────────
 export const reportAPI = {
@@ -173,13 +174,14 @@ export const rewardAPI = {
   redeem: (d)      => api.post('/rewards/redeem', d),
 };
 
-export const pointAPI = {
-  getCustomer:    (id)    => api.get(`/points/${id}`),
-  activate:       (id)    => api.post(`/points/${id}/activate`),
-  addManual:      (id, d) => api.post(`/points/${id}/add`, d),
-  redeem:         (d)     => api.post('/points/redeem', d),
-  preview:        (p)     => api.get('/points/preview', { params: p }),
-};
+const buatPointAPI = (http) => ({
+  getCustomer:    (id)    => http.get(`/points/${id}`),
+  activate:       (id)    => http.post(`/points/${id}/activate`),
+  addManual:      (id, d) => http.post(`/points/${id}/add`, d),
+  redeem:         (d)     => http.post('/points/redeem', d),
+  preview:        (p)     => http.get('/points/preview', { params: p }),
+});
+export const pointAPI = buatPointAPI(api);
 
 // ─── Cabang ───────────────────────────────
 export const cabangAPI = {
@@ -313,5 +315,8 @@ export const apiUntukCabang = (cabangId) => {
     settingsAPI:    buatSettingsAPI(http),
     saldoAPI:       buatSaldoAPI(http),
     pembelianAPI:   buatPembelianAPI(http),
+    customerAPI:    buatCustomerAPI(http),
+    pointAPI:       buatPointAPI(http),
+    getTargetOmset: () => http.get('/dashboard/target-omset'),
   };
 };

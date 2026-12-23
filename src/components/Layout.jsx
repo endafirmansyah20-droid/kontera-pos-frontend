@@ -113,6 +113,7 @@ const OWNER_TITLE_MAP = {
   '/owner/cabang':    'Cabang',
   '/owner/karyawan':  'Karyawan',
   '/owner/absensi':   'Absensi Karyawan',
+  '/owner/transaksi': 'Transaksi',
   '/owner/stok':      'Stok',
   '/owner/saldo':     'Saldo',
   '/owner/penjualan': 'Penjualan',

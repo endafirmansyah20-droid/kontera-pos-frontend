@@ -24,7 +24,8 @@ const OWNER_NAV = [
   { to: '/owner',           icon: LayoutDashboard, label: 'Dashboard',  grup: 'Ringkasan' },
   { to: '/owner/modal-harian', icon: Landmark,     label: 'Modal Harian' },
   { to: '/owner/cabang',    icon: Building2,       label: 'Cabang'     },
-  { to: '/owner/stok',      icon: Package,         label: 'Stok',       grup: 'Operasional' },
+  { to: '/owner/transaksi', icon: ShoppingCart,    label: 'Transaksi',  grup: 'Operasional' },
+  { to: '/owner/stok',      icon: Package,         label: 'Stok'       },
   { to: '/owner/saldo',     icon: Wallet,          label: 'Saldo'      },
   { to: '/owner/penjualan', icon: BarChart3,       label: 'Penjualan'  },
   { to: '/owner/service',   icon: Wrench,          label: 'Service HP' },
@@ -37,7 +38,7 @@ const OWNER_NAV = [
   { to: '/owner/bantuan',   icon: HelpCircle,      label: 'Bantuan'    },
 ];
 // Menu Owner di bilah bawah HP; sisanya masuk "Lainnya".
-const OWNER_BOTTOM_KEYS = ['/owner', '/owner/cabang', '/owner/karyawan', '/owner/absensi'];
+const OWNER_BOTTOM_KEYS = ['/owner', '/owner/transaksi', '/owner/cabang', '/owner/karyawan', '/owner/absensi'];
 
 // Nav untuk admin & karyawan
 const navItems = [
