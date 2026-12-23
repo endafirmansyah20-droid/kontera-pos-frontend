@@ -448,13 +448,13 @@ const [bataling, setBataling] = useState(false);
             <>
               {/* Desktop / tablet — tabel (scroll horizontal di dalam wrapper) */}
               <div className="table-wrap hidden sm:block max-w-full">
-                <table className="table !text-[13px]">
+                <table className="table !text-base">
                   <thead>
                     <tr>
                       {['Kode', 'Nama Produk', 'Kategori', 'Tipe', 'Ecer', 'Grosir', 'Modal', 'Stok', 'Min', ...(adaExpired ? ['Expired'] : [])].map(h => (
-                        <th key={h} className={`!px-2 !py-2 !tracking-normal ${h === 'Tipe' ? 'hidden 2xl:table-cell' : ''}`}>{h}</th>
+                        <th key={h} className={`!px-3 !py-3 !text-sm !tracking-normal ${h === 'Tipe' ? 'hidden 2xl:table-cell' : ''}`}>{h}</th>
                       ))}
-                      <th className="!px-2 !py-2 !tracking-normal sticky right-0 border-l border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">Aksi</th>
+                      <th className="!px-3 !py-3 !text-sm !tracking-normal sticky right-0 border-l border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white">
@@ -470,50 +470,50 @@ const [bataling, setBataling] = useState(false);
 
                         return (
                         <tr key={p._id} className={isExpired ? 'bg-red-50 dark:bg-red-900/20' : ''}>
-                          <td className="!px-2 !py-2">
-                            <code className="text-xs font-mono bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200 px-1.5 py-0.5 rounded">{p.code}</code>
+                          <td className="!px-3 !py-2.5">
+                            <code className="text-sm font-mono bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200 px-1.5 py-0.5 rounded">{p.code}</code>
                           </td>
-                          <td className="!px-2 !py-2 !whitespace-normal min-w-[170px] leading-tight font-medium text-slate-700 dark:text-slate-100">
-                            {p.name}{p.provider && <span className="text-xs font-normal text-slate-400 dark:text-slate-500"> · {p.provider}</span>}
+                          <td className="!px-3 !py-2.5 !whitespace-normal min-w-[220px] leading-tight font-medium text-slate-700 dark:text-slate-100">
+                            {p.name}{p.provider && <span className="text-sm font-normal text-slate-400 dark:text-slate-500"> · {p.provider}</span>}
                           </td>
-                          <td className="!px-2 !py-2"><span className={`badge !px-2 ${CATEGORY_COLORS?.[p.category] || 'badge-gray'}`}>{CATEGORY_LABELS?.[p.category] || p.category}</span></td>
-                          <td className="!px-2 !py-2 hidden 2xl:table-cell"><span className={`badge !px-2 ${p.type === 'fisik' ? 'badge-blue' : p.type === 'jasa' ? 'badge-green' : 'badge-purple'}`}>{p.type}</span></td>
-                          <td className="!px-2 !py-2 whitespace-nowrap font-bold text-blue-600 dark:text-blue-400">{formatRupiah(p.sellPrice)}</td>
-                          <td className="!px-2 !py-2 whitespace-nowrap font-bold text-emerald-600 dark:text-emerald-400">
-                            {p.hargaGrosir > 0 ? formatRupiah(p.hargaGrosir) : <span className="text-slate-300 dark:text-slate-500 text-xs font-normal">—</span>}
+                          <td className="!px-3 !py-2.5"><span className={`badge !text-sm !px-2 ${CATEGORY_COLORS?.[p.category] || 'badge-gray'}`}>{CATEGORY_LABELS?.[p.category] || p.category}</span></td>
+                          <td className="!px-3 !py-2.5 hidden 2xl:table-cell"><span className={`badge !text-sm !px-2 ${p.type === 'fisik' ? 'badge-blue' : p.type === 'jasa' ? 'badge-green' : 'badge-purple'}`}>{p.type}</span></td>
+                          <td className="!px-3 !py-2.5 whitespace-nowrap font-bold text-blue-600 dark:text-blue-400">{formatRupiah(p.sellPrice)}</td>
+                          <td className="!px-3 !py-2.5 whitespace-nowrap font-bold text-emerald-600 dark:text-emerald-400">
+                            {p.hargaGrosir > 0 ? formatRupiah(p.hargaGrosir) : <span className="text-slate-300 dark:text-slate-500 text-sm font-normal">—</span>}
                           </td>
-                          <td className="!px-2 !py-2 whitespace-nowrap text-slate-500 dark:text-slate-400">{formatRupiah(p.purchasePrice)}</td>
-                          <td className="!px-2 !py-2 whitespace-nowrap">
+                          <td className="!px-3 !py-2.5 whitespace-nowrap text-slate-500 dark:text-slate-400">{formatRupiah(p.purchasePrice)}</td>
+                          <td className="!px-3 !py-2.5 whitespace-nowrap">
                             {p.type === 'fisik'
                               ? <button type="button" onClick={() => openRincian(p)} title="Rincian Stok"
-                                  className={`badge inline-flex items-center gap-1 whitespace-nowrap ${p.stock <= 0 ? 'badge-red' : p.stock <= (p.minStock || settings?.lowStockThreshold || 5) ? 'badge-yellow' : 'badge-green'}`}>
-                                  {p.stock} {p.unit || 'pcs'} <ChevronDown size={12} />
+                                  className={`badge !text-sm inline-flex items-center gap-1 whitespace-nowrap ${p.stock <= 0 ? 'badge-red' : p.stock <= (p.minStock || settings?.lowStockThreshold || 5) ? 'badge-yellow' : 'badge-green'}`}>
+                                  {p.stock} {p.unit || 'pcs'} <ChevronDown size={14} />
                                 </button>
-                              : <span className="text-slate-300 dark:text-slate-500 text-xs">∞</span>}
+                              : <span className="text-slate-300 dark:text-slate-500 text-sm">∞</span>}
                           </td>
-                          <td className="!px-2 !py-2 text-slate-500 dark:text-slate-400">{p.type === 'fisik' ? p.minStock || 5 : '—'}</td>
-                          {adaExpired && <td className="!px-2 !py-2">
+                          <td className="!px-3 !py-2.5 text-slate-500 dark:text-slate-400">{p.type === 'fisik' ? p.minStock || 5 : '—'}</td>
+                          {adaExpired && <td className="!px-3 !py-2.5">
                             {nearestExp ? (
-                              <span className={`badge !px-2 ${isExpired ? 'badge-red' : isSoonExp ? 'badge-yellow' : 'badge-green'}`}>
+                              <span className={`badge !text-sm !px-2 ${isExpired ? 'badge-red' : isSoonExp ? 'badge-yellow' : 'badge-green'}`}>
                                 {isExpired ? '⚠️' : isSoonExp ? '⏳' : '✓'}
                                 <span className="font-normal">
                                   {new Date(nearestExp.expiryDate).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'2-digit' })}
                                 </span>
                               </span>
                             ) : (
-                              <span className="text-slate-300 dark:text-slate-500 text-xs">—</span>
+                              <span className="text-slate-300 dark:text-slate-500 text-sm">—</span>
                             )}
                           </td>}
-                          <td className="!px-2 !py-2 sticky right-0 border-l border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800">
+                          <td className="!px-3 !py-2.5 sticky right-0 border-l border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800">
                             <div className="flex gap-1">
                               {isAdmin && p.type === 'fisik' && (
-                                <button onClick={() => openStock(p)} className="btn btn-success !py-1 !px-1.5 text-xs" title="Tambah Stok"><PackagePlus size={13} /></button>
+                                <button onClick={() => openStock(p)} className="btn btn-success !py-1.5 !px-2" title="Tambah Stok"><PackagePlus size={16} /></button>
                               )}
-                              <button onClick={() => openLogs(p)} className="btn btn-outline !py-1 !px-1.5 text-xs" title="Log Stok"><BarChart2 size={13} /></button>
+                              <button onClick={() => openLogs(p)} className="btn btn-outline !py-1.5 !px-2" title="Log Stok"><BarChart2 size={16} /></button>
                               {isAdmin && (
                                 <>
-                                  <button onClick={() => openEdit(p)} className="btn btn-outline !py-1 !px-1.5 text-xs"><Edit3 size={13} /></button>
-                                  <button onClick={() => { setSelectedProduct(p); setShowDeleteConfirm(true); }} className="btn btn-danger !py-1 !px-1.5 text-xs"><Trash2 size={13} /></button>
+                                  <button onClick={() => openEdit(p)} className="btn btn-outline !py-1.5 !px-2"><Edit3 size={16} /></button>
+                                  <button onClick={() => { setSelectedProduct(p); setShowDeleteConfirm(true); }} className="btn btn-danger !py-1.5 !px-2"><Trash2 size={16} /></button>
                                 </>
                               )}
                             </div>
@@ -543,45 +543,45 @@ const [bataling, setBataling] = useState(false);
                       <div key={p._id} className={`card !p-3 ${isExpired ? 'border-red-200 bg-red-50/40 dark:border-red-800 dark:bg-red-900/20' : ''}`}>
                         <div className="flex items-start justify-between gap-2 mb-1.5">
                           <div className="min-w-0 flex-1">
-                            <code className="text-xs font-mono bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200 px-1.5 py-0.5 rounded">{p.code}</code>
-                            <p className="font-bold text-sm text-slate-700 dark:text-slate-100 mt-1 leading-tight break-words">{p.name}</p>
-                            {p.provider && <p className="text-xs text-slate-400 dark:text-slate-500">{p.provider}</p>}
+                            <code className="text-sm font-mono bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200 px-1.5 py-0.5 rounded">{p.code}</code>
+                            <p className="font-bold text-base text-slate-700 dark:text-slate-100 mt-1 leading-tight break-words">{p.name}</p>
+                            {p.provider && <p className="text-sm text-slate-400 dark:text-slate-500">{p.provider}</p>}
                           </div>
                           {p.type === 'fisik'
                             ? <button type="button" onClick={() => openRincian(p)} title="Rincian Stok"
-                                className={`badge inline-flex items-center gap-1 flex-shrink-0 !py-1.5 ${p.stock <= 0 ? 'badge-red' : lowStock ? 'badge-yellow' : 'badge-green'}`}>
+                                className={`badge !text-sm inline-flex items-center gap-1 flex-shrink-0 !py-1.5 ${p.stock <= 0 ? 'badge-red' : lowStock ? 'badge-yellow' : 'badge-green'}`}>
                                 {p.stock} {p.unit || 'pcs'} <ChevronDown size={14} />
                               </button>
                             : <span className="badge badge-gray flex-shrink-0">∞</span>
                           }
                         </div>
                         <div className="flex flex-wrap gap-1 mb-2">
-                          <span className={`badge ${CATEGORY_COLORS?.[p.category] || 'badge-gray'}`}>{CATEGORY_LABELS?.[p.category] || p.category}</span>
-                          <span className={`badge ${p.type === 'fisik' ? 'badge-blue' : p.type === 'jasa' ? 'badge-green' : 'badge-purple'}`}>{p.type}</span>
+                          <span className={`badge !text-sm ${CATEGORY_COLORS?.[p.category] || 'badge-gray'}`}>{CATEGORY_LABELS?.[p.category] || p.category}</span>
+                          <span className={`badge !text-sm ${p.type === 'fisik' ? 'badge-blue' : p.type === 'jasa' ? 'badge-green' : 'badge-purple'}`}>{p.type}</span>
                           {nearestExp && (
-                            <span className={`badge text-xs ${isExpired ? 'badge-red' : isSoonExp ? 'badge-yellow' : 'badge-green'}`}>
+                            <span className={`badge !text-sm ${isExpired ? 'badge-red' : isSoonExp ? 'badge-yellow' : 'badge-green'}`}>
                               {isExpired ? '⚠️ Exp' : isSoonExp ? '⏳' : '✓'} {new Date(nearestExp.expiryDate).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'2-digit' })}
                             </span>
                           )}
                         </div>
                         <div className="flex items-end justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-700">
                           <div className="min-w-0">
-                            <p className="text-[11px] text-slate-400 dark:text-slate-500">Harga Ecer</p>
-                            <p className="font-bold text-blue-600 dark:text-blue-400 text-base leading-tight">{formatRupiah(p.sellPrice)}</p>
+                            <p className="text-sm text-slate-400 dark:text-slate-500">Harga Ecer</p>
+                            <p className="font-bold text-blue-600 dark:text-blue-400 text-lg leading-tight">{formatRupiah(p.sellPrice)}</p>
                             {p.hargaGrosir > 0 && (
-                              <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">Grosir: {formatRupiah(p.hargaGrosir)}</p>
+                              <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">Grosir: {formatRupiah(p.hargaGrosir)}</p>
                             )}
-                            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Modal: {formatRupiah(p.purchasePrice)}</p>
+                            <p className="text-sm text-slate-400 dark:text-slate-500 mt-0.5">Modal: {formatRupiah(p.purchasePrice)}</p>
                           </div>
                           <div className="flex flex-wrap gap-1 justify-end flex-shrink-0">
                             {isAdmin && p.type === 'fisik' && (
-                              <button onClick={() => openStock(p)} className="btn btn-success py-1.5 px-2.5 text-xs" title="Tambah Stok"><PackagePlus size={13} /></button>
+                              <button onClick={() => openStock(p)} className="btn btn-success py-1.5 px-2.5 text-xs" title="Tambah Stok"><PackagePlus size={16} /></button>
                             )}
-                            <button onClick={() => openLogs(p)} className="btn btn-outline py-1.5 px-2.5 text-xs" title="Log Stok"><BarChart2 size={13} /></button>
+                            <button onClick={() => openLogs(p)} className="btn btn-outline py-1.5 px-2.5 text-xs" title="Log Stok"><BarChart2 size={16} /></button>
                             {isAdmin && (
                               <>
-                                <button onClick={() => openEdit(p)} className="btn btn-outline py-1.5 px-2.5 text-xs"><Edit3 size={13} /></button>
-                                <button onClick={() => { setSelectedProduct(p); setShowDeleteConfirm(true); }} className="btn btn-danger py-1.5 px-2.5 text-xs"><Trash2 size={13} /></button>
+                                <button onClick={() => openEdit(p)} className="btn btn-outline py-1.5 px-2.5 text-xs"><Edit3 size={16} /></button>
+                                <button onClick={() => { setSelectedProduct(p); setShowDeleteConfirm(true); }} className="btn btn-danger py-1.5 px-2.5 text-xs"><Trash2 size={16} /></button>
                               </>
                             )}
                           </div>
