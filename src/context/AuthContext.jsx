@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authAPI } from '../services/api';
+import { lepasNotif } from '../utils/notifHP';
 import toast from 'react-hot-toast';
 
 const AuthContext = createContext(null);
@@ -54,6 +55,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    lepasNotif(localStorage.getItem('token')).catch(() => {}); // HP ini berhenti menerima notifikasi akun ini
     localStorage.removeItem('token');
     setUser(null);
     toast.success('Berhasil logout');

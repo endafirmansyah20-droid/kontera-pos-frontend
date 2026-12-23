@@ -77,6 +77,11 @@ export const ownerAPI = {
 // ─── Notifications (owner) ───────────────
 export const notificationAPI = {
   getAll: () => api.get('/owner/notifications'),
+  daftarPerangkat: (token) => api.post('/owner/perangkat-notif', { token }),
+  // tokenLogin dikirim langsung karena saat logout token di localStorage sudah dihapus.
+  hapusPerangkat: (token, tokenLogin) => api.delete('/owner/perangkat-notif', {
+    data: { token }, headers: { Authorization: `Bearer ${tokenLogin}` }, validateStatus: s => s < 300 || s === 401,
+  }),
 };
 
 // ─── Products ────────────────────────────

@@ -11,6 +11,7 @@ const IS_NATIVE_APP = Capacitor.isNativePlatform();
 import { PwaInstallProvider } from './context/PwaInstallContext';
 import Layout from './components/Layout';
 import KonfirmasiKeluar from './components/KonfirmasiKeluar';
+import NotifikasiHP from './components/NotifikasiHP';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import OwnerDashboardPage from './pages/OwnerDashboardPage';
@@ -184,6 +185,7 @@ export default function App() {
         <AuthProvider>
           <AppRoutes />
           <KonfirmasiKeluar />
+          <NotifikasiHP />
           <Toaster
             position="top-right"
             toastOptions={{

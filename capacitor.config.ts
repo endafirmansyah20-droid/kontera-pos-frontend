@@ -7,6 +7,10 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: 'https',
   },
+  plugins: {
+    // Notifikasi tetap tampil walaupun aplikasi sedang dibuka.
+    PushNotifications: { presentationOptions: ['alert', 'sound'] },
+  },
 };
 
 export default config;

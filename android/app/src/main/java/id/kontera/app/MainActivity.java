@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(BluetoothPermissionsPlugin.class);
         registerPlugin(KeluarAplikasiPlugin.class);
+        registerPlugin(NotifikasiSiapPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Tombol kembali HP tidak langsung menutup aplikasi: tampilan web yang

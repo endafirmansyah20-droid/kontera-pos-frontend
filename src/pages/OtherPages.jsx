@@ -14,6 +14,7 @@ import {
   ResponsiveContainer, Legend, LineChart, Line
 } from 'recharts';
 import { PANEL_STYLE, HERO_STYLE, CARD_BG } from '../utils/ownerTheme';
+import { KartuNotifikasiHP } from '../components/NotifikasiHP';
 
 // ─── Nama bulan ───────────────────────────────────────────────
 const NAMA_BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -1972,6 +1973,8 @@ export function PengaturanPage() {
             </OwnerGhostBtn>
           </div>
         </div>
+
+        <KartuNotifikasiHP />
 
         {/* Katalog Hadiah (Reward) */}
         <div style={{
