@@ -95,6 +95,8 @@ const [bataling, setBataling] = useState(false);
   const [selectedEditPembelian, setSelectedEditPembelian] = useState(null);
   const [editPembelianForm, setEditPembelianForm] = useState({ supplier: '', catatan: '', tanggal: '' });
   const [savingEditPembelian, setSavingEditPembelian] = useState(false);
+  // Peringatan: jumlah yang dikurangi melebihi sisa stok. { aksi: 'edit' | 'batal', daftar }
+  const [stokKurang, setStokKurang] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -288,17 +290,23 @@ const [bataling, setBataling] = useState(false);
     } catch { toast.error('Gagal update harga jual'); }
   };
 
-  const handleBatalkan = async () => {
+  // cekStok: server menolak dulu bila jumlah yang dikurangi melebihi sisa stok.
+  // Setelah pengguna memilih lanjut, dikirim ulang tanpa cekStok.
+  const handleBatalkan = async (cekStok = true) => {
   if (!alasanBatal.trim()) return toast.error('Isi alasan pembatalan!');
   setBataling(true);
   try {
-    await pembelianAPI.batalkan(selectedBatal._id, { alasan: alasanBatal });
+    await pembelianAPI.batalkan(selectedBatal._id, { alasan: alasanBatal, cekStok });
     toast.success('Pembelian berhasil dibatalkan!');
+    setStokKurang(null);
     setShowBatalConfirm(false);
     setAlasanBatal('');
     loadRiwayatPembelian();
     load();
-  } catch (err) { toast.error(err.response?.data?.message || 'Gagal membatalkan'); }
+  } catch (err) {
+    if (err.response?.data?.stokKurang) return setStokKurang({ aksi: 'batal', daftar: err.response.data.stokKurang });
+    toast.error(err.response?.data?.message || 'Gagal membatalkan');
+  }
   finally { setBataling(false); }
 };
 
@@ -313,19 +321,38 @@ const [bataling, setBataling] = useState(false);
     setShowEditPembelian(true);
   };
 
-  const handleSaveEditPembelian = async () => {
+  // Kembali dari peringatan: barang yang tadi dihapus dimunculkan lagi supaya jumlahnya bisa diubah
+  const tutupStokKurang = () => {
+    if (stokKurang?.aksi === 'edit') {
+      const ids = stokKurang.daftar.map(k => String(k.productId));
+      setEditPembelianForm(f => {
+        const ada = new Set(f.items.map(i => String(i.product)));
+        const kembali = selectedEditPembelian.items
+          .filter(i => ids.includes(String(i.product)) && !ada.has(String(i.product)))
+          .map(i => ({ ...i, product: String(i.product) }));
+        return { ...f, items: [...f.items, ...kembali] };
+      });
+    }
+    setStokKurang(null);
+  };
+
+  const handleSaveEditPembelian = async (cekStok = true) => {
     if (editPembelianForm.items.length === 0) return toast.error('Minimal 1 item!');
     setSavingEditPembelian(true);
     try {
-      const { data } = await pembelianAPI.edit(selectedEditPembelian._id, editPembelianForm);
+      const { data } = await pembelianAPI.edit(selectedEditPembelian._id, { ...editPembelianForm, cekStok });
       toast.success('Pembelian berhasil diupdate! ✅');
       if (data.modalTidakBerubah?.length > 0) {
         toast(`Modal di stok tidak berubah, stok dari pembelian ini sudah habis: ${data.modalTidakBerubah.join(', ')}`, { icon: 'ℹ️', duration: 6000 });
       }
+      setStokKurang(null);
       setShowEditPembelian(false);
       loadRiwayatPembelian();
       load();
-    } catch (err) { toast.error(err.response?.data?.message || 'Gagal mengupdate'); }
+    } catch (err) {
+      if (err.response?.data?.stokKurang) return setStokKurang({ aksi: 'edit', daftar: err.response.data.stokKurang });
+      toast.error(err.response?.data?.message || 'Gagal mengupdate');
+    }
     finally { setSavingEditPembelian(false); }
   };
 
@@ -1202,7 +1229,7 @@ const [bataling, setBataling] = useState(false);
 
           <div className="flex gap-3 pt-2">
             <button className="btn btn-outline flex-1" onClick={() => setShowEditPembelian(false)}>Batal</button>
-            <button className="btn btn-primary flex-1" onClick={handleSaveEditPembelian} disabled={savingEditPembelian}>
+            <button className="btn btn-primary flex-1" onClick={() => handleSaveEditPembelian()} disabled={savingEditPembelian}>
               {savingEditPembelian ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
               {savingEditPembelian ? 'Menyimpan...' : 'Simpan Perubahan'}
             </button>
@@ -1221,12 +1248,40 @@ const [bataling, setBataling] = useState(false);
     value={alasanBatal} onChange={e => setAlasanBatal(e.target.value)} />
   <div className="flex gap-3">
     <button className="btn btn-outline flex-1" onClick={() => { setShowBatalConfirm(false); setAlasanBatal(''); }}>Tutup</button>
-    <button className="btn btn-danger flex-1" onClick={handleBatalkan} disabled={bataling || !alasanBatal.trim()}>
+    <button className="btn btn-danger flex-1" onClick={() => handleBatalkan()} disabled={bataling || !alasanBatal.trim()}>
       {bataling ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
       {bataling ? 'Memproses...' : 'Ya, Batalkan'}
     </button>
   </div>
 </Modal>
+      <Modal open={!!stokKurang} onClose={tutupStokKurang} title="Stok tidak cukup dikurangi" size="sm">
+        <p className="text-sm text-slate-600 mb-3">
+          Jumlah yang dikurangi lebih banyak daripada sisa stok. Mungkin sebagian barangnya sudah terjual.
+        </p>
+        <div className="space-y-2 mb-3">
+          {stokKurang?.daftar.map(k => (
+            <div key={k.productId} className="bg-amber-50 border border-amber-200 rounded-xl p-3">
+              <p className="text-sm font-bold text-slate-800 break-words">{k.productName}</p>
+              <p className="text-xs text-amber-800 mt-1">
+                Dikurangi <strong>{k.dikurangi}</strong>, sisa stok hanya <strong>{k.stok}</strong>
+              </p>
+            </div>
+          ))}
+        </div>
+        <p className="text-sm text-slate-600 mb-4">
+          {stokKurang?.aksi === 'edit'
+            ? 'Kalau hanya sebagian yang diretur, kembali lalu ubah jumlahnya. Kalau dilanjutkan, stok barang di atas menjadi 0.'
+            : 'Kalau hanya sebagian yang diretur, pakai Edit lalu ubah jumlahnya. Kalau dilanjutkan, stok barang di atas menjadi 0.'}
+        </p>
+        <div className="flex gap-3">
+          <button className="btn btn-primary flex-1 justify-center" onClick={tutupStokKurang}>Kembali</button>
+          <button className="btn btn-outline flex-1 justify-center" disabled={savingEditPembelian || bataling}
+            onClick={() => (stokKurang.aksi === 'edit' ? handleSaveEditPembelian(false) : handleBatalkan(false))}>
+            {(savingEditPembelian || bataling) && <Loader2 size={16} className="animate-spin" />}
+            Tetap lanjutkan
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }
