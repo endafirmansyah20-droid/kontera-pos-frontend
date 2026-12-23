@@ -5,9 +5,10 @@ import { Modal, PageHeader, EmptyState, Loader, SearchInput } from '../component
 import {
   Plus, Edit3, Trash2, Package, Search, History,
   AlertTriangle, BarChart2, Loader2, RefreshCw,
-  PackagePlus, X, Check, Eye, ChevronDown
+  PackagePlus, Copy, X, Check, Eye, ChevronDown
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import ImporProdukModal from '../components/ImporProdukModal';
 import { useAuth } from '../context/AuthContext';
 
 const CATEGORIES = ['semua', 'kartu_perdana', 'voucher_data', 'aksesoris', 'parfum', 'sparepart', 'lainnya'];
@@ -48,13 +49,16 @@ const rincianStok = (p) => (p?.stockBatches || [])
 
 // `cabang` ({ _id, nama }) hanya diisi dari halaman Owner: semua data & perubahan
 // dikunci ke cabang itu, dan owner mendapat tombol yang sama seperti admin.
-export default function StokPage({ cabang = null }) {
+export default function StokPage({ cabang = null, daftarCabang = [] }) {
   const auth = useAuth();
   const isAdmin = auth.isAdmin || !!cabang;
   const cabangId = cabang?._id;
   const { productAPI, settingsAPI, saldoAPI, pembelianAPI } = useMemo(
     () => (cabangId ? apiBiasa.apiUntukCabang(cabangId) : apiBiasa), [cabangId]);
   const [activeTab, setActiveTab] = useState('stok');
+  // Impor produk: hanya untuk Owner yang punya cabang lain
+  const cabangLain = cabangId ? daftarCabang.filter(c => c._id !== cabangId) : [];
+  const [showImpor, setShowImpor] = useState(false);
 
   // Produk
   const [products, setProducts] = useState([]);
@@ -407,6 +411,11 @@ const [bataling, setBataling] = useState(false);
             <button className="btn btn-success" onClick={() => { saldoAPI.getAll().then(r => setSaldos(r.data.data || [])).catch(() => {}); setShowPembelian(true); }}>
               <Plus size={16} /> <span className="hidden sm:inline">Input </span>Pembelian
             </button>
+            {cabangLain.length > 0 && (
+              <button className="btn btn-outline" onClick={() => setShowImpor(true)}>
+                <Copy size={16} /> Impor<span className="hidden sm:inline"> dari Cabang</span>
+              </button>
+            )}
             {isAdmin && <button className="btn btn-primary" onClick={openAdd}><Plus size={16} /> <span className="hidden sm:inline">Tambah </span>Produk</button>}
           </div>
         }
@@ -444,7 +453,16 @@ const [bataling, setBataling] = useState(false);
             </button>
           </div>
 
-          {loading ? <Loader /> : (
+          {loading ? <Loader /> : products.length === 0 && !search && category === 'semua' && cabangLain.length > 0 ? (
+            <div className="card text-center py-10">
+              <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-violet-100 to-purple-100 flex items-center justify-center">
+                <Package size={26} className="text-violet-600" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-800">Belum ada produk di cabang ini</h3>
+              <p className="text-sm text-slate-600 mt-1 mb-4">Ambil daftar produk dari cabang lain, tidak perlu mengetik satu per satu.</p>
+              <button className="btn btn-primary mx-auto" onClick={() => setShowImpor(true)}><Copy size={16} /> Impor dari Cabang Lain</button>
+            </div>
+          ) : (
             <>
               {/* Desktop / tablet — tabel (scroll horizontal di dalam wrapper) */}
               <div className="table-wrap hidden sm:block max-w-full">
@@ -1311,6 +1329,10 @@ const [bataling, setBataling] = useState(false);
           </button>
         </div>
       </Modal>
+      {showImpor && (
+        <ImporProdukModal cabang={cabang} cabangLain={cabangLain}
+          onClose={() => setShowImpor(false)} onSelesai={() => { setShowImpor(false); load(); }} />
+      )}
     </div>
   );
 }

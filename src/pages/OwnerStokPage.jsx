@@ -89,7 +89,7 @@ export default function OwnerStokPage() {
   return (
     <OwnerPilihCabang
       renderSemua={(daftar, pilih) => <SemuaStok daftar={daftar} onPilih={pilih} />}
-      renderCabang={(cabang) => <StokPage cabang={cabang} />}
+      renderCabang={(cabang, daftar) => <StokPage cabang={cabang} daftarCabang={daftar} />}
     />
   );
 }

@@ -7,7 +7,7 @@ import { PANEL_STYLE } from '../utils/ownerTheme';
 
 // Kerangka halaman Owner yang memakai dropdown cabang.
 // - "Semua Cabang": menampilkan `renderSemua(daftarCabang)`, hanya untuk melihat.
-// - Satu cabang: menampilkan `renderCabang(cabang)`. Diberi `key` cabang supaya
+// - Satu cabang: menampilkan `renderCabang(cabang, daftarCabang)`. Diberi `key` cabang supaya
 //   formulir yang sedang terbuka tidak terbawa saat pindah cabang.
 export default function OwnerPilihCabang({ renderSemua, renderCabang }) {
   const [params, setParams] = useSearchParams();
@@ -53,7 +53,7 @@ export default function OwnerPilihCabang({ renderSemua, renderCabang }) {
 
       {cabang ? (
         <NamaCabangContext.Provider value={cabang.nama}>
-          <div key={cabang._id}>{renderCabang(cabang)}</div>
+          <div key={cabang._id}>{renderCabang(cabang, daftar)}</div>
         </NamaCabangContext.Provider>
       ) : renderSemua(daftar, (id) => setParams({ cabang: id }, { replace: true }))}
     </div>

@@ -86,6 +86,7 @@ const buatProductAPI = (http) => ({
   getLowStock:     ()      => http.get('/products/low-stock'),
   getHargaRugi:    ()      => http.get('/products/harga-rugi'),
   create:          (d)     => http.post('/products', d),
+  import:          (d)     => http.post('/products/import', d),
   update:          (id, d) => http.put(`/products/${id}`, d),
   delete:          (id)    => http.delete(`/products/${id}`),
   addStock:        (id, d) => http.post(`/products/${id}/add-stock`, d),
