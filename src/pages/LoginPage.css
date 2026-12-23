@@ -1,0 +1,72 @@
+/* Halaman login dan daftar. Semua aturan dibatasi .masuk-kontera; warnanya sama dengan LandingPage.css. */
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&display=swap');
+
+body:has(.masuk-kontera) { background: #eaf1ff !important; }
+
+.masuk-kontera {
+  --biru: #0a3ea8; --tua: #06276e; --kuning: #ffb800; --muda: #eaf1ff;
+  --tinta: #0c1e42; --redup: #4a5b80; --garis: #c9d7f4;
+  min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+  padding-top: env(safe-area-inset-top); overflow-x: hidden;
+  font-family: 'Plus Jakarta Sans', sans-serif; color: var(--tinta); line-height: 1.55;
+  background: radial-gradient(50% 60% at 26% 62%, #cfe0ff, transparent), linear-gradient(#fff, var(--muda));
+}
+.masuk-kontera h1, .masuk-kontera h2 { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; letter-spacing: -.025em; line-height: 1.05; margin: 0; text-wrap: balance; }
+.masuk-kontera p { margin: 0; }
+.masuk-kontera a:focus-visible, .masuk-kontera button:focus-visible { outline: 3px solid var(--kuning); outline-offset: 3px; }
+
+.masuk-kontera .kanopi { display: block; width: 100%; height: 62px; flex: none; animation: masuk-turun .8s cubic-bezier(.2, .9, .3, 1.2) both; }
+@keyframes masuk-turun { from { transform: translateY(-100%); } }
+@keyframes masuk-putar { to { transform: rotate(360deg); } }
+
+.masuk-kontera .ruang { flex: 1; width: 100%; max-width: 1140px; margin: 0 auto; padding: 28px 32px 44px; display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 72px; align-items: center; }
+.masuk-kontera .sapa h1 { font-size: clamp(38px, 4.6vw, 60px); }
+.masuk-kontera .sapa p { font-size: 17px; color: var(--redup); margin-top: 14px; }
+.masuk-kontera .toko { display: block; width: 100%; max-width: 540px; height: auto; margin-top: 28px; }
+
+.masuk-kontera .kartu { background: #fff; border-radius: 26px; padding: 30px 32px 28px; box-shadow: 0 30px 70px -28px rgba(6, 39, 110, .5); }
+.masuk-kontera .logo { display: block; width: 132px; height: 66px; object-fit: cover; margin: -6px 0 10px -9px; }
+.masuk-kontera .kartu h2 { font-size: 30px; }
+.masuk-kontera .kartu .ket { color: var(--redup); font-size: 15px; margin: 6px 0 22px; }
+.masuk-kontera label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 7px; }
+.masuk-kontera .kolom { position: relative; margin-bottom: 16px; }
+.masuk-kontera .kolom > svg { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--biru); pointer-events: none; }
+.masuk-kontera input { width: 100%; padding: 13px 48px 13px 45px; border: 1.5px solid var(--garis); border-radius: 13px; background: #f7faff; color: var(--tinta); font-family: inherit; outline: none; transition: border-color .15s, box-shadow .15s; }
+.masuk-kontera input::placeholder { color: #66769a; }
+.masuk-kontera input:focus { border-color: var(--biru); background: #fff; box-shadow: 0 0 0 4px rgba(10, 62, 168, .14); }
+.masuk-kontera .lihat { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; display: grid; place-items: center; border: 0; background: none; color: var(--redup); border-radius: 10px; cursor: pointer; }
+.masuk-kontera .lihat:hover { color: var(--biru); }
+.masuk-kontera .masuk { width: 100%; display: flex; align-items: center; justify-content: center; gap: 9px; padding: 15px; margin-top: 4px; border: 0; border-radius: 14px; background: var(--kuning); color: #2a1c00; font: 700 16px 'Plus Jakarta Sans', sans-serif; box-shadow: 0 5px 0 #c98500; cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.masuk-kontera .masuk:hover:not(:disabled) { transform: translateY(2px); box-shadow: 0 3px 0 #c98500; }
+.masuk-kontera .masuk:active:not(:disabled) { transform: translateY(5px); box-shadow: none; }
+.masuk-kontera .masuk:disabled { opacity: .7; cursor: wait; }
+.masuk-kontera .putar { animation: masuk-putar 1s linear infinite; }
+.masuk-kontera .atau { display: flex; align-items: center; gap: 12px; margin: 22px 0 14px; color: var(--redup); font-size: 13px; }
+.masuk-kontera .atau::before, .masuk-kontera .atau::after { content: ''; flex: 1; height: 1px; background: var(--garis); }
+.masuk-kontera .google { display: flex; justify-content: center; min-height: 40px; color-scheme: light; }
+.masuk-kontera .daftar { text-align: center; font-size: 15px; color: var(--redup); margin-top: 18px; }
+.masuk-kontera .daftar a { color: var(--biru); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.masuk-kontera .pasang { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; padding: 12px; border: 1.5px solid var(--garis); border-radius: 13px; background: #fff; color: var(--tinta); font: 600 14px 'Plus Jakarta Sans', sans-serif; cursor: pointer; }
+.masuk-kontera .pasang:hover { border-color: var(--biru); }
+
+.masuk-kontera .opsional { font-weight: 500; color: var(--redup); }
+.masuk-kontera .tahap { display: flex; gap: 10px; list-style: none; margin: 0 0 18px; padding: 0; font-size: 14px; font-weight: 700; color: var(--redup); }
+.masuk-kontera .tahap li { flex: 1; display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 4px solid var(--garis); }
+.masuk-kontera .tahap li.aktif { border-color: var(--biru); color: var(--tinta); }
+.masuk-kontera .tahap span { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--muda); font-size: 13px; }
+.masuk-kontera .tahap .aktif span { background: var(--biru); color: #fff; }
+.masuk-kontera .berhasil { text-align: center; padding-top: 12px; }
+.masuk-kontera .centang { display: inline-grid; place-items: center; width: 72px; height: 72px; margin-bottom: 16px; border-radius: 50%; background: #12935a; color: #fff; }
+
+@media (max-width: 900px) {
+  .masuk-kontera .ruang { grid-template-columns: minmax(0, 440px); justify-content: center; align-content: start; gap: 20px; padding: 22px 16px 36px; }
+  .masuk-kontera .sapa h1 { font-size: 34px; }
+  .masuk-kontera .sapa p { font-size: 15px; margin-top: 6px; }
+  .masuk-kontera .toko { display: none; }
+  .masuk-kontera .info-toko .toko { display: block; max-width: 270px; margin: 16px auto 0; }
+  .masuk-kontera .kanopi { margin-top: -16px; }
+  .masuk-kontera .kartu { padding: 22px 20px 24px; border-radius: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .masuk-kontera .kanopi { animation: none; }
+}
