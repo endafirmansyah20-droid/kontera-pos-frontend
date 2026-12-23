@@ -2,7 +2,8 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import BilahGeserTabel from './BilahGeserTabel';
-import { productAPI, notificationAPI } from '../services/api';
+import { productAPI, notificationAPI, pengumumanAPI } from '../services/api';
+import { usePengumuman, useJendelaPengumuman, TombolLonceng, JendelaPengumuman, PitaPerbarui } from './Pengumuman';
 import {
   AlertTriangle, X, Package, Bell, RefreshCw, Calendar,
   Info, AlertCircle, ArrowRight, TrendingDown,
@@ -120,6 +121,7 @@ const OWNER_TITLE_MAP = {
   '/owner/service':   'Service HP',
   '/owner/laporan':   'Laporan',
   '/owner/notifikasi':'Notifikasi',
+  '/owner/pengumuman':'Pengumuman',
   '/owner/bantuan':   'Bantuan',
   '/keuangan':        'Keuangan',
   '/pengaturan':      'Pengaturan',
@@ -235,6 +237,11 @@ function NotifBell({ mobile = false }) {
     return ts > seen ? n + 1 : n;
   }, 0);
 
+  // Supaya developer tahu pengumumannya sudah dilihat Owner.
+  const tandaiPengumuman = () => {
+    if (items.some(n => n.type === 'pengumuman' && !n.meta?.dibaca)) pengumumanAPI.bacaSemua().catch(() => {});
+  };
+
   const handleToggle = () => {
     if (mobile) {
       const now = new Date().toISOString();
@@ -249,6 +256,7 @@ function NotifBell({ mobile = false }) {
         const now = new Date().toISOString();
         localStorage.setItem(LAST_SEEN_KEY, now);
         setLastSeenAt(now);
+        tandaiPengumuman();
       }
       return next;
     });
@@ -438,6 +446,10 @@ export default function Layout({ children }) {
   const { isOwner, isSuperAdmin, isAdmin, user } = useAuth();
   const isDesktop = useIsDesktop();
   const userId = user?._id;
+  const { daftar: pengumuman, baca } = usePengumuman(!!user && !isSuperAdmin);
+  const adaLonceng = !!user && !isOwner && !isSuperAdmin; // Owner punya lonceng sendiri
+  const [bukaDaftar, setBukaDaftar] = useJendelaPengumuman(adaLonceng);
+  const belumDibaca = pengumuman.filter(p => !p.dibaca).length;
   const [lowStockCount, setLowStockCount]       = useState(0);
   const [lowStockProducts, setLowStockProducts] = useState([]);
   const [showAlert, setShowAlert]               = useState(false);
@@ -518,7 +530,9 @@ export default function Layout({ children }) {
     <div className="min-h-screen dark:bg-slate-900 flex transition-colors duration-200">
       <Sidebar
         lowStockCount={lowStockCount + hargaRugi.length}
-        notifBell={isOwner && !isDesktop ? <NotifBell mobile /> : null}
+        notifBell={isOwner && !isDesktop ? <NotifBell mobile />
+          : adaLonceng ? <TombolLonceng jumlah={belumDibaca} onClick={() => setBukaDaftar(true)} /> : null}
+        loncengSamping={adaLonceng ? <TombolLonceng terang jumlah={belumDibaca} onClick={() => setBukaDaftar(true)} /> : null}
       />
       <main
         className="flex-1 lg:ml-60 min-h-screen min-w-0 max-w-full overflow-x-hidden mobile-pt lg:pt-0"
@@ -530,11 +544,13 @@ export default function Layout({ children }) {
           }} />
         )}
         {isOwner && <OwnerTopBar user={user} showBell={isDesktop} />}
+        <PitaPerbarui daftar={pengumuman} baca={baca} />
         <div className="p-4 lg:p-6 max-w-screen-2xl mx-auto mobile-pb lg:pb-6 min-w-0">
           {children}
         </div>
       </main>
       <BilahGeserTabel />
+      {adaLonceng && <JendelaPengumuman open={bukaDaftar} onClose={() => setBukaDaftar(false)} daftar={pengumuman} baca={baca} />}
 
       {/* Peringatan harga rugi + stok menipis (bertumpuk) */}
       {(showRugi || showAlert) && (

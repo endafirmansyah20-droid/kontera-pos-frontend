@@ -5,7 +5,7 @@ import {
   LayoutDashboard, ShoppingCart, Package, Wallet, Wallet2,
   BarChart3, Users, FileText, Settings, LogOut, Smartphone, Menu, X,
   Calculator, Wrench, Building2, ChevronRight, Store, CreditCard,
-  Moon, Sun, Lock, Bell, HelpCircle, Fingerprint, Landmark, MessageSquare
+  Moon, Sun, Lock, Bell, HelpCircle, Fingerprint, Landmark, MessageSquare, Megaphone
 } from 'lucide-react';
 import api from '../services/api';
 import { authAPI, kritikSaranAPI } from '../services/api';
@@ -17,6 +17,7 @@ const SUPER_NAV = [
   { to: '/client',        icon: Building2,       label: 'Client'        },
   { to: '/subscriptions', icon: CreditCard,      label: 'Langganan',    badge: 'sub_pending' },
   { to: '/kritik-saran',  icon: MessageSquare,   label: 'Kritik & Saran', badge: 'saran' },
+  { to: '/pengumuman',    icon: Megaphone,       label: 'Pengumuman'    },
   { to: '/pengaturan',    icon: Settings,        label: 'Pengaturan'    },
 ];
 
@@ -34,6 +35,7 @@ const OWNER_NAV = [
   { to: '/owner/laporan',   icon: FileText,        label: 'Laporan'    },
   { to: '/owner/karyawan',  icon: Users,           label: 'Karyawan',   grup: 'Tim' },
   { to: '/owner/absensi',   icon: Fingerprint,     label: 'Absensi'    },
+  { to: '/owner/pengumuman',icon: Megaphone,       label: 'Pengumuman' },
   { to: '/pengaturan',      icon: Settings,        label: 'Pengaturan', grup: 'Lainnya' },
   { to: '/owner/notifikasi',icon: Bell,            label: 'Notifikasi' },
   { to: '/owner/bantuan',   icon: HelpCircle,      label: 'Bantuan',    badge: 'saran' },
@@ -63,7 +65,7 @@ const menuAktif = (to, pathname) =>
 
 const BOTTOM_NAV_KEYS = ['/dashboard', '/transaksi', '/stok', '/saldo', '/absensi', '/owner'];
 
-export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
+export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSamping = null }) {
   const { user, logout, isAdmin, isSuperAdmin, isOwner, cabang, darkMode, toggleDarkMode } = useAuth();
   const navigate  = useNavigate();
   const location  = useLocation();
@@ -147,13 +149,13 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
         });
 
   const mainItems = isSuperAdmin
-    ? SUPER_NAV
+    ? SUPER_NAV.slice(0, 4)
     : isOwner
       ? OWNER_NAV.filter(item => OWNER_BOTTOM_KEYS.includes(item.to))
       : activeNav.filter(item => BOTTOM_NAV_KEYS.includes(item.to));
 
   const moreItems = isSuperAdmin
-    ? []
+    ? SUPER_NAV.slice(4)
     : isOwner
       ? OWNER_NAV.filter(item => !OWNER_BOTTOM_KEYS.includes(item.to))
       : activeNav.filter(item => !BOTTOM_NAV_KEYS.includes(item.to));
@@ -197,6 +199,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
                   <p className={`text-xs font-semibold ${roleColor}`}>{roleLabel}</p>
                 )}
               </div>
+              {loncengSamping && <div className="ml-auto">{loncengSamping}</div>}
             </div>
           </div>
           <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">

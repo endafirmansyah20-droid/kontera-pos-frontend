@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Bell, RefreshCw, Filter, CreditCard, Package, Ban, Wrench,
-  Coins, Calculator, Inbox, TrendingDown,
+  Coins, Calculator, Inbox, TrendingDown, Megaphone,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { notificationAPI } from '../services/api';
+import { notificationAPI, pengumumanAPI } from '../services/api';
 import {
   SEVERITY_COLORS, severityIcon, formatRelativeID,
 } from '../components/Layout';
@@ -16,6 +16,7 @@ import { PANEL_STYLE } from '../utils/ownerTheme';
 // (owner/notifications). Cek ownerController.getOwnerNotifications.
 const CATEGORIES = [
   ['',                    'Semua',        Bell],
+  ['pengumuman',          'Pengumuman',   Megaphone],
   ['subscription',        'Subscription', CreditCard],
   ['harga_rugi',          'Harga Rugi',   TrendingDown],
   ['low_stock',           'Stok',         Package],
@@ -111,7 +112,7 @@ function NotifCard({ item }) {
         {item.message && (
           <p style={{
             color: '#475569', fontSize: 12,
-            margin: '4px 0 0', lineHeight: 1.5,
+            margin: '4px 0 0', lineHeight: 1.5, whiteSpace: 'pre-line', overflowWrap: 'anywhere',
           }}>{item.message}</p>
         )}
         <div className="mt-2 flex items-center gap-2 flex-wrap" style={{
@@ -177,6 +178,7 @@ export default function OwnerNotifikasiPage() {
                  : Array.isArray(r.data)       ? r.data
                  : [];
       setItems(data);
+      if (data.some(n => n.type === 'pengumuman' && !n.meta?.dibaca)) pengumumanAPI.bacaSemua().catch(() => {});
     } catch {
       if (!silent) toast.error('Gagal memuat notifikasi');
     } finally {

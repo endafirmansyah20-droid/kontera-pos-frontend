@@ -84,6 +84,15 @@ export const kritikSaranAPI = {
   tanggapi:     (id, d) => api.put(`/kritik-saran/${id}`, d),
 };
 
+export const pengumumanAPI = {
+  untukSaya: ()   => api.get('/pengumuman'),
+  baca:      (id) => api.put(`/pengumuman/${id}/baca`),
+  bacaSemua: ()   => api.put('/pengumuman/baca-semua'),
+  terkirim:  ()   => api.get('/pengumuman/terkirim'),
+  kirim:     (d)  => api.post('/pengumuman', d),
+  hapus:     (id) => api.delete(`/pengumuman/${id}`),
+};
+
 export const notificationAPI = {
   getAll: () => api.get('/owner/notifications'),
   daftarPerangkat: (token) => api.post('/owner/perangkat-notif', { token }),

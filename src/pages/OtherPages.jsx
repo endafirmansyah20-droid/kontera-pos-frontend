@@ -1776,35 +1776,6 @@ export function PengaturanPage() {
     finally { setSavingPaket(false); }
   };
 
-  // ── SuperAdmin: Pengumuman Platform (localStorage) ────────────────────
-  const [pengumumanList, setPengumumanList] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('platformAnnouncements') || '[]'); }
-    catch { return []; }
-  });
-  const [pengumumanForm, setPengumumanForm] = useState({ title: '', message: '' });
-
-  const handleKirimPengumuman = () => {
-    if (!pengumumanForm.title.trim() || !pengumumanForm.message.trim())
-      return toast.error('Judul dan pesan wajib diisi');
-    const next = [{
-      id: Date.now(),
-      title: pengumumanForm.title.trim(),
-      message: pengumumanForm.message.trim(),
-      sentAt: new Date().toISOString(),
-    }, ...pengumumanList];
-    setPengumumanList(next);
-    localStorage.setItem('platformAnnouncements', JSON.stringify(next));
-    setPengumumanForm({ title: '', message: '' });
-    toast.success('Pengumuman tersimpan & akan dikirim ke semua owner');
-  };
-
-  const handleDeletePengumuman = (id) => {
-    if (!window.confirm('Hapus pengumuman ini?')) return;
-    const next = pengumumanList.filter(p => p.id !== id);
-    setPengumumanList(next);
-    localStorage.setItem('platformAnnouncements', JSON.stringify(next));
-  };
-
   // Modal tambah user
   const [showUserModal, setShowUserModal] = useState(false);
   const [userForm, setUserForm] = useState({ name: '', username: '', password: '', role: 'karyawan', cabang: '' });
@@ -2308,64 +2279,6 @@ export function PengaturanPage() {
               {savingPaket ? 'Menyimpan...' : 'Simpan Paket'}
             </button>
           </div>
-        </div>
-      )}
-
-      {/* Pengumuman Platform - SuperAdmin Only */}
-      {isSuperAdmin && (
-        <div className="card mb-6 border-2 border-violet-100">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center text-xl">📢</div>
-            <div>
-              <h3 className="font-bold text-slate-700">Pengumuman Platform</h3>
-              <p className="text-xs text-slate-400">Kirim notifikasi/pengumuman ke semua owner</p>
-            </div>
-          </div>
-          <div className="space-y-3">
-            <div>
-              <label className="label">Judul</label>
-              <input className="input" placeholder="Contoh: Maintenance Server"
-                value={pengumumanForm.title}
-                onChange={e => setPengumumanForm(f => ({ ...f, title: e.target.value }))} />
-            </div>
-            <div>
-              <label className="label">Pesan</label>
-              <textarea className="input h-24 resize-none"
-                placeholder="Tulis isi pengumuman..."
-                value={pengumumanForm.message}
-                onChange={e => setPengumumanForm(f => ({ ...f, message: e.target.value }))} />
-            </div>
-            <div className="flex justify-end">
-              <button className="btn btn-primary" onClick={handleKirimPengumuman}>
-                📤 Kirim Pengumuman
-              </button>
-            </div>
-          </div>
-          {pengumumanList.length > 0 && (
-            <div className="mt-5 border-t pt-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">
-                Riwayat Pengumuman ({pengumumanList.length})
-              </p>
-              <div className="space-y-2 max-h-64 overflow-y-auto">
-                {pengumumanList.map(p => (
-                  <div key={p.id} className="p-3 bg-slate-50 rounded-xl">
-                    <div className="flex items-start justify-between gap-2 mb-1">
-                      <p className="font-bold text-sm text-slate-700">{p.title}</p>
-                      <button onClick={() => handleDeletePengumuman(p.id)}
-                        className="text-xs text-red-500 hover:text-red-600 shrink-0">Hapus</button>
-                    </div>
-                    <p className="text-xs text-slate-600 whitespace-pre-wrap">{p.message}</p>
-                    <p className="text-xs text-slate-400 mt-1">
-                      {new Date(p.sentAt).toLocaleString('id-ID')}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-          <p className="text-xs text-slate-400 mt-3 italic">
-            ℹ️ Tersimpan lokal sementara. Integrasi notifikasi push ke owner akan tersedia di update berikutnya.
-          </p>
         </div>
       )}
 

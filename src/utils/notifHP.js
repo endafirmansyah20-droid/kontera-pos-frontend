@@ -43,6 +43,10 @@ export async function aktifkanNotif() {
     id: 'stok-habis', name: 'Stok habis', description: 'Pemberitahuan saat stok barang habis',
     importance: 4, visibility: 1, vibration: true,
   });
+  await Push.createChannel({
+    id: 'pengumuman', name: 'Pengumuman', description: 'Pengumuman dari Owner dan KonterA',
+    importance: 4, visibility: 1, vibration: true,
+  });
   const token = await ambilTokenHP();
   await notificationAPI.daftarPerangkat(token);
   localStorage.setItem(KUNCI_TOKEN, token);

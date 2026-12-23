@@ -4,9 +4,11 @@ import { BellRing } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { CARD_BG } from '../utils/ownerTheme';
+import { bukaPengumuman } from './Pengumuman';
 import { Push, adaDiHP, notifDimatikan, aktifkanNotif, lepasNotif, matikanNotif } from '../utils/notifHP';
 
-// Berjalan diam-diam di APK: mendaftarkan HP Owner, dan membuka stok cabang saat notifikasi diketuk.
+// Berjalan diam-diam di APK: mendaftarkan HP akun toko (Owner, admin, karyawan), dan membuka
+// halaman yang sesuai saat notifikasi diketuk.
 export default function NotifikasiHP() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -15,12 +17,15 @@ export default function NotifikasiHP() {
 
   useEffect(() => {
     if (!adaDiHP() || !userId) return undefined;
-    if (role !== 'owner') { lepasNotif().catch(() => {}); return undefined; }
+    if (role === 'superadmin') { lepasNotif().catch(() => {}); return undefined; }
     if (!notifDimatikan()) aktifkanNotif().catch(() => {});
 
     const pasang = Push.addListener('pushNotificationActionPerformed', ({ notification }) => {
       const cabang = notification?.data?.cabang;
-      if (notification?.data?.jenis === 'stok_habis' && cabang) {
+      if (notification?.data?.jenis === 'pengumuman') {
+        if (role === 'owner') navigate('/owner/notifikasi');
+        else bukaPengumuman();
+      } else if (role === 'owner' && notification?.data?.jenis === 'stok_habis' && cabang) {
         navigate(`/owner/stok?cabang=${encodeURIComponent(cabang)}`);
       }
     });
@@ -64,10 +69,10 @@ export function KartuNotifikasiHP() {
           <BellRing size={18} className="text-amber-700" />
         </div>
         <div className="flex-1 min-w-0">
-          <h3 id="judul-notif-hp" className="text-sm font-bold text-slate-800">Notifikasi stok habis di HP</h3>
+          <h3 id="judul-notif-hp" className="text-sm font-bold text-slate-800">Notifikasi di HP</h3>
           <p className="text-xs text-slate-600 mt-0.5">
             {diHP
-              ? 'HP ini diberi tahu saat ada barang yang habis, walaupun aplikasi tidak dibuka.'
+              ? 'HP ini diberi tahu saat ada barang habis atau pengumuman dari KonterA, walaupun aplikasi tidak dibuka.'
               : 'Hanya tersedia di aplikasi Android KonterA. Nyalakan dari Pengaturan di aplikasi itu.'}
           </p>
         </div>

@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BluetoothPermissionsPlugin.class);
         registerPlugin(KeluarAplikasiPlugin.class);
         registerPlugin(NotifikasiSiapPlugin.class);
+        registerPlugin(InfoAplikasiPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Tombol kembali HP tidak langsung menutup aplikasi: tampilan web yang
