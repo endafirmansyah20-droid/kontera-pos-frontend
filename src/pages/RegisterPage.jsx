@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Loader2, Check, User, Mail, Lock, Store, MapPin, Phone, AtSign } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import { Kanopi, Etalase } from '../components/TokoKontera';
 import './LoginPage.css';
 
@@ -27,6 +28,7 @@ export default function RegisterPage() {
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { fetchMe } = useAuth();
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   const nextStep = () => {
@@ -51,6 +53,14 @@ export default function RegisterPage() {
     } catch (err) {
       toast.error(err.response?.data?.message || 'Registrasi gagal');
     } finally { setLoading(false); }
+  };
+
+  // Token sudah tersimpan saat daftar, tapi data user belum dimuat. Tanpa fetchMe,
+  // penjaga rute menganggap belum login dan melempar ke /login. Pindah halaman dulu,
+  // karena begitu user terisi PublicRoute langsung mengalihkan ke /owner.
+  const bukaPanduan = () => {
+    navigate('/onboarding');
+    fetchMe();
   };
 
   return (
@@ -111,8 +121,8 @@ export default function RegisterPage() {
             <div className="berhasil">
               <span className="centang"><Check size={34} strokeWidth={3} aria-hidden="true" /></span>
               <h2>Akun berhasil dibuat</h2>
-              <p className="ket">{form.namaToko} sudah terdaftar di KonterA.</p>
-              <button type="button" className="masuk" onClick={()=>navigate('/dashboard')}>Masuk ke Dashboard</button>
+              <p className="ket">{form.namaToko} sudah terdaftar. Ikuti panduan singkat untuk mengisi barang, saldo, dan akun kasir.</p>
+              <button type="button" className="masuk" onClick={bukaPanduan}>Lihat cara memulai</button>
             </div>
           )}
 

@@ -1,0 +1,56 @@
+/* Panduan pendaftar baru. Dipakai bersama LoginPage.css (.masuk-kontera). */
+.panduan .kepala { width: 100%; max-width: 1080px; margin: 0 auto; padding: 14px 32px 0; display: flex; align-items: center; justify-content: space-between; }
+.panduan .kepala .logo { margin: 0 0 0 -9px; mix-blend-mode: multiply; }
+.panduan .lewati { border: 0; background: none; padding: 12px 6px; font: 600 15px 'Plus Jakarta Sans', sans-serif; color: var(--redup); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.panduan .lewati:hover { color: var(--biru); }
+.panduan .garis { width: 100%; max-width: 1080px; margin: 10px auto 0; padding: 0 32px; display: flex; gap: 6px; }
+.panduan .garis button { flex: 1; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+.panduan .garis button::before { content: ''; display: block; height: 7px; border-radius: 5px; background: var(--garis); transition: background .2s; }
+.panduan .garis .sudah::before { background: var(--biru); }
+.panduan .garis .kini::before { background: var(--kuning); }
+
+.panduan .isi-panduan { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 26px 32px 30px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 60px; align-items: center; }
+.panduan h1 { font-size: clamp(32px, 4vw, 48px); outline: none; }
+.panduan .antar { margin: 12px 0 22px; font-size: 17px; color: var(--redup); max-width: 34em; }
+.panduan .cara { list-style: none; margin: 0; padding: 0; counter-reset: cara; }
+.panduan .cara li { counter-increment: cara; position: relative; padding: 0 0 15px 44px; font-size: 16px; }
+.panduan .cara li::before { content: counter(cara); position: absolute; left: 0; top: -2px; width: 29px; height: 29px; display: grid; place-items: center; border-radius: 50%; background: var(--biru); color: #fff; font-size: 14px; font-weight: 700; }
+.panduan .cara li:not(:last-child)::after { content: ''; position: absolute; left: 14px; top: 30px; bottom: 5px; width: 2px; background: var(--garis); }
+.panduan .cara b { font-weight: 700; }
+.panduan .penting { display: flex; gap: 11px; margin-top: 8px; padding: 13px 15px; border-radius: 13px; background: #fff3cf; color: #4d3600; font-size: 15px; }
+.panduan .penting svg { flex: none; margin-top: 2px; }
+.panduan .unduh { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--biru); font-weight: 700; text-underline-offset: 3px; }
+
+.panduan .contoh { background: #fff; border-radius: 24px; padding: 22px; box-shadow: 0 30px 70px -28px rgba(6, 39, 110, .5); }
+.panduan .contoh > small { display: block; margin-bottom: 12px; font-size: 13px; font-weight: 600; color: var(--redup); }
+.panduan .baris { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--muda); font-size: 15px; }
+.panduan .baris:last-child { border: 0; padding-bottom: 2px; }
+.panduan .baris > span:last-child { font-weight: 700; white-space: nowrap; }
+.panduan .baris small { display: block; font-size: 13px; color: var(--redup); }
+.panduan .baris svg { color: var(--biru); flex: none; }
+.panduan .baris .kiri { display: flex; align-items: center; gap: 12px; }
+.panduan .untung { margin-top: 8px; padding: 13px 15px; border-radius: 13px; background: #e0f6ea; color: #0a6b3f; display: flex; justify-content: space-between; font-weight: 700; }
+.panduan .peran { padding: 16px; border-radius: 15px; background: var(--muda); }
+.panduan .peran + .peran { margin-top: 11px; }
+.panduan .peran b { font-size: 17px; }
+.panduan .peran p { margin-top: 3px; font-size: 14.5px; color: var(--redup); }
+.panduan .jam { min-width: 52px; font-weight: 700; color: var(--biru); }
+.panduan .mulai { width: 100%; display: flex; align-items: center; gap: 13px; padding: 14px; margin-bottom: 10px; border: 1.5px solid var(--garis); border-radius: 15px; background: #fff; color: inherit; font: 700 16px 'Plus Jakarta Sans', sans-serif; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+.panduan .mulai:hover { border-color: var(--biru); background: var(--muda); }
+.panduan .mulai:last-child { margin-bottom: 0; }
+.panduan .mulai span { flex: 1; }
+.panduan .mulai small { display: block; font-size: 13.5px; font-weight: 500; color: var(--redup); }
+.panduan .mulai svg { color: var(--biru); flex: none; }
+
+.panduan .kaki { position: sticky; bottom: 0; background: rgba(255, 255, 255, .94); border-top: 1px solid var(--garis); padding: 14px 0 calc(18px + env(safe-area-inset-bottom)); }
+.panduan .kaki > div { max-width: 1080px; margin: 0 auto; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.panduan .kaki .masuk { width: auto; min-width: 210px; margin: 0; padding: 14px 24px; }
+.panduan .kaki .pasang { width: auto; margin: 0; padding: 13px 22px; }
+
+@media (max-width: 900px) {
+  .panduan .kepala, .panduan .garis, .panduan .kaki > div { padding-left: 16px; padding-right: 16px; }
+  .panduan .isi-panduan { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 18px 16px 28px; align-content: start; }
+  .panduan .antar { font-size: 16px; margin-bottom: 18px; }
+  .panduan .kaki .masuk { flex: 1; min-width: 0; }
+  .panduan .contoh { padding: 18px; border-radius: 20px; }
+}

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import {
   HelpCircle, Search, MessageCircle, Mail, ChevronDown,
   LayoutDashboard, Building2, Users, ShoppingCart, Wrench,
@@ -349,6 +350,7 @@ export default function OwnerBantuanPage() {
         }}>
           Ringkasan fungsi tiap menu di dashboard Owner.
         </p>
+        <Link to="/onboarding" className="btn btn-primary mb-3"><BookOpen size={15} /> Buka panduan memulai</Link>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {PANDUAN.map(p => <PanduanCard key={p.title} item={p} />)}
         </div>
