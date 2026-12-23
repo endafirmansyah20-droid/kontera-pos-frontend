@@ -5,7 +5,7 @@ import {
   LayoutDashboard, ShoppingCart, Package, Wallet, Wallet2,
   BarChart3, Users, FileText, Settings, LogOut, Smartphone, Menu, X,
   Calculator, Wrench, Building2, ChevronRight, Store, CreditCard,
-  Moon, Sun, Lock, Bell, HelpCircle, Fingerprint
+  Moon, Sun, Lock, Bell, HelpCircle, Fingerprint, Landmark
 } from 'lucide-react';
 import api from '../services/api';
 import { authAPI } from '../services/api';
@@ -22,6 +22,7 @@ const SUPER_NAV = [
 // Nav untuk owner. `grup` = judul kelompok yang tampil sebelum menu itu.
 const OWNER_NAV = [
   { to: '/owner',           icon: LayoutDashboard, label: 'Dashboard',  grup: 'Ringkasan' },
+  { to: '/owner/modal-harian', icon: Landmark,     label: 'Modal Harian' },
   { to: '/owner/cabang',    icon: Building2,       label: 'Cabang'     },
   { to: '/owner/stok',      icon: Package,         label: 'Stok',       grup: 'Operasional' },
   { to: '/owner/saldo',     icon: Wallet,          label: 'Saldo'      },

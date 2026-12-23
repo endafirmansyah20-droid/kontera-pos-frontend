@@ -61,6 +61,8 @@ export const ownerAPI = {
   getPembelianRiwayat: (p)  => api.get('/owner/pembelian-riwayat', { params: p }),
   getPembelianDetail:  (id) => api.get(`/owner/pembelian/${id}`),
   getMonthlyReport:    (p)  => api.get('/owner/reports/monthly', { params: p }),
+  // Modal harian: total modal hari ini + riwayat catatan malam
+  getModalHarian:      (p)  => api.get('/owner/modal-harian', { params: p }),
   // Absensi (Owner view)
   getAbsensiList:      (p)  => api.get('/owner/absensi', { params: p }),
   getAbsensiSummary:   (p)  => api.get('/owner/absensi/summary', { params: p }),

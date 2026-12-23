@@ -108,6 +108,7 @@ function HargaRugiAlert({ products, onClose }) {
 // Route → title. Kalau ada route Owner baru, tambah di sini.
 const OWNER_TITLE_MAP = {
   '/owner':           'Dashboard Owner',
+  '/owner/modal-harian': 'Modal Harian',
   '/owner/cabang':    'Cabang',
   '/owner/karyawan':  'Karyawan',
   '/owner/absensi':   'Absensi Karyawan',
