@@ -152,6 +152,17 @@
 .dark ::-webkit-scrollbar-track { background: #1e293b; }
 .dark ::-webkit-scrollbar-thumb { background: #475569; }
 
+/* Bilah geser tabel yang menempel di bawah layar (components/BilahGeserTabel.jsx) */
+.bilah-geser-tabel {
+  position: fixed; z-index: 100000; /* di atas Modal (99999): dipakai juga untuk tabel di dalamnya */
+  overflow-x: scroll; overflow-y: hidden;
+  background: #f1f5f9; border-top: 1px solid #cbd5e1;
+}
+.bilah-geser-tabel::-webkit-scrollbar { height: 14px; }
+.bilah-geser-tabel::-webkit-scrollbar-thumb { background: #64748b; border: 3px solid #f1f5f9; }
+.dark .bilah-geser-tabel { background: #1e293b; border-color: #475569; }
+.dark .bilah-geser-tabel::-webkit-scrollbar-thumb { background: #94a3b8; border-color: #1e293b; }
+
 /* ─── Print: STRUK KASIR (58mm thermal) ───────────────────────
    Semua rule di sini disaring pakai :not(.printing-report) supaya
    tidak fire saat halaman Laporan Owner memicu window.print(). */

@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
+import BilahGeserTabel from './BilahGeserTabel';
 import { productAPI, notificationAPI } from '../services/api';
 import {
   AlertTriangle, X, Package, Bell, RefreshCw, Calendar,
@@ -532,6 +533,7 @@ export default function Layout({ children }) {
           {children}
         </div>
       </main>
+      <BilahGeserTabel />
 
       {/* Peringatan harga rugi + stok menipis (bertumpuk) */}
       {(showRugi || showAlert) && (
