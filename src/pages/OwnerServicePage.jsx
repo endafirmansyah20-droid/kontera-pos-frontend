@@ -10,6 +10,7 @@ import useCabangTerpilih from '../hooks/useCabangTerpilih';
 import { formatRupiah, formatDateTime } from '../utils/helpers';
 import { Modal, Loader } from '../components/UI';
 import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
+import KeuanganServisOwner from '../components/KeuanganServisOwner';
 
 // ── Theme ──────────────────────────────────────────────────────
 const PALETTE = ['#2563eb','#047857','#b45309','#7c3aed','#c026d3','#0d9488','#ea580c'];
@@ -247,7 +248,7 @@ function PerformaTeknisiPanel({ rows }) {
         <div className="space-y-2">
           {data.slice(0, 6).map((r, i) => {
             const name  = r.nama || r.name || '—';
-            const count = r.count ?? r.jumlah ?? 0;
+            const count = r.jumlahTx ?? r.count ?? r.jumlah ?? 0;
             const omset = r.omset ?? r.total ?? 0;
             const color = PALETTE[i % PALETTE.length];
             return (
@@ -361,7 +362,7 @@ function ServiceTerbaruPanel({ list, loading, search, onSearch, statusFilter, on
         </div>
       ) : list.length === 0 ? (
         <div className="py-8 text-center">
-          <p className="text-xs" style={{ color: '#64748b' }}>Tidak ada data service</p>
+          <p className="text-xs" style={{ color: '#64748b' }}>Tidak ada servis masuk pada periode ini</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -439,9 +440,11 @@ function ServiceDetailModal({ item, onClose }) {
 export default function OwnerServicePage() {
   const { user } = useAuth();
   const [detail, setDetail] = useState(null);
+  const [tab, setTab]       = useState('ringkasan'); // 'ringkasan' | 'keuangan'
+  const [muatUlang, setMuatUlang] = useState(0);
 
   const [activeCabangs, setActiveCabangs] = useState([]);
-  const [range, setRange]       = useState('today');
+  const [range, setRange]       = useState('month');
   const [cabangId, setCabangId] = useCabangTerpilih();
 
   const [summary, setSummary]     = useState(null);
@@ -466,7 +469,7 @@ export default function OwnerServicePage() {
   const loadSummaryAndAnalytics = useCallback(async () => {
     setLoadingSum(true);
     try {
-      const params = { range };
+      const params = { range, ikutPeriode: 1 };
       if (cabangId) params.cabang = cabangId;
       const [s, a] = await Promise.all([
         api.get('/owner/service-summary',  { params }),
@@ -485,7 +488,7 @@ export default function OwnerServicePage() {
   const loadList = useCallback(async () => {
     setLoadingList(true);
     try {
-      const params = { range, limit: 10 };
+      const params = { range, ikutPeriode: 1, limit: 10 };
       if (cabangId)     params.cabang = cabangId;
       if (search)       params.search = search;
       if (statusFilter) params.status = statusFilter;
@@ -510,11 +513,15 @@ export default function OwnerServicePage() {
   const handleRefreshAll = () => {
     loadSummaryAndAnalytics();
     loadList();
+    setMuatUlang(n => n + 1);
   };
 
   // Derive nilai untuk metric cards dari shape yang mungkin dikembalikan
   // backend (defensif: coba beberapa field name yg umum).
-  const totalUnit    = summary?.totalUnit    ?? summary?.jumlahTx  ?? 0;
+  // Total unit = semua servis yang masuk pada periode ini, sama dengan isi daftar di bawah.
+  // Omset & laba hanya dari servis yang sudah dibayar pada periode ini.
+  const totalUnit    = Object.values(summary?.statusCount ?? {}).reduce((n, v) => n + v, 0);
+  const jumlahDibayar = summary?.jumlahTx ?? 0;
   const omset        = summary?.omset        ?? summary?.omsetMurni ?? 0;
   const laba         = summary?.laba         ?? summary?.labaBersih ?? 0;
   const belumSelesai = summary?.belumSelesai
@@ -525,6 +532,21 @@ export default function OwnerServicePage() {
 
   return (
     <div className="p-4 lg:p-6 max-w-6xl mx-auto pb-24 lg:pb-6">
+
+      {/* ── Tab ── */}
+      <div className="flex gap-2 mb-3 overflow-x-auto">
+        {[['ringkasan', 'Ringkasan', Wrench], ['keuangan', 'Keuangan Servis', DollarSign]].map(([k, l, Icon]) => (
+          <button key={k} type="button" onClick={() => setTab(k)} aria-pressed={tab === k}
+            className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold whitespace-nowrap"
+            style={{
+              background: tab === k ? '#2563eb' : '#fff',
+              color:      tab === k ? '#fff' : '#475569',
+              border: `1px solid ${tab === k ? '#2563eb' : '#e2e8f0'}`,
+            }}>
+            <Icon size={15} /> {l}
+          </button>
+        ))}
+      </div>
 
       {/* ── Header ── */}
       <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
@@ -558,7 +580,9 @@ export default function OwnerServicePage() {
         </div>
       </div>
 
-      {loadingSum ? (
+      {tab === 'keuangan' ? (
+        <KeuanganServisOwner key={`${range}-${cabangId}`} range={range} cabangId={cabangId} muatUlang={muatUlang} />
+      ) : loadingSum ? (
         <GradientPanel style={{ padding: 40 }}>
           <div className="flex justify-center">
             <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full" />
@@ -570,11 +594,11 @@ export default function OwnerServicePage() {
           {/* ── Metric cards ── */}
           <GradientPanel>
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-              <MetricCard label="TOTAL UNIT"     value={totalUnit}
+              <MetricCard label="TOTAL UNIT"     value={totalUnit} sub="servis masuk"
                 icon={Package}       accent="violet" />
-              <MetricCard label="OMSET"          value={fmtRp(omset)}
+              <MetricCard label="OMSET"          value={fmtRp(omset)} sub={`${jumlahDibayar} servis dibayar`}
                 icon={DollarSign}    accent="green" />
-              <MetricCard label="LABA"           value={fmtRp(laba)}
+              <MetricCard label="LABA"           value={fmtRp(laba)} sub="biaya servis − sparepart"
                 icon={TrendingUp}    accent="amber" />
               <MetricCard label="BELUM SELESAI"  value={belumSelesai}
                 icon={AlertTriangle} accent="red" />

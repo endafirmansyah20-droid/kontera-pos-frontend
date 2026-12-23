@@ -247,6 +247,11 @@ export const absensiAPI = {
 };
 
 // ─── Service HP ──────────────────────────────────
+// Servis HP lintas cabang untuk Owner
+export const ownerServiceAPI = {
+  getKeuangan: (params) => api.get('/owner/service-finance', { params }),
+};
+
 export const serviceAPI = {
   // Transaksi servis
   getAll:    (p)     => api.get('/service',      { params: p }),
