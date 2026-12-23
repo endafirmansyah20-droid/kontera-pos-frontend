@@ -520,7 +520,7 @@ export default function OwnerAbsensiPage() {
       const params = { page: targetPage, limit: PAGE_SIZE, bulan };
       if (cabangId)       params.cabang   = cabangId;
       if (statusFilter)   params.status   = statusFilter;
-      if (approvalFilter) params.approval = approvalFilter;
+      if (approvalFilter) params.approvalStatus = approvalFilter;
       const r = await ownerAPI.getAbsensiList(params);
       const list = r.data?.data?.items ?? r.data?.data ?? r.data ?? [];
       const arr  = Array.isArray(list) ? list : [];
