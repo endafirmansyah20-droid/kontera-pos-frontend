@@ -29,6 +29,19 @@ const defaultForm = {
 };
 
 // Stok yang masih ada, dipisah per tanggal masuk (urut terlama = terjual duluan)
+// Item pembelian dari server → isi form edit (tanggal kedaluwarsa jadi YYYY-MM-DD untuk input date)
+const itemUntukEdit = (i) => ({
+  ...i, product: String(i.product || i._id), jumlah: i.jumlah, hargaModalBaru: i.hargaModalBaru,
+  expiryDate: i.expiryDate ? String(i.expiryDate).slice(0, 10) : '',
+});
+
+// Tanggal dari server → isi input datetime-local dalam jam setempat (bukan UTC)
+const tanggalInput = (d) => {
+  if (!d) return '';
+  const t = new Date(d);
+  return new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+
 const rincianStok = (p) => (p?.stockBatches || [])
   .filter(b => b.remainingQty > 0)
   .sort((a, b) => new Date(a.receivedDate) - new Date(b.receivedDate));
@@ -258,7 +271,7 @@ const [bataling, setBataling] = useState(false);
     ? new Date(pembelianForm.tanggal + 'T' + new Date().toTimeString().slice(0, 8)).toISOString()
     : new Date().toISOString(),
   catatan: pembelianForm.catatan,
-  items: pembelianItems.map(i => ({ productId: i.productId, jumlah: parseInt(i.jumlah), hargaModalBaru: parseInt(i.hargaModalBaru) }))
+  items: pembelianItems.map(i => ({ productId: i.productId, jumlah: parseInt(i.jumlah), hargaModalBaru: parseInt(i.hargaModalBaru), expiryDate: i.expiryDate || null }))
 });
       toast.success(`✅ ${data.message}`);
       setShowPembelian(false);
@@ -315,8 +328,8 @@ const [bataling, setBataling] = useState(false);
     setEditPembelianForm({
       supplier: p.supplier || '',
       catatan: p.catatan || '',
-      tanggal: p.tanggal ? new Date(p.tanggal).toISOString().slice(0, 16) : '',
-      items: p.items.map(i => ({ ...i, product: String(i.product || i._id), jumlah: i.jumlah, hargaModalBaru: i.hargaModalBaru })),
+      tanggal: tanggalInput(p.tanggal),
+      items: p.items.map(itemUntukEdit),
     });
     setShowEditPembelian(true);
   };
@@ -329,7 +342,7 @@ const [bataling, setBataling] = useState(false);
         const ada = new Set(f.items.map(i => String(i.product)));
         const kembali = selectedEditPembelian.items
           .filter(i => ids.includes(String(i.product)) && !ada.has(String(i.product)))
-          .map(i => ({ ...i, product: String(i.product) }));
+          .map(itemUntukEdit);
         return { ...f, items: [...f.items, ...kembali] };
       });
     }
@@ -340,7 +353,14 @@ const [bataling, setBataling] = useState(false);
     if (editPembelianForm.items.length === 0) return toast.error('Minimal 1 item!');
     setSavingEditPembelian(true);
     try {
-      const { data } = await pembelianAPI.edit(selectedEditPembelian._id, { ...editPembelianForm, cekStok });
+      const { data } = await pembelianAPI.edit(selectedEditPembelian._id, {
+        ...editPembelianForm, cekStok,
+        // Tidak diubah → kirim tanggal aslinya. Diubah → kirim lengkap dengan zona waktu.
+        tanggal: !editPembelianForm.tanggal || editPembelianForm.tanggal === tanggalInput(selectedEditPembelian.tanggal)
+          ? selectedEditPembelian.tanggal
+          : new Date(editPembelianForm.tanggal).toISOString(),
+        items: editPembelianForm.items.map(i => ({ ...i, expiryDate: i.expiryDate || null })),
+      });
       toast.success('Pembelian berhasil diupdate! ✅');
       if (data.modalTidakBerubah?.length > 0) {
         toast(`Modal di stok tidak berubah, stok dari pembelian ini sudah habis: ${data.modalTidakBerubah.join(', ')}`, { icon: 'ℹ️', duration: 6000 });
@@ -1128,7 +1148,7 @@ const [bataling, setBataling] = useState(false);
                 <tbody className="bg-white">
                   {selectedPembelian.items?.map((item, i) => (
                     <tr key={i}>
-                      <td><p className="text-xs font-medium">{item.productName}</p><p className="text-xs text-slate-400">{item.productCode}</p></td>
+                      <td><p className="text-xs font-medium">{item.productName}</p><p className="text-xs text-slate-400">{item.productCode}</p>{item.expiryDate && <p className="text-xs text-orange-600">Kedaluwarsa {formatDate(item.expiryDate)}</p>}</td>
                       <td className="text-xs">{item.jumlah}</td>
                       <td className="text-xs font-bold">{formatRupiah(item.hargaModalBaru)}</td>
                       <td className="text-xs font-bold text-blue-600">{formatRupiah(item.subtotal)}</td>
@@ -1184,6 +1204,15 @@ const [bataling, setBataling] = useState(false);
                       <td>
                         <p className="text-xs font-medium">{item.productName}</p>
                         <p className="text-xs text-slate-400">{item.productCode}</p>
+                        <label className="block text-xs text-slate-500 mt-1.5">Kedaluwarsa (opsional)
+                          <input type="date"
+                            className="input py-1 px-2 text-xs w-40 block mt-0.5"
+                            value={item.expiryDate || ''}
+                            onChange={e => setEditPembelianForm(f => ({
+                              ...f,
+                              items: f.items.map((it, i) => i === idx ? { ...it, expiryDate: e.target.value } : it)
+                            }))} />
+                        </label>
                       </td>
                       <td>
                         <input type="number" min="1"
