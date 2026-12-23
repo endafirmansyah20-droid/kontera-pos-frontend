@@ -75,6 +75,15 @@ export const ownerAPI = {
 };
 
 // ─── Notifications (owner) ───────────────
+export const kritikSaranAPI = {
+  milikSaya:    ()      => api.get('/kritik-saran'),
+  kirim:        (d)     => api.post('/kritik-saran', d),
+  tandaiDibaca: ()      => api.put('/kritik-saran/dibaca'),
+  jumlah:       ()      => api.get('/kritik-saran/jumlah'),
+  semua:        ()      => api.get('/kritik-saran/semua'),
+  tanggapi:     (id, d) => api.put(`/kritik-saran/${id}`, d),
+};
+
 export const notificationAPI = {
   getAll: () => api.get('/owner/notifications'),
   daftarPerangkat: (token) => api.post('/owner/perangkat-notif', { token }),

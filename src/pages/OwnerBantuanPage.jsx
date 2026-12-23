@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import KritikSaranOwner from '../components/KritikSaran';
 import {
   HelpCircle, Search, MessageCircle, Mail, ChevronDown,
   LayoutDashboard, Building2, Users, ShoppingCart, Wrench,
@@ -298,6 +299,8 @@ export default function OwnerBantuanPage() {
         </p>
         <ContactCard />
       </GradientPanel>
+
+      <KritikSaranOwner />
 
       {/* FAQ */}
       <GradientPanel>

@@ -5,10 +5,10 @@ import {
   LayoutDashboard, ShoppingCart, Package, Wallet, Wallet2,
   BarChart3, Users, FileText, Settings, LogOut, Smartphone, Menu, X,
   Calculator, Wrench, Building2, ChevronRight, Store, CreditCard,
-  Moon, Sun, Lock, Bell, HelpCircle, Fingerprint, Landmark
+  Moon, Sun, Lock, Bell, HelpCircle, Fingerprint, Landmark, MessageSquare
 } from 'lucide-react';
 import api from '../services/api';
-import { authAPI } from '../services/api';
+import { authAPI, kritikSaranAPI } from '../services/api';
 import toast from 'react-hot-toast';
 
 // Nav untuk superadmin
@@ -16,6 +16,7 @@ const SUPER_NAV = [
   { to: '/dashboard',     icon: LayoutDashboard, label: 'Dashboard'     },
   { to: '/client',        icon: Building2,       label: 'Client'        },
   { to: '/subscriptions', icon: CreditCard,      label: 'Langganan',    badge: 'sub_pending' },
+  { to: '/kritik-saran',  icon: MessageSquare,   label: 'Kritik & Saran', badge: 'saran' },
   { to: '/pengaturan',    icon: Settings,        label: 'Pengaturan'    },
 ];
 
@@ -35,7 +36,7 @@ const OWNER_NAV = [
   { to: '/owner/absensi',   icon: Fingerprint,     label: 'Absensi'    },
   { to: '/pengaturan',      icon: Settings,        label: 'Pengaturan', grup: 'Lainnya' },
   { to: '/owner/notifikasi',icon: Bell,            label: 'Notifikasi' },
-  { to: '/owner/bantuan',   icon: HelpCircle,      label: 'Bantuan'    },
+  { to: '/owner/bantuan',   icon: HelpCircle,      label: 'Bantuan',    badge: 'saran' },
 ];
 // Menu Owner di bilah bawah HP; sisanya masuk "Lainnya".
 const OWNER_BOTTOM_KEYS = ['/owner', '/owner/transaksi', '/owner/cabang', '/owner/karyawan', '/owner/absensi'];
@@ -68,6 +69,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
   const location  = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [pendingPayment, setPendingPayment] = useState(0);
+  const [jumlahSaran, setJumlahSaran] = useState(0);
 
   // Ambil jumlah pembayaran pending untuk superadmin
   // Auto-close drawer & modal saat navigasi — cegah overlay tersangkut
@@ -98,6 +100,15 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
       .catch(() => {});
   }, [isSuperAdmin]);
 
+  // Kritik & Saran: Owner = balasan belum dilihat, Super Admin = pesan belum dibalas.
+  useEffect(() => {
+    if (!isSuperAdmin && !isOwner) return undefined;
+    const hitung = () => kritikSaranAPI.jumlah().then(r => setJumlahSaran(r.data.jumlah || 0)).catch(() => {});
+    hitung();
+    window.addEventListener('saran-berubah', hitung);
+    return () => window.removeEventListener('saran-berubah', hitung);
+  }, [isSuperAdmin, isOwner]);
+
   const handleLogout = () => { logout(); navigate('/login'); };
 
   // Ganti password sendiri — bisa diakses semua role dari sidebar
@@ -122,6 +133,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
   const getBadgeCount = (badge) => {
     if (badge === 'low_stock') return lowStockCount;
     if (badge === 'sub_pending') return pendingPayment;
+    if (badge === 'saran') return jumlahSaran;
     return 0;
   };
 
@@ -135,7 +147,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null }) {
         });
 
   const mainItems = isSuperAdmin
-    ? SUPER_NAV.slice(0, 4)
+    ? SUPER_NAV
     : isOwner
       ? OWNER_NAV.filter(item => OWNER_BOTTOM_KEYS.includes(item.to))
       : activeNav.filter(item => BOTTOM_NAV_KEYS.includes(item.to));
