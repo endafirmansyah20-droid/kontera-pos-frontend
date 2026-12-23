@@ -1274,13 +1274,14 @@ function OwnerDarkModal({ open, onClose, title, children, size = 'sm' }) {
   if (!open) return null;
   const maxW = { sm: '440px', md: '520px', lg: '680px', xl: '1100px' }[size] || '440px';
   return ReactDOM.createPortal(
-    <div onClick={onClose} style={{
+    // Sama seperti Modal di UI.jsx: menyentuh di luar kotak tidak menutup.
+    <div onClick={e => e.stopPropagation()} style={{
       position: 'fixed', inset: 0, zIndex: 99999,
       background: 'rgba(15,15,40,0.72)',
       backdropFilter: 'blur(4px)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
     }}>
-      <div onClick={e => e.stopPropagation()} style={{
+      <div style={{
         background: '#fff',
         border: '1px solid #e2e8f0',
         borderRadius: 16,

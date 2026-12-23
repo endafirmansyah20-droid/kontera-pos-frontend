@@ -16,8 +16,10 @@ export function Modal({ open, onClose, title, children, size = 'md' }) {
   }[size] || '520px';
 
   const modalContent = (
+    // Menyentuh area di luar kotak sengaja TIDAK menutup, supaya isian tidak hilang.
+    // Menutup hanya lewat tombol silang atau tombol di dalamnya.
     <div
-      onClick={onClose}
+      onClick={e => e.stopPropagation()}
       style={{
         position: 'fixed',
         top: 0, left: 0, right: 0, bottom: 0,
@@ -30,7 +32,6 @@ export function Modal({ open, onClose, title, children, size = 'md' }) {
       }}
     >
       <div
-        onClick={e => e.stopPropagation()}
         style={{
           background: 'white',
           borderRadius: '20px',
@@ -53,7 +54,7 @@ export function Modal({ open, onClose, title, children, size = 'md' }) {
               <p style={{ margin: '2px 0 0', fontSize: 12, fontWeight: 600, color: '#8b1a6b' }}>Cabang: {namaCabang}</p>
             )}
           </div>
-          <button onClick={onClose} style={{
+          <button type="button" onClick={onClose} aria-label="Tutup" style={{
             width: 32, height: 32, borderRadius: '50%', border: 'none',
             background: '#f1f5f9', cursor: 'pointer', display: 'flex',
             alignItems: 'center', justifyContent: 'center', color: '#64748b',
