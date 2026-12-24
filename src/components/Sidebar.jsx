@@ -17,6 +17,7 @@ const SUPER_NAV = [
   { to: '/client',        icon: Building2,       label: 'Client'        },
   { to: '/subscriptions', icon: CreditCard,      label: 'Langganan',    badge: 'sub_pending' },
   { to: '/kritik-saran',  icon: MessageSquare,   label: 'Kritik & Saran', badge: 'saran' },
+  { to: '/katalog-servis', icon: Wrench,         label: 'Katalog Servis' },
   { to: '/pengumuman',    icon: Megaphone,       label: 'Pengumuman'    },
   { to: '/pengaturan',    icon: Settings,        label: 'Pengaturan'    },
 ];

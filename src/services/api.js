@@ -320,9 +320,19 @@ const buatServicePriceAPI = (http) => ({
   getAll: (params)  => http.get('/service-price', { params }),
   create: (data)    => http.post('/service-price', data),
   update: (id, data) => http.put(`/service-price/${id}`, data),
+  simpanMassal: (data) => http.put('/service-price/massal', data),
   delete: (id)      => http.delete(`/service-price/${id}`),
 });
 export const servicePriceAPI = buatServicePriceAPI(api);
+
+// Tipe HP & kerusakan yang disiapkan developer. Mengubah hanya bisa superadmin.
+export const katalogServisAPI = {
+  daftar:  ()      => api.get('/katalog-servis'),
+  isiAwal: ()      => api.post('/katalog-servis/awal'),
+  tambah:  (d)     => api.post('/katalog-servis', d),
+  ubah:    (id, d) => api.put(`/katalog-servis/${id}`, d),
+  hapus:   (id)    => api.delete(`/katalog-servis/${id}`),
+};
 
 // ─── API terkunci ke satu cabang (dipakai Owner) ──
 // Setiap permintaan otomatis membawa ?cabang=<id>. Server memeriksa bahwa
