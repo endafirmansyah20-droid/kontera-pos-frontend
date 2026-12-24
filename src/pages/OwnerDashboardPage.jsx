@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
-  Building2, Users, CheckCircle,
+  Building2,
   DollarSign, TrendingUp, ShoppingCart,
   BarChart3, Package,
   Banknote, Activity,
@@ -769,6 +769,61 @@ function DashToko({ cabangList, period, recentActivity, loadingActivity }) {
   );
 }
 
+// ── Banner utama: omset hari ini paling menonjol, grafik 7 hari, 3 angka ringkas ──
+const namaHari = (tanggal, gaya) =>
+  new Date(`${tanggal}T00:00:00`).toLocaleDateString('id-ID', { weekday: gaya });
+
+function HeroOmset({ cabangList, stats }) {
+  const hariIni = cabangList.reduce((t, c) => t + (c.harian?.omset  || 0), 0);
+  const kemarin = cabangList.reduce((t, c) => t + (c.kemarin?.omset || 0), 0);
+  const delta   = deltaInfo(hariIni, kemarin, 'hero');
+  const hari = (cabangList[0]?.sparkline || []).map((d, i) => ({
+    tanggal: d.tanggal,
+    omset: cabangList.reduce((t, c) => t + (c.sparkline?.[i]?.omset || 0), 0),
+  }));
+  const tertinggi = Math.max(...hari.map(d => d.omset), 1);
+
+  return (
+    <section className="rounded-2xl p-4 sm:p-6 mb-5 text-white" style={HERO_STYLE}>
+      <div className="grid gap-5 sm:grid-cols-2 sm:items-end">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold text-pink-100">Omset hari ini, semua cabang</h2>
+          <p className="text-3xl lg:text-4xl font-extrabold tracking-tight leading-tight mt-1 break-words">{fmtRp(hariIni)}</p>
+          <span className="inline-block bg-white rounded-full px-2.5 py-1 mt-2 text-xs font-bold"
+            style={{ color: DELTA_COLOR[delta.color] }}>{delta.label}</span>
+          <p className="text-xs text-pink-100 mt-2">Kemarin {fmtRp(kemarin)}</p>
+        </div>
+        {hari.length > 0 && (
+          <ol className="grid grid-cols-7 gap-1.5 sm:gap-2 items-end" aria-label="Omset 7 hari terakhir">
+            {hari.map((d, i) => {
+              const kini = i === hari.length - 1;
+              const ket  = `${namaHari(d.tanggal, 'long')}: ${fmtRp(d.omset)}`;
+              return (
+                <li key={d.tanggal} title={ket} className="text-center">
+                  <span className="sr-only">{ket}</span>
+                  <div aria-hidden="true">
+                    <div className={`rounded-md mb-1.5 ${kini ? 'bg-white' : 'bg-white/30'}`}
+                      style={{ height: Math.max(4, Math.round((d.omset / tertinggi) * 64)) }} />
+                    <span className={`text-[11px] ${kini ? 'font-extrabold' : 'text-pink-100'}`}>{namaHari(d.tanggal, 'short')}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </div>
+      <dl className="grid grid-cols-3 gap-2 mt-5">
+        {stats.map(([label, nilai]) => (
+          <div key={label} className="flex flex-col-reverse justify-end rounded-xl px-3 py-2.5 sm:px-4 sm:py-3" style={{ background: 'rgba(255,255,255,0.14)' }}>
+            <dt className="text-xs font-semibold text-pink-100">{label}</dt>
+            <dd className="text-xl font-extrabold leading-tight">{nilai}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 // ── Main ──────────────────────────────────────────────────────────
 export default function OwnerDashboardPage() {
   const { user } = useAuth();
@@ -813,23 +868,6 @@ export default function OwnerDashboardPage() {
 
   const activeCabangs = data?.subscriptions?.filter(s=>['aktif','gratis'].includes(s.status)) || [];
 
-  // Hero stats: totals dari cabangList untuk kolom Omset + delta.
-  const totalCabang = data?.totalCabang ?? 0;
-  const pctActive = totalCabang > 0
-    ? Math.round((activeCabangs.length / totalCabang) * 100)
-    : 0;
-  const heroOmsetHariIni = cabangList.reduce((t,c)=>t+(c.harian?.omset  ||0),0);
-  const heroOmsetKemarin = cabangList.reduce((t,c)=>t+(c.kemarin?.omset ||0),0);
-  const heroOmsetDelta   = deltaInfo(heroOmsetHariIni, heroOmsetKemarin, 'hero');
-
-  const heroStats = [
-    { icon: Building2,  label: 'TOTAL CABANG', value: totalCabang,             sub: 'terdaftar' },
-    { icon: CheckCircle,label: 'CABANG AKTIF', value: activeCabangs.length,    sub: `${pctActive}% dari total` },
-    { icon: Users,      label: 'TOTAL USER',   value: users.length,            sub: 'Semua pengguna' },
-    { icon: DollarSign, label: 'OMSET HARI INI', value: fmtRp(heroOmsetHariIni),
-      sub: heroOmsetDelta.label, subColor: DELTA_COLOR[heroOmsetDelta.color] },
-  ];
-
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center">
       <div className="animate-spin w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full" />
@@ -839,81 +877,11 @@ export default function OwnerDashboardPage() {
   return (
     <div className="lg:p-6 max-w-6xl mx-auto pb-4 lg:pb-6">
 
-      {/* ── Hero Banner (sambutan + 3 stat menyatu) ── */}
-      <div style={{
-        ...HERO_STYLE,
-        borderRadius: 12, padding: '18px 20px', marginBottom: 20,
-        position: 'relative', overflow: 'hidden',
-      }}>
-        {/* Ilustrasi dekoratif: laptop + grafik naik. Absolute di kanan,
-            opacity rendah, hidden di mobile agar tidak menyita ruang. */}
-        <div className="hidden md:block" aria-hidden="true" style={{
-          position: 'absolute', right: 16, top: '50%',
-          transform: 'translateY(-50%)', opacity: 0.18,
-          pointerEvents: 'none',
-        }}>
-          <svg width="140" height="110" viewBox="0 0 140 110" fill="none"
-            xmlns="http://www.w3.org/2000/svg">
-            {/* Laptop screen */}
-            <rect x="18" y="8" width="104" height="66" rx="4"
-              stroke="#fff" strokeWidth="2" fill="rgba(255,255,255,0.06)" />
-            {/* Laptop base */}
-            <path d="M6 80 L134 80 L128 92 L12 92 Z"
-              fill="rgba(255,255,255,0.15)" stroke="#fff" strokeWidth="2"
-              strokeLinejoin="round" />
-            {/* Bar chart di layar */}
-            <rect x="30" y="52" width="10" height="16" rx="1" fill="#fff" />
-            <rect x="46" y="44" width="10" height="24" rx="1" fill="#fff" />
-            <rect x="62" y="34" width="10" height="34" rx="1" fill="#fff" />
-            <rect x="78" y="26" width="10" height="42" rx="1" fill="#fff" />
-            {/* Trendline naik + dot ujung */}
-            <polyline points="34,48 52,40 68,30 84,22 108,15"
-              fill="none" stroke="#fff" strokeWidth="1.6"
-              strokeLinejoin="round" strokeLinecap="round" />
-            <circle cx="108" cy="15" r="2.5" fill="#fff" />
-          </svg>
-        </div>
-
-        {/* Konten diberi position relative supaya paint di atas SVG absolute */}
-        <div style={{ position: 'relative' }}>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-4">
-          {heroStats.map((s, i) => {
-            const Icon = s.icon;
-            return (
-              <div key={s.label}
-                className={`text-center px-1 sm:px-3 ${i > 0 ? 'lg:border-l lg:border-white/20' : ''}`}>
-                <div className="mx-auto flex items-center justify-center" style={{
-                  width: 36, height: 36, borderRadius: '50%',
-                  background: 'rgba(255,255,255,0.18)', color: '#fff', marginBottom: 8,
-                }}>
-                  <Icon size={16} />
-                </div>
-                <p style={{
-                  fontSize: 10, fontWeight: 600, letterSpacing: '0.12em',
-                  color: 'rgba(255,255,255,0.9)', margin: 0,
-                }}>{s.label}</p>
-                <p className="text-base sm:text-lg break-words" style={{
-                  fontWeight: 700, lineHeight: 1.2,
-                  color: '#fff', margin: '4px 0 0',
-                }}>{s.value}</p>
-                {s.sub && (
-                  <p style={{
-                    fontSize: 10, fontWeight: 600,
-                    color: s.subColor || 'rgba(255,255,255,0.9)',
-                    margin: '4px 0 0',
-                    // Naik/turun diberi pil putih supaya merah/hijau terbaca di magenta
-                    ...(s.subColor && {
-                      display: 'inline-block', background: '#fff',
-                      padding: '2px 8px', borderRadius: 999,
-                    }),
-                  }}>{s.sub}</p>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        </div>
-      </div>
+      <HeroOmset cabangList={cabangList} stats={[
+        ['Total cabang', data?.totalCabang ?? 0],
+        ['Cabang aktif', activeCabangs.length],
+        ['Total user',   users.length],
+      ]} />
 
       {/* ── Dashboard Content ── */}
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">

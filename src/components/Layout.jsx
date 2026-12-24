@@ -537,12 +537,6 @@ export default function Layout({ children }) {
       <main
         className="flex-1 lg:ml-60 min-h-screen min-w-0 max-w-full overflow-x-hidden mobile-pt lg:pt-0"
       >
-        {isOwner && (
-          <div style={{
-            height: 4,
-            background: 'linear-gradient(90deg, #8b1a6b 0%, #F59E0B 100%)',
-          }} />
-        )}
         {isOwner && <OwnerTopBar user={user} showBell={isDesktop} />}
         <PitaPerbarui daftar={pengumuman} baca={baca} />
         <div className="p-4 lg:p-6 max-w-screen-2xl mx-auto mobile-pb lg:pb-6 min-w-0">
