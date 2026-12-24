@@ -678,7 +678,7 @@ export default function AbsensiPage() {
                 {processing === 'checkin'
                   ? <Loader2 size={18} className="animate-spin" />
                   : <LogIn size={18} />}
-                <span>{processing === 'checkin' ? 'Memproses...' : 'Check-In'}</span>
+                <span>{processing === 'checkin' ? 'Mencari lokasi...' : 'Check-In'}</span>
               </button>
 
               <button
@@ -689,7 +689,7 @@ export default function AbsensiPage() {
                 {processing === 'checkout'
                   ? <Loader2 size={18} className="animate-spin" />
                   : <LogOut size={18} />}
-                <span>{processing === 'checkout' ? 'Memproses...' : 'Check-Out'}</span>
+                <span>{processing === 'checkout' ? 'Mencari lokasi...' : 'Check-Out'}</span>
               </button>
 
               <button

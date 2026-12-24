@@ -1,10 +1,12 @@
 import { isIOS, isStandalonePWA } from './device';
 
-// Bungkus getCurrentPosition jadi promise dengan hard timeout 20s.
-// Why: di iOS PWA standalone (Home Screen), WebKit punya bug di mana permission
-// dialog gagal muncul dan callback tidak pernah dipanggil — opsi `timeout` di
-// options ikut diabaikan → promise hang selamanya, UI stuck di "Memproses".
-// Guard manual pakai setTimeout memastikan flow selalu resolve/reject.
+const CUKUP_TEPAT = 15;       // meter; setepat ini tidak perlu menunggu lagi
+const TUNGGU_LEBIH_TEPAT = 8000; // dihitung sejak bacaan pertama, jadi waktu menjawab izin tidak ikut
+const BATAS_TOTAL = 20000;
+
+// Bacaan GPS pertama sering meleset puluhan meter lalu membaik. Karena itu beberapa
+// bacaan diikuti sebentar dan yang paling tepat dipakai.
+// BATAS_TOTAL perlu karena di iOS PWA callback kadang tidak pernah dipanggil sama sekali.
 export function getGPS() {
   const iosPwa = isIOS() && isStandalonePWA();
   const iosDeniedMsg =
@@ -15,37 +17,35 @@ export function getGPS() {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) return reject(new Error('Browser tidak mendukung GPS'));
 
-    let settled = false;
-    const HARD_TIMEOUT_MS = 20000;
-    const hardTimer = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      reject(new Error(iosPwa ? iosTimeoutMsg : 'Timeout mengambil lokasi. Coba lagi atau cek izin lokasi.'));
-    }, HARD_TIMEOUT_MS);
+    let terbaik = null, selesai = false, pantau, jeda;
+    const tutup = (galat) => {
+      if (selesai) return;
+      selesai = true;
+      clearTimeout(jeda); clearTimeout(batas);
+      if (pantau !== undefined) navigator.geolocation.clearWatch(pantau);
+      if (terbaik) resolve(terbaik); else reject(new Error(galat));
+    };
+    const batas = setTimeout(() => tutup(iosPwa ? iosTimeoutMsg : 'Timeout mengambil lokasi. Coba lagi atau cek izin lokasi.'), BATAS_TOTAL);
 
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(hardTimer);
-        resolve({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          akurasi: pos.coords.accuracy,
-        });
+    pantau = navigator.geolocation.watchPosition(
+      ({ coords }) => {
+        if (selesai) return;
+        if (!terbaik) jeda = setTimeout(tutup, TUNGGU_LEBIH_TEPAT);
+        if (!terbaik || coords.accuracy < terbaik.akurasi) {
+          terbaik = { lat: coords.latitude, lng: coords.longitude, akurasi: coords.accuracy };
+        }
+        if (terbaik.akurasi <= CUKUP_TEPAT) tutup();
       },
       (err) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(hardTimer);
-        const map = {
+        if (terbaik) return; // sudah ada bacaan, gangguan sesaat diabaikan
+        tutup({
           1: iosPwa ? iosDeniedMsg : 'Izin lokasi ditolak. Aktifkan di pengaturan browser.',
           2: 'Lokasi tidak tersedia. Cek koneksi GPS.',
           3: iosPwa ? iosTimeoutMsg : 'Timeout mengambil lokasi. Coba lagi.',
-        };
-        reject(new Error(map[err.code] || 'Gagal mengambil lokasi'));
+        }[err.code] || 'Gagal mengambil lokasi');
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
+    if (selesai) navigator.geolocation.clearWatch(pantau); // jawaban datang sebelum nomor pantau diketahui
   });
 }
