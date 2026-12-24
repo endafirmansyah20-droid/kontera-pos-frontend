@@ -66,6 +66,7 @@ export const ownerAPI = {
   // Absensi (Owner view)
   getAbsensiList:      (p)  => api.get('/owner/absensi', { params: p }),
   getAbsensiSummary:   (p)  => api.get('/owner/absensi/summary', { params: p }),
+  setLokasiCabang:     (id, d) => api.patch(`/owner/cabang/${id}/lokasi`, d),
   approveAbsensi:      (id, d) => api.patch(`/owner/absensi/${id}/approve`, d),
   approveLembur:       (lemburId, d) => api.patch(`/owner/absensi/lembur/${lemburId}/approve`, d),
   // Target bulanan per cabang (owner-scoped). Backend meng-upsert dokumen

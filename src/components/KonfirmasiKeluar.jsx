@@ -5,13 +5,16 @@ import { Modal } from './UI';
 
 const KeluarAplikasi = registerPlugin('KeluarAplikasi');
 
+// Layar penuh (kamera absensi) mengisi `kini` supaya tombol kembali HP menutup layar itu dulu.
+export const penanganKembali = { kini: null };
+
 // Hanya di APK: MainActivity mengirim "tombolKembali" saat tombol kembali HP ditekan.
 // Menekan tombol kembali lagi saat peringatan terbuka sama dengan "Batal".
 export default function KonfirmasiKeluar() {
   const [buka, setBuka] = useState(false);
 
   useEffect(() => {
-    const tekan = () => setBuka(b => !b);
+    const tekan = () => (penanganKembali.kini ? penanganKembali.kini() : setBuka(b => !b));
     window.addEventListener('tombolKembali', tekan);
     return () => window.removeEventListener('tombolKembali', tekan);
   }, []);

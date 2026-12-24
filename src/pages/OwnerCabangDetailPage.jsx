@@ -11,6 +11,7 @@ import api, { ownerAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { formatRupiah } from '../utils/helpers';
 import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
+import LokasiAbsen from '../components/LokasiAbsen';
 
 const fmtRp = v => formatRupiah(v || 0);
 
@@ -570,6 +571,8 @@ export default function OwnerCabangDetailPage() {
         <>
           <JudulBagian>Target bulan ini</JudulBagian>
           <TargetCabangSection key={cabang._id} cabang={cabang} />
+          <JudulBagian>Lokasi absen</JudulBagian>
+          <LokasiAbsen key={`lokasi-${cabang._id}`} cabang={cabang} />
         </>
       )}
 

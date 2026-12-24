@@ -289,7 +289,7 @@ function AbsensiDetailModal({ open, onClose, data }) {
     return `https://www.google.com/maps?q=${loc.lat},${loc.lng}`;
   };
 
-  const FotoCard = ({ title, url, jam, lokasi, badgeColor }) => {
+  const FotoCard = ({ title, url, jam, lokasi, badgeColor, wajah }) => {
     if (!url && !jam) return null;
     return (
       <div style={{
@@ -308,8 +308,8 @@ function AbsensiDetailModal({ open, onClose, data }) {
             src={url}
             alt={title}
             style={{
-              width: '100%', borderRadius: 8, objectFit: 'cover',
-              maxHeight: 240, background: '#e2e8f0',
+              width: '100%', borderRadius: 8, objectFit: 'contain',
+              maxHeight: 340, background: '#e2e8f0',
             }}
           />
         ) : (
@@ -321,6 +321,9 @@ function AbsensiDetailModal({ open, onClose, data }) {
           }}>
             <ImageIcon size={20} />
           </div>
+        )}
+        {url && wajah === 'belum' && (
+          <p className="text-xs font-bold rounded-lg px-2 py-1.5 mt-2" style={{ background: '#fef3c7', color: '#92400e' }}>Wajah belum diperiksa, lihat fotonya</p>
         )}
         {gmapsUrl(lokasi) && (
           <a
@@ -380,8 +383,8 @@ function AbsensiDetailModal({ open, onClose, data }) {
 
         {(fotoCheckin || fotoCheckout || jamCheckin || jamCheckout) && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <FotoCard title="CHECK-IN"  url={fotoCheckin}  jam={jamCheckin}  lokasi={lokasiCheckin}  badgeColor="#059669" />
-            <FotoCard title="CHECK-OUT" url={fotoCheckout} jam={jamCheckout} lokasi={lokasiCheckout} badgeColor="#ea580c" />
+            <FotoCard title="CHECK-IN"  url={fotoCheckin}  jam={jamCheckin}  lokasi={lokasiCheckin} wajah={data.checkIn?.wajah}  badgeColor="#059669" />
+            <FotoCard title="CHECK-OUT" url={fotoCheckout} jam={jamCheckout} lokasi={lokasiCheckout} wajah={data.checkOut?.wajah} badgeColor="#ea580c" />
           </div>
         )}
 

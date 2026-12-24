@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { absensiAPI } from '../services/api';
 import { formatDate } from '../utils/helpers';
 import { isIOS, isStandalonePWA } from '../utils/device';
+import { getGPS } from '../utils/gps';
 import { PageHeader, Modal, Loader, EmptyState } from '../components/UI';
 import {
   Clock, MapPin, Camera, LogIn, LogOut, FileText, CalendarDays,
@@ -9,6 +10,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { SlipGajiSaya } from '../components/SlipGaji';
+import KameraAbsensi from '../components/KameraAbsensi';
 
 const STATUS_IZIN_LABEL = {
   izin:  'Izin',
@@ -56,56 +58,6 @@ function compressImage(file, maxWidth = 1280, quality = 0.7) {
     };
     reader.onerror = () => reject(new Error('Gagal membaca file'));
     reader.readAsDataURL(file);
-  });
-}
-
-// Bungkus getCurrentPosition jadi promise dengan hard timeout 20s.
-// Why: di iOS PWA standalone (Home Screen), WebKit punya bug di mana permission
-// dialog gagal muncul dan callback tidak pernah dipanggil — opsi `timeout` di
-// options ikut diabaikan → promise hang selamanya, UI stuck di "Memproses".
-// Guard manual pakai setTimeout memastikan flow selalu resolve/reject.
-function getGPS() {
-  const iosPwa = isIOS() && isStandalonePWA();
-  const iosDeniedMsg =
-    'Izin lokasi ditolak. Buka Settings iPhone → Privacy & Security → Location Services, aktifkan untuk aplikasi ini.';
-  const iosTimeoutMsg =
-    'Timeout mengambil lokasi. Buka Settings iPhone → Privacy & Security → Location Services, pastikan aktif untuk aplikasi ini, lalu coba lagi.';
-
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) return reject(new Error('Browser tidak mendukung GPS'));
-
-    let settled = false;
-    const HARD_TIMEOUT_MS = 20000;
-    const hardTimer = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      reject(new Error(iosPwa ? iosTimeoutMsg : 'Timeout mengambil lokasi. Coba lagi atau cek izin lokasi.'));
-    }, HARD_TIMEOUT_MS);
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(hardTimer);
-        resolve({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          akurasi: pos.coords.accuracy,
-        });
-      },
-      (err) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(hardTimer);
-        const map = {
-          1: iosPwa ? iosDeniedMsg : 'Izin lokasi ditolak. Aktifkan di pengaturan browser.',
-          2: 'Lokasi tidak tersedia. Cek koneksi GPS.',
-          3: iosPwa ? iosTimeoutMsg : 'Timeout mengambil lokasi. Coba lagi.',
-        };
-        reject(new Error(map[err.code] || 'Gagal mengambil lokasi'));
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-    );
   });
 }
 
@@ -601,23 +553,9 @@ export default function AbsensiPage() {
   const [riwayatLembur, setRiwayatLembur] = useState([]);
   const [riwayatLemburLoading, setRiwayatLemburLoading] = useState(false);
 
-  const checkinFileRef  = useRef(null);
-  const checkoutFileRef = useRef(null);
+  const [kamera, setKamera] = useState(null); // 'checkin' | 'checkout' saat kamera terbuka
 
-  // Flag apakah handleFileChange sudah mulai jalan (user pilih foto).
-  // Dipakai oleh window.focus listener di startCapture untuk mendeteksi
-  // user cancel action sheet — kalau focus kembali ke window tapi flag ini
-  // masih false, artinya picker ditutup tanpa pilih file → reset processing.
-  const photoStartedRef = useRef(false);
-
-  // Timer id safety-net (20s) untuk skenario di iOS PWA di mana focus /
-  // visibilitychange TIDAK fire sama sekali saat picker capture=user close
-  // (karena picker jadi in-app modal → WebKit tidak lose focus / hide page).
-  // Di-clear waktu handleFileChange mulai jalan.
-  const safetyNetTimerRef = useRef(null);
-
-  // Deteksi platform sekali per-render; dipakai untuk atur behavior file input
-  // (drop `capture` di iOS) dan menampilkan hint permission khusus iOS-PWA.
+  // Untuk menampilkan petunjuk izin khusus iPhone.
   const iosDevice = isIOS();
   const iosPwaMode = iosDevice && isStandalonePWA();
 
@@ -671,81 +609,15 @@ export default function AbsensiPage() {
     }
   };
 
-  // Tahap 1: klik tombol check-in/out → langsung buka kamera (SYNCHRONOUS).
-  // PENTING: .click() pada <input type=file> HARUS dipanggil synchronous di
-  // dalam user gesture asli. Kalau ada `await` sebelum .click() (mis. await
-  // getGPS()), Safari/WebKit — terutama di PWA standalone — akan silently
-  // reject membuka picker/kamera: tidak error, tidak popup, stuck selamanya.
-  // Chrome/Android lebih longgar tapi kita samakan flow buat konsistensi.
-  // GPS dipindah ke handleFileChange (setelah user selesai motret).
-  const startCapture = (mode) => {
+  // Foto dari kamera sudah diperiksa wajahnya → ambil GPS → kirim
+  const kirimAbsen = async (mode, blob, diperiksa) => {
+    setKamera(null);
     setProcessing(mode);
-    photoStartedRef.current = false;
-    const ref = mode === 'checkin' ? checkinFileRef : checkoutFileRef;
-
-    // Deteksi user cancel picker: `<input type=file>` TIDAK fire `onChange`
-    // kalau user tap Cancel. Register 2 event, yang duluan fire menang:
-    //   • `focus` — reliable di desktop/Android
-    //   • `visibilitychange` — di iOS PWA sering fire lebih dulu dari focus
-    //     saat kamera app close & PWA jadi visible lagi
-    // Setelah trigger, tunggu 250ms untuk kasih handleFileChange kesempatan
-    // set photoStartedRef (normalnya fire dalam beberapa ms setelah user
-    // pilih file). Kalau flag masih false → user cancel, reset processing.
-    let armed = true;
-    const onFire = () => {
-      if (!armed) return;
-      armed = false;
-      window.removeEventListener('focus', onFire);
-      document.removeEventListener('visibilitychange', onVisibility);
-      setTimeout(() => {
-        if (!photoStartedRef.current) setProcessing(null);
-      }, 250);
-    };
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') onFire();
-    };
-    window.addEventListener('focus', onFire);
-    document.addEventListener('visibilitychange', onVisibility);
-
-    // Safety-net: kalau dalam 20 detik handleFileChange belum jalan (event
-    // fast-path gagal fire, misal di iOS PWA capture=user), paksa reset.
-    // 20s pilih sebagai kompromi: cukup pendek supaya stuck-user tidak
-    // sampai reload, cukup panjang supaya tidak interrupt normal camera
-    // flow (framing → snap → confirm biasanya <15s). Non-fatal kalau
-    // fire di tengah alur normal: handleFileChange tetap complete.
-    safetyNetTimerRef.current = setTimeout(() => {
-      safetyNetTimerRef.current = null;
-      if (!photoStartedRef.current) {
-        armed = false;
-        window.removeEventListener('focus', onFire);
-        document.removeEventListener('visibilitychange', onVisibility);
-        setProcessing(null);
-      }
-    }, 20000);
-
-    ref.current?.click();
-  };
-
-  // Tahap 2: user pilih/ambil foto → ambil GPS → kompres → submit
-  const handleFileChange = async (mode, e) => {
-    photoStartedRef.current = true; // signal ke cancel-detector: jangan reset
-    if (safetyNetTimerRef.current) {
-      clearTimeout(safetyNetTimerRef.current);
-      safetyNetTimerRef.current = null;
-    }
-    const file = e.target.files?.[0];
-    // Reset value biar bisa pilih file sama lagi nanti
-    e.target.value = '';
-    if (!file) {
-      setProcessing(null);
-      return;
-    }
-
     try {
       const gps = await getGPS();
-      const blob = await compressImage(file);
       const fd = new FormData();
       fd.append('foto', blob, 'absensi.jpg');
+      if (diperiksa) fd.append('wajah', 'terlihat');
       fd.append('lat', String(gps.lat));
       fd.append('lng', String(gps.lng));
       fd.append('akurasi', String(gps.akurasi));
@@ -758,13 +630,7 @@ export default function AbsensiPage() {
     } catch (err) {
       // Bedakan error GPS/kompresi (Error murni) vs error API (punya err.response)
       if (err.response) {
-        const meta = err.response.data?.meta;
-        const msg  = err.response.data?.message || 'Gagal memproses absensi';
-        if (err.response.status === 400 && meta?.jarak != null) {
-          toast.error(`${msg} (jarak ${Math.round(meta.jarak)}m dari lokasi cabang)`, { duration: 6000 });
-        } else {
-          toast.error(msg);
-        }
+        toast.error(err.response.data?.message || 'Gagal memproses absensi', { duration: err.response.data?.meta?.jarak != null ? 7000 : 4000 });
       } else {
         toast.error(err.message || 'Gagal memproses absensi');
       }
@@ -805,7 +671,7 @@ export default function AbsensiPage() {
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <button
-                onClick={() => startCapture('checkin')}
+                onClick={() => setKamera('checkin')}
                 disabled={!belumCheckin || processing !== null}
                 className="btn bg-green-600 text-white hover:bg-green-700 justify-center py-3 disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -816,7 +682,7 @@ export default function AbsensiPage() {
               </button>
 
               <button
-                onClick={() => startCapture('checkout')}
+                onClick={() => setKamera('checkout')}
                 disabled={!bisaCheckout || processing !== null}
                 className="btn bg-orange-600 text-white hover:bg-orange-700 justify-center py-3 disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -844,27 +710,6 @@ export default function AbsensiPage() {
                 <span>Ajukan Lembur</span>
               </button>
             </div>
-
-            {/* Hidden file inputs — `capture="user"` skip action sheet dan
-                langsung buka kamera depan (selfie) di mobile. Aman dipakai di
-                iOS PWA sekarang karena root cause bug lama (await sebelum
-                .click() → picker tidak pernah buka) sudah difix. */}
-            <input
-              ref={checkinFileRef}
-              type="file"
-              accept="image/*"
-              capture="user"
-              className="hidden"
-              onChange={(e) => handleFileChange('checkin', e)}
-            />
-            <input
-              ref={checkoutFileRef}
-              type="file"
-              accept="image/*"
-              capture="user"
-              className="hidden"
-              onChange={(e) => handleFileChange('checkout', e)}
-            />
 
             <div className="mt-3 flex items-start gap-2 text-xs text-slate-500 dark:text-slate-400">
               <MapPin size={12} className="mt-0.5 flex-shrink-0" />
@@ -1042,6 +887,14 @@ export default function AbsensiPage() {
             )}
           </div>
         </div>
+      )}
+
+      {kamera && (
+        <KameraAbsensi
+          judul={kamera === 'checkin' ? 'Check-In' : 'Check-Out'}
+          onTutup={() => setKamera(null)}
+          onFoto={(blob, diperiksa) => kirimAbsen(kamera, blob, diperiksa)}
+        />
       )}
 
       <IzinModal

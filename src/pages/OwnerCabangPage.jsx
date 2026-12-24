@@ -197,6 +197,12 @@ function CabangCard({ c, idx, onOpen, onToggle, onPerpanjang }) {
         </div>
       )}
 
+      {c.lokasi !== undefined && c.lokasi?.lat == null && (
+        <p className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-bold rounded-lg px-2 py-1" style={{ background: '#fef3c7', color: '#92400e' }}>
+          <MapPin size={12} /> Lokasi absen belum disimpan
+        </p>
+      )}
+
       {/* Row 4 (conditional): Perpanjang */}
       {showPerpanjang && (
         <div className="mt-3">
