@@ -42,6 +42,7 @@ const LANGKAH = [
 
 const TANYA = [
   { q: 'Bisa dipakai di HP Android biasa?',      a: 'Bisa, lewat browser atau aplikasi Android. Cetak struk Bluetooth memakai aplikasi Android.' },
+  { q: 'Harus punya karyawan dulu?',             a: 'Tidak. Anda bisa berjualan langsung dari akun pemilik. Menerima servis HP dan tutup kas juga bisa. Akun karyawan dibuat kalau ada yang membantu, lengkap dengan absensinya.' },
   { q: 'Punya beberapa cabang, bayarnya berapa?', a: 'Tetap Rp49.000 sebulan untuk semua cabang.' },
   { q: 'Setelah 30 hari gratis bagaimana?',      a: 'Lanjut dengan Rp49.000 sebulan bila cocok. Tidak ada kartu yang ditagih otomatis.' },
   { q: 'Kalau bingung, tanya ke siapa?',         a: 'Hubungi kami lewat WhatsApp di 0882-1015-2625.' },

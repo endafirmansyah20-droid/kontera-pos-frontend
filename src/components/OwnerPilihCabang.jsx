@@ -11,7 +11,7 @@ import { PANEL_STYLE } from '../utils/ownerTheme';
 //   formulir yang sedang terbuka tidak terbawa saat pindah cabang.
 // - `wajibPilih` (halaman Transaksi): tanpa "Semua Cabang"; owner dengan satu cabang
 //   langsung masuk ke cabang itu.
-export default function OwnerPilihCabang({ renderSemua, renderCabang, wajibPilih = false }) {
+export default function OwnerPilihCabang({ renderSemua, renderCabang, wajibPilih = false, petunjuk = 'Pilih cabang tempat Anda berjualan.' }) {
   const [params, setParams] = useSearchParams();
   const cabangId = params.get('cabang') || '';
   const [daftar, setDaftar] = useState([]);
@@ -51,7 +51,7 @@ export default function OwnerPilihCabang({ renderSemua, renderCabang, wajibPilih
             <option key={c._id} value={c._id}>{c.nama}{c.isActive === false ? ' (nonaktif)' : ''}</option>
           ))}
         </select>
-        {!cabang && <p className="text-xs text-slate-600">{wajibPilih ? 'Pilih cabang tempat Anda berjualan.' : 'Pilih satu cabang untuk mengedit.'}</p>}
+        {!cabang && <p className="text-xs text-slate-600">{wajibPilih ? petunjuk : 'Pilih satu cabang untuk mengedit.'}</p>}
       </div>}
 
       {cabang ? (

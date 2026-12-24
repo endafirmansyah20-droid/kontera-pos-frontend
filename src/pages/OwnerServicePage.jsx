@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  RefreshCw, Wrench, Package, DollarSign, TrendingUp, AlertTriangle,
-  Clock, MessageSquare, Users, Search, ChevronRight, Smartphone,
+  RefreshCw, Wrench, DollarSign, Search, ChevronRight, ClipboardList,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -9,12 +8,12 @@ import { useAuth } from '../context/AuthContext';
 import useCabangTerpilih from '../hooks/useCabangTerpilih';
 import { formatRupiah, formatDateTime } from '../utils/helpers';
 import { Modal, Loader } from '../components/UI';
-import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
+import OwnerKerjaCabang from '../components/OwnerKerjaCabang';
+import ServicePage from './ServicePage';
+import { PANEL_STYLE, CARD_BG, HERO_STYLE } from '../utils/ownerTheme';
 import KeuanganServisOwner from '../components/KeuanganServisOwner';
 
 // ── Theme ──────────────────────────────────────────────────────
-const PALETTE = ['#2563eb','#047857','#b45309','#7c3aed','#c026d3','#0d9488','#ea580c'];
-
 const fmtRp = v => formatRupiah(v || 0);
 
 const PERIODS = [
@@ -23,13 +22,15 @@ const PERIODS = [
   ['30',    '30 Hari'],
   ['month', 'Bulan Ini'],
 ];
+const NAMA_PERIODE = { today: 'hari ini', 7: '7 hari terakhir', 30: '30 hari terakhir', month: 'bulan ini' };
 
-// Empat status yang direkap (antrian sengaja di-skip sesuai spec).
+// `color` untuk tulisan, `batang` untuk bar dan titik.
 const STATUS_ITEMS = [
-  { key: 'proses',  label: 'Dikerjakan', color: '#2563eb' },
-  { key: 'selesai', label: 'Selesai',    color: '#047857' },
-  { key: 'diambil', label: 'Diambil',    color: '#7c3aed' },
-  { key: 'batal',   label: 'Batal',      color: '#dc2626' },
+  { key: 'antrian', label: 'Antrian',    color: '#92400e', batang: '#f59e0b' },
+  { key: 'proses',  label: 'Dikerjakan', color: '#1d4ed8', batang: '#3b82f6' },
+  { key: 'selesai', label: 'Selesai',    color: '#166534', batang: '#22c55e' },
+  { key: 'diambil', label: 'Diambil',    color: '#6d28d9', batang: '#8b5cf6' },
+  { key: 'batal',   label: 'Batal',      color: '#b91c1c', batang: '#ef4444' },
 ];
 const STATUS_META = Object.fromEntries(STATUS_ITEMS.map(s => [s.key, s]));
 
@@ -51,13 +52,6 @@ function formatDuration(hours) {
   const days = Math.floor(h / 24);
   const remH = Math.round(h - days * 24);
   return remH > 0 ? `${days} hari ${remH} jam` : `${days} hari`;
-}
-
-function initials(name = '') {
-  const parts = String(name).trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '?';
-  if (parts.length === 1) return parts[0][0].toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
 // ── UI primitives ──────────────────────────────────────────────
@@ -91,46 +85,34 @@ function PeriodSel({ value, onChange }) {
   );
 }
 
-// ── Metric Card ────────────────────────────────────────────────
-function MetricCard({ label, value, sub, icon: Icon, accent = 'violet', compact = false, footer }) {
-  const isAmber   = accent === 'amber';
-  const isGreen   = accent === 'green';
-  const isRed     = accent === 'red';
-  const badgeBg   = isAmber ? 'rgba(239,159,39,0.25)'
-                  : isGreen ? 'rgba(16,185,129,0.25)'
-                  : isRed   ? 'rgba(248,113,113,0.25)'
-                            : 'rgba(127,119,221,0.25)';
-  const accentLight = isAmber ? '#b45309'
-                    : isGreen ? '#047857'
-                    : isRed   ? '#dc2626'
-                              : '#7c3aed';
+// ── Banner: omset servis paling menonjol, 3 angka pendukung ─────
+function HeroServis({ periode, omset, dibayar, stats }) {
   return (
-    <div style={{
-      background: CARD_BG,
-      border: '1px solid #e2e8f0',
-      borderRadius: 12,
-      padding: compact ? 12 : 16,
-    }}>
-      <div style={{
-        width: compact ? 30 : 36, height: compact ? 30 : 36, borderRadius: 8,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: badgeBg, color: accentLight, marginBottom: compact ? 8 : 12,
-      }}>
-        <Icon size={compact ? 15 : 18} />
+    <section className="rounded-2xl p-4 sm:p-6 text-white grid gap-4 lg:grid-cols-[auto_1fr] lg:gap-7 lg:items-center" style={HERO_STYLE}>
+      <div className="min-w-0">
+        <h2 className="text-sm font-semibold text-pink-100">Omset servis {periode}</h2>
+        <p className="text-3xl lg:text-4xl font-extrabold tracking-tight leading-tight mt-1 break-words">{fmtRp(omset)}</p>
+        <p className="text-sm text-pink-100 mt-1">{dibayar > 0 ? `${dibayar} servis sudah dibayar` : 'Belum ada servis yang dibayar'}</p>
       </div>
-      <p style={{
-        fontSize: 11, fontWeight: 600, letterSpacing: '0.05em',
-        color: accentLight, margin: 0,
-      }}>{label}</p>
-      <p className="break-all" style={{
-        fontSize: compact ? 15 : 18, fontWeight: 700, lineHeight: 1.2,
-        color: '#1e293b', margin: '4px 0 0',
-      }}>{value}</p>
-      {sub && <p style={{
-        fontSize: 11, color: '#64748b', margin: '4px 0 0',
-      }}>{sub}</p>}
-      {footer}
-    </div>
+      <dl className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        {stats.map(([label, nilai], i) => (
+          <div key={label} className={`flex flex-col-reverse justify-end rounded-xl px-3 py-2.5 sm:px-4 sm:py-3 min-w-0 ${i === 0 ? 'col-span-2 sm:col-span-1' : ''}`}
+            style={{ background: 'rgba(255,255,255,0.14)' }}>
+            <dt className="text-xs font-semibold text-pink-100">{label}</dt>
+            <dd className="text-base sm:text-lg font-extrabold leading-snug break-words">{nilai}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function Kartu({ judul, children }) {
+  return (
+    <section className="rounded-2xl p-4 sm:p-5 border border-white shadow-sm min-w-0" style={{ background: CARD_BG }}>
+      <h2 className="text-base font-extrabold text-slate-800 mb-3">{judul}</h2>
+      {children}
+    </section>
   );
 }
 
@@ -141,186 +123,86 @@ function StatusBadge({ status }) {
     <span style={{
       display: 'inline-flex', alignItems: 'center',
       padding: '2px 8px', borderRadius: 999,
-      fontSize: 10, fontWeight: 700,
+      fontSize: 11.5, fontWeight: 700,
       color: meta.color,
-      background: `${meta.color}22`,
-      border: `0.5px solid ${meta.color}55`,
+      background: `${meta.batang || meta.color}2e`,
+      border: `1px solid ${meta.batang || meta.color}66`,
       whiteSpace: 'nowrap',
     }}>{meta.label}</span>
   );
 }
 
-// ── Status Breakdown row ───────────────────────────────────────
-function StatusBreakdown({ counts }) {
+// ── Semua status dalam satu batang ──────────────────────────────
+function StatusServis({ counts, total, periode }) {
+  const isi = STATUS_ITEMS.map(s => ({ ...s, n: counts?.[s.key] ?? 0 }));
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      {STATUS_ITEMS.map((s, i) => {
-        const count = counts?.[s.key] ?? 0;
-        return (
-          <div key={s.key} style={{
-            background: CARD_BG,
-            border: '1px solid #e2e8f0',
-            borderRadius: 12, padding: 14,
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          }}>
-            <div>
-              <p style={{
-                fontSize: 10, fontWeight: 600, letterSpacing: '0.05em',
-                color: s.color, margin: 0,
-              }}>{s.label.toUpperCase()}</p>
-              <p style={{
-                fontSize: 22, fontWeight: 800, color: '#1e293b', margin: '2px 0 0', lineHeight: 1.1,
-              }}>{count}</p>
-            </div>
-            <div style={{
-              width: 34, height: 34, borderRadius: 8,
-              background: `${s.color}22`,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <div style={{ width: 10, height: 10, borderRadius: '50%', background: s.color }} />
-            </div>
+    <Kartu judul={total > 0 ? `${total} servis masuk ${periode}` : `Belum ada servis masuk ${periode}`}>
+      <div className="flex gap-[3px] h-3.5 rounded-md overflow-hidden bg-pink-100" aria-hidden="true">
+        {isi.filter(s => s.n > 0).map(s => <div key={s.key} className="rounded" style={{ flex: s.n, background: s.batang }} />)}
+      </div>
+      <dl className="grid grid-cols-5 gap-1 mt-3">
+        {isi.map(s => (
+          <div key={s.key} className="flex flex-col items-center min-w-0">
+            <dt className="order-3 text-[11px] sm:text-sm font-semibold text-slate-600">{s.label}</dt>
+            <dd className="order-2 text-2xl font-extrabold text-slate-800 leading-tight">{s.n}</dd>
+            <span className="order-1 w-2.5 h-2.5 rounded-full mb-1" style={{ background: s.batang }} aria-hidden="true" />
           </div>
-        );
-      })}
-    </div>
+        ))}
+      </dl>
+    </Kartu>
   );
 }
 
-// ── Top Keluhan ─────────────────────────────────────────────────
-function TopKeluhanPanel({ rows }) {
-  const data = Array.isArray(rows) ? rows : [];
+// ── Peringkat dengan bar: keluhan & teknisi ─────────────────────
+// `rows`: [{ nama, nilai, teks, ket }]
+function Peringkat({ judul, rows, warna, kosong }) {
+  const tertinggi = Math.max(...rows.map(r => r.nilai), 1);
   return (
-    <GradientPanel>
-      <div className="flex items-center gap-2 mb-3">
-        <MessageSquare size={14} style={{ color: '#7c3aed' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Top Keluhan</h4>
-      </div>
-      {data.length === 0 ? (
-        <div className="py-6 text-center">
-          <p className="text-xs" style={{ color: '#64748b' }}>Belum ada data keluhan</p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {data.slice(0, 6).map((r, i) => {
-            const name = r.label || r.kategori || r.kata || r._id || '—';
-            const count = r.count ?? r.jumlah ?? 0;
-            const color = PALETTE[i % PALETTE.length];
-            return (
-              <div key={`${name}-${i}`} className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-4 h-4 rounded flex items-center justify-center text-[9px] font-bold shrink-0"
-                    style={{ background: color + '33', color }}>
-                    {i + 1}
-                  </span>
-                  <span className="text-xs truncate" style={{ color: '#1e293b' }} title={name}>
-                    {name}
-                  </span>
-                </div>
-                <p className="text-xs font-bold shrink-0" style={{ color: '#1e293b' }}>{count}x</p>
+    <Kartu judul={judul}>
+      {rows.length === 0 ? <p className="text-sm text-slate-600 py-3">{kosong}</p> : (
+        <ol className="space-y-3">
+          {rows.slice(0, 6).map((r, i) => (
+            <li key={`${r.nama}-${i}`}>
+              <div className="flex items-baseline justify-between gap-3 text-sm font-bold text-slate-800">
+                <span className="min-w-0 break-words">{r.nama}{r.ket && <span className="ml-1.5 text-xs font-medium text-slate-600">{r.ket}</span>}</span>
+                <span className="whitespace-nowrap">{r.teks}</span>
               </div>
-            );
-          })}
-        </div>
-      )}
-    </GradientPanel>
-  );
-}
-
-// ── Performa Teknisi ────────────────────────────────────────────
-function PerformaTeknisiPanel({ rows }) {
-  const data = Array.isArray(rows) ? rows : [];
-  return (
-    <GradientPanel>
-      <div className="flex items-center gap-2 mb-3">
-        <Users size={14} style={{ color: '#7c3aed' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Performa Teknisi</h4>
-      </div>
-      {data.length === 0 ? (
-        <div className="py-6 text-center">
-          <p className="text-xs mb-1" style={{ color: '#475569', fontWeight: 600 }}>
-            Belum ada data teknisi
-          </p>
-          <p className="text-[11px]" style={{ color: '#64748b' }}>
-            Pastikan teknisi dipilih saat input service baru
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {data.slice(0, 6).map((r, i) => {
-            const name  = r.nama || r.name || '—';
-            const count = r.jumlahTx ?? r.count ?? r.jumlah ?? 0;
-            const omset = r.omset ?? r.total ?? 0;
-            const color = PALETTE[i % PALETTE.length];
-            return (
-              <div key={`${r._id || name}-${i}`} className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0"
-                    style={{ background: color + '33', color, border: `0.5px solid ${color}55` }}>
-                    {initials(name)}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold truncate" style={{ color: '#1e293b' }} title={name}>
-                      {name}
-                    </p>
-                    <p className="text-[10px]" style={{ color: '#64748b' }}>{count} unit</p>
-                  </div>
-                </div>
-                <p className="text-xs font-bold shrink-0" style={{ color: '#1e293b' }}>{fmtRp(omset)}</p>
+              <div className="h-2 rounded-full bg-pink-100 mt-1 overflow-hidden" aria-hidden="true">
+                <div className="h-full rounded-full" style={{ width: `${(r.nilai / tertinggi) * 100}%`, background: warna }} />
               </div>
-            );
-          })}
-        </div>
+            </li>
+          ))}
+        </ol>
       )}
-    </GradientPanel>
+    </Kartu>
   );
 }
 
 // ── Service Terbaru list ────────────────────────────────────────
 function ServiceRow({ item, onClick }) {
-  const device = [item.deviceBrand, item.deviceModel].filter(Boolean).join(' ') || '—';
+  const device = [item.deviceBrand, item.deviceModel].filter(Boolean).join(' ') || 'HP tanpa merek';
   const total  = item.totalCost ?? ((item.partsCost || 0) + (item.serviceFee || 0));
   return (
-    <div onClick={onClick}
-      className="grid grid-cols-[auto_1fr_auto] gap-3 items-center px-3 py-3 rounded-xl"
-      style={{
-        background: '#f8fafc',
-        border: '1px solid #e2e8f0',
-        cursor: 'pointer',
-        transition: 'background 0.15s',
-      }}
-      onMouseEnter={e => e.currentTarget.style.background = '#f1f5f9'}
-      onMouseLeave={e => e.currentTarget.style.background = '#f8fafc'}
-    >
-      <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
-        style={{ background: 'rgba(127,119,221,0.25)', color: '#7c3aed' }}>
-        <Smartphone size={15} />
-      </div>
-      <div className="min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <p className="text-sm font-semibold truncate" style={{ color: '#1e293b' }}>{device}</p>
+    <li className="border-t border-pink-100 first:border-t-0">
+      <button type="button" onClick={onClick}
+        className="w-full text-left flex items-center gap-3 py-3 px-2 -mx-2 rounded-lg hover:bg-white transition-colors" style={{ width: 'calc(100% + 16px)' }}>
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-bold text-slate-800 break-words">{device}</span>
+          <span className="block text-[13px] text-slate-600 truncate">{[item.customerName, item.complaint].filter(Boolean).join(', ')}</span>
+        </span>
+        <span className="flex flex-col items-end gap-1 flex-shrink-0">
+          <span className="text-sm font-bold text-slate-800">{fmtRp(total)}</span>
           <StatusBadge status={item.status} />
-        </div>
-        <p className="text-[11px] truncate mt-0.5" style={{ color: '#475569' }}>
-          {item.customerName || '—'}
-          {item.complaint ? <span style={{ color: '#64748b' }}> · {item.complaint}</span> : null}
-        </p>
-      </div>
-      <div className="flex items-center gap-2 shrink-0">
-        <p className="text-sm font-bold" style={{ color: '#1e293b' }}>{fmtRp(total)}</p>
-        <ChevronRight size={14} style={{ color: '#64748b' }} />
-      </div>
-    </div>
+        </span>
+        <ChevronRight size={16} className="text-slate-500 flex-shrink-0" aria-hidden="true" />
+      </button>
+    </li>
   );
 }
 
 function ServiceTerbaruPanel({ list, loading, search, onSearch, statusFilter, onStatusFilter, onRowClick }) {
   return (
-    <GradientPanel>
-      <div className="flex items-center gap-2 mb-3">
-        <Wrench size={14} style={{ color: '#7c3aed' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Service Terbaru</h4>
-      </div>
-
+    <Kartu judul="Servis terbaru">
       {/* Search + status filter */}
       <div className="flex flex-col sm:flex-row gap-2 mb-3">
         <div className="relative flex-1 min-w-0">
@@ -331,7 +213,7 @@ function ServiceTerbaruPanel({ list, loading, search, onSearch, statusFilter, on
           <input
             value={search}
             onChange={e => onSearch(e.target.value)}
-            placeholder="Cari device, customer, invoice..."
+            placeholder="Cari nama atau tipe HP" aria-label="Cari servis"
             style={{
               width: '100%',
               background: '#fff',
@@ -342,7 +224,7 @@ function ServiceTerbaruPanel({ list, loading, search, onSearch, statusFilter, on
             }}
           />
         </div>
-        <select value={statusFilter} onChange={e => onStatusFilter(e.target.value)}
+        <select aria-label="Status servis" value={statusFilter} onChange={e => onStatusFilter(e.target.value)}
           style={{
             background: '#fff',
             border: '1px solid #e2e8f0',
@@ -362,16 +244,16 @@ function ServiceTerbaruPanel({ list, loading, search, onSearch, statusFilter, on
         </div>
       ) : list.length === 0 ? (
         <div className="py-8 text-center">
-          <p className="text-xs" style={{ color: '#64748b' }}>Tidak ada servis masuk pada periode ini</p>
+          <p className="text-sm text-slate-600">{search || statusFilter ? 'Tidak ada servis yang cocok' : 'Tidak ada servis masuk pada periode ini'}</p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <ul>
           {list.map(item => (
             <ServiceRow key={item._id} item={item} onClick={() => onRowClick(item)} />
           ))}
-        </div>
+        </ul>
       )}
-    </GradientPanel>
+    </Kartu>
   );
 }
 
@@ -440,7 +322,7 @@ function ServiceDetailModal({ item, onClose }) {
 export default function OwnerServicePage() {
   const { user } = useAuth();
   const [detail, setDetail] = useState(null);
-  const [tab, setTab]       = useState('ringkasan'); // 'ringkasan' | 'keuangan'
+  const [tab, setTab]       = useState('ringkasan'); // 'ringkasan' | 'keuangan' | 'kelola'
   const [muatUlang, setMuatUlang] = useState(0);
 
   const [activeCabangs, setActiveCabangs] = useState([]);
@@ -503,6 +385,12 @@ export default function OwnerServicePage() {
   useEffect(() => { if (user) loadCabangs(); }, [user, loadCabangs]);
   useEffect(() => { if (user) loadSummaryAndAnalytics(); }, [user, loadSummaryAndAnalytics]);
 
+  // Kembali dari Kelola Servis: angkanya mungkin sudah berubah
+  const gantiTab = (k) => {
+    if (tab === 'kelola' && k !== 'kelola') handleRefreshAll();
+    setTab(k);
+  };
+
   // Debounce search supaya tidak nembak endpoint tiap keystroke.
   useEffect(() => {
     if (!user) return;
@@ -529,25 +417,32 @@ export default function OwnerServicePage() {
   const avgH         = summary?.avgDurationHours;
   const avgN         = summary?.avgDurationSampleSize ?? 0;
   const statusCount  = summary?.statusCount ?? {};
+  const namaPeriode  = NAMA_PERIODE[range];
 
   return (
     <div className="p-4 lg:p-6 max-w-6xl mx-auto pb-24 lg:pb-6">
 
       {/* ── Tab ── */}
       <div className="flex gap-2 mb-3 overflow-x-auto">
-        {[['ringkasan', 'Ringkasan', Wrench], ['keuangan', 'Keuangan Servis', DollarSign]].map(([k, l, Icon]) => (
-          <button key={k} type="button" onClick={() => setTab(k)} aria-pressed={tab === k}
-            className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold whitespace-nowrap"
+        {[['ringkasan', 'Ringkasan', Wrench], ['keuangan', 'Keuangan', DollarSign], ['kelola', 'Kelola', ClipboardList]].map(([k, l, Icon]) => (
+          <button key={k} type="button" onClick={() => gantiTab(k)} aria-pressed={tab === k}
+            className="flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-xl px-2 sm:px-4 py-2.5 text-sm font-semibold whitespace-nowrap"
             style={{
               background: tab === k ? '#2563eb' : '#fff',
               color:      tab === k ? '#fff' : '#475569',
               border: `1px solid ${tab === k ? '#2563eb' : '#e2e8f0'}`,
             }}>
-            <Icon size={15} /> {l}
+            <Icon size={15} /> <span>{l}{k !== 'ringkasan' && <span className="hidden sm:inline"> Servis</span>}</span>
           </button>
         ))}
       </div>
 
+      {/* Owner menerima & mengurus servis sendiri, memakai halaman yang sama dengan karyawan */}
+      {tab === 'kelola' ? (
+        <OwnerKerjaCabang judul="Mau mengurus servis di cabang mana?" petunjuk="Pilih cabang tempat servisnya.">
+          {(cabang) => <ServicePage cabang={cabang} />}
+        </OwnerKerjaCabang>
+      ) : <>
       {/* ── Header ── */}
       <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
         <PeriodSel value={range} onChange={setRange} />
@@ -591,41 +486,23 @@ export default function OwnerServicePage() {
       ) : (
         <div className="space-y-4">
 
-          {/* ── Metric cards ── */}
-          <GradientPanel>
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-              <MetricCard label="TOTAL UNIT"     value={totalUnit} sub="servis masuk"
-                icon={Package}       accent="violet" />
-              <MetricCard label="OMSET"          value={fmtRp(omset)} sub={`${jumlahDibayar} servis dibayar`}
-                icon={DollarSign}    accent="green" />
-              <MetricCard label="LABA"           value={fmtRp(laba)} sub="biaya servis − sparepart"
-                icon={TrendingUp}    accent="amber" />
-              <MetricCard label="BELUM SELESAI"  value={belumSelesai}
-                icon={AlertTriangle} accent="red" />
-              <MetricCard label="RATA-RATA PENGERJAAN"
-                value={formatDuration(avgH)}
-                icon={Clock} accent="violet" compact
-                footer={avgN > 0 && avgN < 3 ? (
-                  <p style={{
-                    fontSize: 10, color: '#64748b',
-                    margin: '4px 0 0', fontStyle: 'italic',
-                  }}>berdasarkan {avgN} transaksi</p>
-                ) : avgN >= 3 ? (
-                  <p style={{
-                    fontSize: 10, color: '#64748b', margin: '4px 0 0',
-                  }}>dari {avgN} transaksi</p>
-                ) : null}
-              />
-            </div>
-          </GradientPanel>
-
-          {/* ── Status breakdown ── */}
-          <StatusBreakdown counts={statusCount} />
-
-          {/* ── Top Keluhan + Performa Teknisi ── */}
+          <HeroServis periode={namaPeriode} omset={omset} dibayar={jumlahDibayar} stats={[
+            ['Laba', fmtRp(laba)],
+            ['Belum selesai', belumSelesai],
+            ['Rata-rata pengerjaan', avgN > 0 ? formatDuration(avgH) : 'Belum ada'],
+          ]} />
+          <StatusServis counts={statusCount} total={totalUnit} periode={namaPeriode} />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <TopKeluhanPanel   rows={analytics?.topKeluhan} />
-            <PerformaTeknisiPanel rows={analytics?.performaTeknisi} />
+            <Peringkat judul="Keluhan terbanyak" warna="#c0398f" kosong="Belum ada keluhan pada periode ini"
+              rows={(analytics?.topKeluhan || []).map(r => {
+                const n = r.count ?? r.jumlah ?? 0;
+                return { nama: r.label || r.kategori || r.kata || r._id || 'Lainnya', nilai: n, teks: `${n} servis` };
+              })} />
+            <Peringkat judul="Hasil per teknisi" warna="#3b82f6" kosong="Belum ada. Pilih teknisi saat menerima servis supaya hasilnya muncul di sini."
+              rows={(analytics?.performaTeknisi || []).map(r => {
+                const n = r.omset ?? r.total ?? 0;
+                return { nama: r.nama || r.name || 'Tanpa nama', nilai: n, teks: fmtRp(n), ket: `${r.jumlahTx ?? r.count ?? r.jumlah ?? 0} servis` };
+              }).sort((a, b) => b.nilai - a.nilai)} />
           </div>
 
           {/* ── Service Terbaru ── */}
@@ -640,6 +517,7 @@ export default function OwnerServicePage() {
           />
         </div>
       )}
+      </>}
       {detail && <ServiceDetailModal item={detail} onClose={() => setDetail(null)} />}
     </div>
   );

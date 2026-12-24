@@ -89,7 +89,7 @@ export default function RegisterPage() {
           {step === 1 && (
             <form noValidate onSubmit={(e) => { e.preventDefault(); nextStep(); }}>
               <h2>Buat akun pemilik</h2>
-              <p className="ket">Akun ini untuk Anda. Akun karyawan bisa dibuat nanti.</p>
+              <p className="ket">Akun ini untuk Anda, dan bisa langsung dipakai berjualan. Akun karyawan bisa dibuat nanti.</p>
               <Kolom id="daftar-nama" label="Nama lengkap" icon={User} type="text" autoComplete="name" value={form.name} onChange={e=>set('name',e.target.value)} />
               <Kolom id="daftar-email" label="Email" icon={Mail} type="email" autoComplete="email" value={form.email} onChange={e=>set('email',e.target.value)} />
               <Kolom id="daftar-username" label="Username" icon={AtSign} type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={form.username} onChange={e=>set('username',e.target.value)} />
@@ -121,7 +121,7 @@ export default function RegisterPage() {
             <div className="berhasil">
               <span className="centang"><Check size={34} strokeWidth={3} aria-hidden="true" /></span>
               <h2>Akun berhasil dibuat</h2>
-              <p className="ket">{form.namaToko} sudah terdaftar. Ikuti panduan singkat untuk mengisi barang, saldo, dan akun kasir.</p>
+              <p className="ket">{form.namaToko} sudah terdaftar. Ikuti panduan singkat untuk mengisi barang dan saldo, lalu mulai berjualan.</p>
               <button type="button" className="masuk" onClick={bukaPanduan}>Lihat cara memulai</button>
             </div>
           )}

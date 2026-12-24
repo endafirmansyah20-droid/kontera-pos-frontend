@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Package, Wallet, Users, Banknote, Landmark, Smartphone, Server,
-  Lightbulb, Download, ChevronRight, LayoutDashboard,
+  Lightbulb, Download, ChevronRight, LayoutDashboard, ShoppingCart,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Kanopi } from '../components/TokoKontera';
@@ -28,13 +28,13 @@ const HALAMAN = [
   {
     nama: 'Persiapan',
     judul: (toko) => `${toko} siap ditata`,
-    antar: 'Ada empat hal yang perlu diisi sebelum mulai berjualan. Siapkan dulu catatannya supaya sekali jalan langsung selesai.',
+    antar: 'Isi barang dan saldo dulu, setelah itu Anda sudah bisa berjualan. Siapkan catatannya supaya sekali jalan langsung selesai.',
     isi: (
       <Cara langkah={[
         <>Masukkan barang yang dijual</>,
         <>Isi saldo awal: uang di laci, bank, e-wallet, dan server pulsa</>,
-        <>Buat akun untuk kasir</>,
-        <>Kasir masuk dan mulai berjualan</>,
+        <>Buat akun karyawan, kalau ada yang membantu</>,
+        <>Mulai berjualan, dari akun Anda atau akun karyawan</>,
       ]} />
     ),
     contoh: (
@@ -43,7 +43,7 @@ const HALAMAN = [
         <Baris icon={Package} nama="Daftar barang" ket="Nama, harga beli, harga jual, jumlah" />
         <Baris icon={Banknote} nama="Uang di laci" ket="Hitung uang tunai sekarang" />
         <Baris icon={Wallet} nama="Saldo setiap akun" ket="Bank, e-wallet, dan server pulsa" />
-        <Baris icon={Users} nama="Nama karyawan" ket="Yang akan memakai kasir" />
+        <Baris icon={Users} nama="Nama karyawan" ket="Kalau ada yang membantu di toko" />
       </div>
     ),
   },
@@ -100,8 +100,8 @@ const HALAMAN = [
   },
   {
     nama: 'Karyawan',
-    judul: () => 'Buat akun kasir',
-    antar: 'Akun pemilik dipakai untuk memantau, tidak untuk berjualan. Jadi walaupun Anda menjaga toko sendiri, tetap buat satu akun kasir.',
+    judul: () => 'Buat akun karyawan',
+    antar: 'Anda bisa berjualan langsung dari akun pemilik. Menerima servis HP dan tutup kas juga bisa. Buat akun karyawan kalau ada yang membantu di toko.',
     isi: (
       <>
         <Cara langkah={[
@@ -124,11 +124,11 @@ const HALAMAN = [
   {
     nama: 'Jualan',
     judul: () => 'Mulai berjualan',
-    antar: 'Kasir masuk dengan akunnya sendiri di HP, laptop, atau komputer toko.',
+    antar: 'Pakai akun Anda sendiri, atau karyawan masuk dengan akunnya. Bisa di HP, laptop, atau komputer toko.',
     isi: (
       <>
         <Cara langkah={[
-          <>Buka menu <b>Transaksi</b></>,
+          <>Buka menu <b>Transaksi</b>. Kalau cabang Anda lebih dari satu, pilih dulu cabangnya</>,
           <>Pilih <b>Fisik</b> untuk barang, <b>Jasa</b> untuk layanan, atau <b>Digital</b> untuk pulsa dan sejenisnya</>,
           <>Pilih cara bayar: tunai, QRIS, transfer, atau hutang</>,
           <>Selesaikan transaksi, lalu tekan <b>Cetak</b> bila pembeli minta struk</>,
@@ -161,7 +161,8 @@ const HALAMAN = [
     tujuan: [
       { icon: Package,         nama: 'Masukkan barang',   ket: 'Menu Stok',       ke: '/owner/stok' },
       { icon: Wallet,          nama: 'Isi saldo awal',    ket: 'Menu Saldo',      ke: '/owner/saldo' },
-      { icon: Users,           nama: 'Buat akun kasir',   ket: 'Menu Pengaturan', ke: '/pengaturan' },
+      { icon: Users,           nama: 'Buat akun karyawan', ket: 'Kalau ada yang membantu', ke: '/pengaturan' },
+      { icon: ShoppingCart,    nama: 'Mulai berjualan',   ket: 'Menu Transaksi',  ke: '/owner/transaksi' },
       { icon: LayoutDashboard, nama: 'Lihat-lihat dulu',  ket: 'Dashboard',       ke: '/owner' },
     ],
   },

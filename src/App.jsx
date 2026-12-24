@@ -25,6 +25,7 @@ import OwnerTransaksiPage from './pages/OwnerTransaksiPage';
 import OwnerSaldoPage from './pages/OwnerSaldoPage';
 import OwnerPenjualanPage from './pages/OwnerPenjualanPage';
 import OwnerServicePage from './pages/OwnerServicePage';
+import OwnerClosingPage from './pages/OwnerClosingPage';
 import OwnerLaporanPage from './pages/OwnerLaporanPage';
 import OwnerNotifikasiPage from './pages/OwnerNotifikasiPage';
 import OwnerBantuanPage from './pages/OwnerBantuanPage';
@@ -156,6 +157,7 @@ function AppRoutes() {
       <Route path="/owner/saldo"     element={<OwnerRoute><OwnerSaldoPage /></OwnerRoute>} />
       <Route path="/owner/penjualan" element={<OwnerRoute><OwnerPenjualanPage /></OwnerRoute>} />
       <Route path="/owner/service"   element={<OwnerRoute><OwnerServicePage /></OwnerRoute>} />
+      <Route path="/owner/closing"   element={<OwnerRoute><OwnerClosingPage /></OwnerRoute>} />
       <Route path="/owner/laporan"   element={<OwnerRoute><OwnerLaporanPage /></OwnerRoute>} />
       <Route path="/owner/notifikasi" element={<OwnerRoute><OwnerNotifikasiPage /></OwnerRoute>} />
       <Route path="/owner/bantuan"    element={<OwnerRoute><OwnerBantuanPage /></OwnerRoute>} />

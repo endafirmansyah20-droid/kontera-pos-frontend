@@ -4,7 +4,7 @@ import KritikSaranOwner from '../components/KritikSaran';
 import {
   HelpCircle, Search, MessageCircle, Mail, ChevronDown,
   LayoutDashboard, Building2, Users, ShoppingCart, Wrench,
-  Wallet2, BarChart3, BookOpen, Inbox, Store,
+  Wallet2, BarChart3, BookOpen, Inbox, Store, Calculator,
 } from 'lucide-react';
 import { PANEL_STYLE } from '../utils/ownerTheme';
 
@@ -84,7 +84,12 @@ const PANDUAN = [
   {
     icon: Wrench,
     title: 'Service HP',
-    desc: 'Rekap transaksi servis HP: daftar servis masuk, status pengerjaan, dan omzet servis per cabang. Termasuk keuangan spare-part servis.',
+    desc: 'Rekap transaksi servis HP: daftar servis masuk, status pengerjaan, dan omzet servis per cabang. Termasuk keuangan spare-part servis. Buka tab Kelola Servis untuk menerima servis baru, mengubah status, dan mengurus sparepart sendiri.',
+  },
+  {
+    icon: Calculator,
+    title: 'Closing',
+    desc: 'Tutup kas dan hitung stok sendiri, tanpa perlu akun karyawan. Kalau cabangnya lebih dari satu, pilih dulu cabangnya. Closing tercatat atas nama Anda.',
   },
   {
     icon: Wallet2,

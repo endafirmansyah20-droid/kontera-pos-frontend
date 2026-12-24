@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { serviceAPI, customerAPI, authAPI, sparepartAPI, servicePriceAPI } from '../services/api';
+import React, { useState, useEffect, useCallback, useMemo, useContext, createContext } from 'react';
+import * as apiBiasa from '../services/api';
 import { formatRupiah, formatDate, formatDateTime } from '../utils/helpers';
 import { PageHeader, Modal, Loader, EmptyState, ConfirmDialog, RupiahInput } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
@@ -12,6 +12,10 @@ import {
   Smartphone, User, Phone, FileText, X, Boxes, PackagePlus, EyeOff, Eye,
   History, ShoppingCart, ChevronLeft, Tag
 } from 'lucide-react';
+
+// API yang dipakai semua tab di halaman ini. Di halaman Owner diganti dengan
+// API yang terkunci ke satu cabang (lihat prop `cabang` di ServicePage).
+const ApiContext = createContext(apiBiasa);
 
 // ─── Konstanta ────────────────────────────────────────────────
 const STATUS_LIST = [
@@ -47,6 +51,7 @@ const defaultFinForm = { type: 'pengeluaran', amount: 0, description: '', catego
 // Modal Form Transaksi Servis
 // ══════════════════════════════════════════════════════════════
 function ServiceFormModal({ open, onClose, onSaved, editData }) {
+  const { serviceAPI, customerAPI, authAPI } = useContext(ApiContext);
   const { user } = useAuth();
   const [form, setForm]       = useState(defaultForm);
   const [saving, setSaving]   = useState(false);
@@ -120,6 +125,8 @@ function ServiceFormModal({ open, onClose, onSaved, editData }) {
       .then(r => {
         if (cancelled) return;
         const users = (r.data?.data || []).filter(u => ['admin','karyawan'].includes(u.role));
+        // Owner yang ikut mengerjakan servis bisa memilih dirinya sendiri
+        if (user?.role === 'owner') users.unshift({ _id: user._id || user.id, name: user.name });
         setTechnicianList(users);
       })
       .catch((err) => {
@@ -475,6 +482,7 @@ function ServiceDetailModal({ open, onClose, data, onEdit, onVoid, isAdmin }) {
 // Tab: Transaksi Servis
 // ══════════════════════════════════════════════════════════════
 function TabTransaksi({ isAdmin }) {
+  const { serviceAPI } = useContext(ApiContext);
   const [data, setData]       = useState([]);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -665,6 +673,7 @@ function TabTransaksi({ isAdmin }) {
 // Tab: Keuangan Servis
 // ══════════════════════════════════════════════════════════════
 function TabKeuangan({ isAdmin }) {
+  const { serviceAPI } = useContext(ApiContext);
   const [finance, setFinance]   = useState([]);
   const [summary, setSummary]   = useState(null);
   const [loading, setLoading]   = useState(true);
@@ -922,6 +931,7 @@ function TabKeuangan({ isAdmin }) {
 // sebelumnya ke bawah. Bulan berjalan tetap di Tab Transaksi.
 // ══════════════════════════════════════════════════════════════
 function TabArsip({ canEdit }) {
+  const { serviceAPI } = useContext(ApiContext);
   const [data, setData]           = useState([]); // arsip transaksi
   const [finArsip, setFinArsip]   = useState([]); // arsip keuangan
   const [loading, setLoading]     = useState(true);
@@ -1423,6 +1433,7 @@ function TabArsip({ canEdit }) {
 // Sparepart Items Field — builder item sparepart di form transaksi
 // ══════════════════════════════════════════════════════════════
 function SparepartItemsField({ items, onChange }) {
+  const { sparepartAPI } = useContext(ApiContext);
   const [showPicker, setShowPicker]   = useState(false);
   const [pickMode, setPickMode]       = useState(null); // 'stok' | 'eksternal'
   const [stockList, setStockList]     = useState([]);
@@ -1696,6 +1707,7 @@ const defaultSparepart = {
 };
 
 function SparepartFormModal({ open, onClose, onSaved, editData }) {
+  const { sparepartAPI } = useContext(ApiContext);
   const [form, setForm]     = useState(defaultSparepart);
   const [saving, setSaving] = useState(false);
 
@@ -1822,6 +1834,7 @@ function SparepartFormModal({ open, onClose, onSaved, editData }) {
 // Modal Tambah Stok Sparepart
 // ══════════════════════════════════════════════════════════════
 function AddStockModal({ open, onClose, onSaved, sparepart }) {
+  const { sparepartAPI } = useContext(ApiContext);
   const [jumlah, setJumlah] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -1911,6 +1924,7 @@ function PagerBar({ page, setPage, totalPages, total }) {
 // Modal: SparePartLogModal — riwayat stok (masuk/keluar) per item
 // ══════════════════════════════════════════════════════════════
 function SparePartLogModal({ open, onClose, sparepart }) {
+  const { sparepartAPI } = useContext(ApiContext);
   const [logs, setLogs]             = useState([]);
   const [loading, setLoading]       = useState(false);
   const [jenis, setJenis]           = useState(''); // '' | 'masuk' | 'keluar'
@@ -2048,6 +2062,7 @@ function SparePartLogModal({ open, onClose, sparepart }) {
 // Submit = loop addStock per item.
 // ══════════════════════════════════════════════════════════════
 function InputPembelianModal({ open, onClose, onSaved }) {
+  const { sparepartAPI } = useContext(ApiContext);
   const [spareList, setSpareList] = useState([]);
   const [items, setItems]         = useState([]);
   const [saving, setSaving]       = useState(false);
@@ -2223,6 +2238,7 @@ function InputPembelianModal({ open, onClose, onSaved }) {
 // Panel: Pembelian — riwayat log pembelian (jenis masuk, agregat)
 // ══════════════════════════════════════════════════════════════
 function PembelianPanel({ onSparepartChange }) {
+  const { sparepartAPI } = useContext(ApiContext);
   const [data, setData]             = useState([]);
   const [loading, setLoading]       = useState(false);
   const [startDate, setStartDate]   = useState('');
@@ -2429,6 +2445,7 @@ function PembelianPanel({ onSparepartChange }) {
 // Tab: Stok Sparepart
 // ══════════════════════════════════════════════════════════════
 function TabSparepart({ isAdmin }) {
+  const { sparepartAPI } = useContext(ApiContext);
   const [activeSpareTab, setActiveSpareTab] = useState('daftar'); // 'daftar' | 'pembelian'
   const [logFor, setLogFor]       = useState(null); // sparepart yang dilihat log-nya
   const [data, setData]           = useState([]);
@@ -2699,6 +2716,7 @@ function toHargaList(p) {
 const TIPE_LAINNYA = '__lainnya__';
 
 function TabDaftarHarga({ canEdit }) {
+  const { servicePriceAPI } = useContext(ApiContext);
   const [prices, setPrices]           = useState([]);
   const [loading, setLoading]         = useState(true);
   const [search, setSearch]           = useState('');
@@ -3261,6 +3279,7 @@ function TipeHPFormModal({ open, onClose, onSubmit, merekList }) {
 // Modal Tambah/Edit Daftar Harga
 // ══════════════════════════════════════════════════════════════
 function ServicePriceModal({ open, onClose, onSaved, editData, tipeHPList, merekList, jenisKerusakanList, lockTipeHP, defaultMerek }) {
+  const { servicePriceAPI } = useContext(ApiContext);
   const [form, setForm] = useState({
     tipeHP: '', merek: '', jenisKerusakan: '',
     hargaList: [{ harga: 0, keterangan: '' }],
@@ -3420,16 +3439,21 @@ function ServicePriceModal({ open, onClose, onSaved, editData, tipeHPList, merek
 
 // Main ServicePage
 // ══════════════════════════════════════════════════════════════
-export default function ServicePage() {
-  const { isAdmin, isOwner } = useAuth();
+// `cabang` ({ _id, nama }) hanya diisi dari halaman Owner: semua data dikunci ke cabang itu.
+export default function ServicePage({ cabang = null }) {
+  const { isAdmin: adminToko, isOwner } = useAuth();
+  const isAdmin = adminToko || (isOwner && !!cabang);
   const canEditArsip = isAdmin || isOwner;
+  const cabangId = cabang?._id;
+  const apis = useMemo(() => (cabangId ? apiBiasa.apiUntukCabang(cabangId) : apiBiasa), [cabangId]);
   const [tab, setTab] = useState('transaksi');
 
   return (
+    <ApiContext.Provider value={apis}>
     <div className="animate-fade-in-up min-w-0 pb-24 lg:pb-0">
       <PageHeader
         title="Service HP"
-        subtitle="Manajemen servis & keuangan bengkel HP"
+        subtitle={cabang ? `Cabang: ${cabang.nama}` : 'Manajemen servis & keuangan bengkel HP'}
         actions={
           tab === 'transaksi' && (
             <div className="flex items-center gap-2">
@@ -3474,11 +3498,13 @@ export default function ServicePage() {
       {tab === 'arsip'       && <TabArsip canEdit={canEditArsip} />}
       {tab === 'daftarHarga' && <TabDaftarHarga canEdit={canEditArsip} />}
     </div>
+    </ApiContext.Provider>
   );
 }
 
 // Wrapper untuk menangkap event tombol "Input Servis" dari header
 function TabTransaksiWithRef({ isAdmin }) {
+  const { serviceAPI } = useContext(ApiContext);
   const [modalOpen, setModalOpen] = useState(false);
   const [data, setData]       = useState([]);
   const [summary, setSummary] = useState(null);

@@ -119,6 +119,7 @@ const OWNER_TITLE_MAP = {
   '/owner/saldo':     'Saldo',
   '/owner/penjualan': 'Penjualan',
   '/owner/service':   'Service HP',
+  '/owner/closing':   'Closing',
   '/owner/laporan':   'Laporan',
   '/owner/notifikasi':'Notifikasi',
   '/owner/pengumuman':'Pengumuman',

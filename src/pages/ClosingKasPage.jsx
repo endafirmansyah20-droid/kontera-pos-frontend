@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { closingKasAPI, saldoAPI, productAPI } from '../services/api';
+import React, { useState, useEffect, useMemo } from 'react';
+import * as apiBiasa from '../services/api';
 import { formatRupiah, formatDateTime } from '../utils/helpers';
 import { PageHeader, Modal, Loader, EmptyState } from '../components/UI';
 import {
@@ -105,7 +105,17 @@ const CashPlusMinusCard = ({ cashPlus = 0, cashMinus = 0, netCash = 0, label = '
   </div>
 );
 
-export default function ClosingPage() {
+// Tanggal (YYYY-MM-DD) menurut WIB
+const tanggalWIB = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+
+// `cabang` ({ _id, nama }) hanya diisi dari halaman Owner: semua data & closing dikunci
+// ke cabang itu, dan tercatat atas nama Owner.
+export default function ClosingPage({ cabang = null }) {
+  const cabangId = cabang?._id;
+  const { closingKasAPI, saldoAPI, productAPI } = useMemo(
+    () => (cabangId ? apiBiasa.apiUntukCabang(cabangId) : apiBiasa), [cabangId]);
+  // Hitungan sementara disimpan per cabang supaya tidak tercampur saat Owner pindah cabang
+  const simpanan = (nama) => (cabangId ? `closing_${nama}_${cabangId}` : `closing_${nama}`);
   const [activeTab, setActiveTab] = useState('cash');
   const [tanggal, setTanggal] = useState(new Date().toISOString().slice(0, 10));
   const [shift, setShift] = useState('full');
@@ -121,17 +131,17 @@ export default function ClosingPage() {
   const [produkFisik, setProdukFisik] = useState([]);
   // FIXED: Baca dari sessionStorage agar input tidak reset saat pindah halaman
   const [stokFisik, setStokFisik] = useState(() => {
-    try { return JSON.parse(sessionStorage.getItem('closing_stokFisik') || '{}'); } catch { return {}; }
+    try { return JSON.parse(sessionStorage.getItem(simpanan('stokFisik')) || '{}'); } catch { return {}; }
   });
   const [produkLoading, setProdukLoading] = useState(false);
   const [produkSearch, setProdukSearch] = useState('');
   const [savingProduk, setSavingProduk] = useState(false);
   const [showProdukConfirm, setShowProdukConfirm] = useState(false);
   const [catatanProduk, setCatatanProduk] = useState(() => {
-    return sessionStorage.getItem('closing_catatanProduk') || '';
+    return sessionStorage.getItem(simpanan('catatanProduk')) || '';
   });
   const [shiftProduk, setShiftProduk] = useState(() => {
-    return sessionStorage.getItem('closing_shiftProduk') || 'full';
+    return sessionStorage.getItem(simpanan('shiftProduk')) || 'full';
   });
   const [riwayat, setRiwayat] = useState([]);
   const [riwayatLoading, setRiwayatLoading] = useState(false);
@@ -149,13 +159,13 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
 
   // FIXED: Auto-save input closing produk ke sessionStorage
   useEffect(() => {
-    sessionStorage.setItem('closing_stokFisik', JSON.stringify(stokFisik));
+    sessionStorage.setItem(simpanan('stokFisik'), JSON.stringify(stokFisik));
   }, [stokFisik]);
   useEffect(() => {
-    sessionStorage.setItem('closing_catatanProduk', catatanProduk);
+    sessionStorage.setItem(simpanan('catatanProduk'), catatanProduk);
   }, [catatanProduk]);
   useEffect(() => {
-    sessionStorage.setItem('closing_shiftProduk', shiftProduk);
+    sessionStorage.setItem(simpanan('shiftProduk'), shiftProduk);
   }, [shiftProduk]);
 
   useEffect(() => {
@@ -240,6 +250,8 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
   const cashPlusCash   = selisih > 0 ? selisih : 0;
   const cashMinusCash  = selisih < 0 ? Math.abs(selisih) : 0;
   const netCashCash    = cashPlusCash - cashMinusCash;
+  // Closing cash yang sudah ada di tanggal yang sama: uang lebih bisa terhitung dua kali
+  const sudahClosing   = riwayat.find(r => (!r.type || r.type === 'cash') && tanggalWIB(r.tanggal || r.createdAt) === tanggal);
 
   const selisihProduk = produkFisik.map(p => {
     const fisik = parseInt(stokFisik[p._id]);
@@ -312,9 +324,9 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
     setUangPlusSetor('');
     setCashPlusUsed('');
     // FIXED: Hapus data sementara dari sessionStorage setelah submit berhasil
-    sessionStorage.removeItem('closing_stokFisik');
-    sessionStorage.removeItem('closing_catatanProduk');
-    sessionStorage.removeItem('closing_shiftProduk');
+    sessionStorage.removeItem(simpanan('stokFisik'));
+    sessionStorage.removeItem(simpanan('catatanProduk'));
+    sessionStorage.removeItem(simpanan('shiftProduk'));
     // Refresh semua data
     await Promise.all([loadRiwayat(), loadProduk(), loadKasSummary()]);
   } catch (err) {
@@ -382,7 +394,7 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
 
   return (
     <div className="animate-fade-in-up min-w-0 pb-24 lg:pb-0">
-      <PageHeader title="Closing" subtitle="Closing kas harian, stok produk, dan riwayat" />
+      <PageHeader title="Closing" subtitle={cabang ? `Cabang: ${cabang.nama}` : 'Closing kas harian, stok produk, dan riwayat'} />
 
       <TotalSelisihCard kasSummary={kasSummary} />
 
@@ -533,6 +545,7 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
               if (totalFisik === 0) return toast.error('Hitung uang fisik dulu!');
               if (!summary) return toast.error('Muat summary dulu!');
               if (statusSelisih !== 'sesuai' && !catatanSelisih.trim()) return toast.error('Isi alasan selisih!');
+              loadRiwayat(); // siapa tahu orang lain baru saja closing
               setShowConfirm(true);
             }} className="btn btn-primary w-full py-4 text-base justify-center" disabled={totalFisik === 0 || !summary}>
               <Calculator size={20} /> Simpan Closing Cash
@@ -727,6 +740,12 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
       )}
 
       <Modal open={showConfirm} onClose={() => setShowConfirm(false)} title="Konfirmasi Closing Cash" size="sm">
+        {sudahClosing && (
+          <div role="alert" className="bg-amber-50 border border-amber-300 rounded-xl p-3 mb-4 text-sm text-amber-900">
+            <p className="font-bold">Cabang ini sudah closing cash di tanggal ini</p>
+            <p className="mt-0.5">Oleh {sudahClosing.createdByName || 'pengguna lain'}, {formatDateTime(sudahClosing.createdAt)}. Kalau ini bukan shift lain, tekan Batal supaya uang lebih tidak terhitung dua kali.</p>
+          </div>
+        )}
         <div className={`rounded-xl p-4 mb-4 text-center ${statusSelisih === 'sesuai' ? 'bg-green-50' : statusSelisih === 'lebih' ? 'bg-blue-50' : 'bg-red-50'}`}>
           <p className="text-3xl mb-2">{statusSelisih === 'sesuai' ? '✅' : statusSelisih === 'lebih' ? '⬆️' : '⚠️'}</p>
           <p className="text-lg font-bold text-slate-700">{statusSelisih === 'sesuai' ? 'Kas Sesuai' : statusSelisih === 'lebih' ? `Kas Lebih ${formatRupiah(selisih)}` : `Kas Kurang ${formatRupiah(Math.abs(selisih))}`}</p>

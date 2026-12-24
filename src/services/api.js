@@ -240,16 +240,17 @@ const buatSaldoAPI = (http) => ({
 export const saldoAPI = buatSaldoAPI(api);
 
 // ─── Closing Kas ─────────────────────────────────
-export const closingKasAPI = {
-  getSummary: (tanggal) => api.get('/closing-kas/summary', { params: { tanggal, _t: Date.now() } }),
-  getKasSummary: () => api.get('/closing-kas/kas-summary'),
-  create: (d) => api.post('/closing-kas', d),
-  getRiwayat: (p) => api.get('/closing-kas/riwayat', { params: p }),
-  getArsip: (p) => api.get('/closing-kas/arsip', { params: p }),
-  getKasSnapshotArsip: () => api.get('/closing-kas/kas-snapshot-arsip'),
-  getDetail: (id) => api.get(`/closing-kas/${id}`),
-  resetCashMinus: () => api.post('/closing-kas/reset-cash-minus'),
-};
+const buatClosingKasAPI = (http) => ({
+  getSummary: (tanggal) => http.get('/closing-kas/summary', { params: { tanggal, _t: Date.now() } }),
+  getKasSummary: () => http.get('/closing-kas/kas-summary'),
+  create: (d) => http.post('/closing-kas', d),
+  getRiwayat: (p) => http.get('/closing-kas/riwayat', { params: p }),
+  getArsip: (p) => http.get('/closing-kas/arsip', { params: p }),
+  getKasSnapshotArsip: () => http.get('/closing-kas/kas-snapshot-arsip'),
+  getDetail: (id) => http.get(`/closing-kas/${id}`),
+  resetCashMinus: () => http.post('/closing-kas/reset-cash-minus'),
+});
+export const closingKasAPI = buatClosingKasAPI(api);
 
 const buatPembelianAPI = (http) => ({
   getAll: (p) => http.get('/pembelian', { params: p }),
@@ -278,47 +279,50 @@ export const ownerServiceAPI = {
   getKeuangan: (params) => api.get('/owner/service-finance', { params }),
 };
 
-export const serviceAPI = {
+const buatServiceAPI = (http) => ({
   // Transaksi servis
-  getAll:    (p)     => api.get('/service',      { params: p }),
-  getOne:    (id)    => api.get(`/service/${id}`),
-  create:    (d)     => api.post('/service',     d),
-  update:    (id, d) => api.put(`/service/${id}`, d),
-  void:      (id)    => api.delete(`/service/${id}`),
-  getSummary:(p)     => api.get('/service/summary', { params: p }),
+  getAll:    (p)     => http.get('/service',      { params: p }),
+  getOne:    (id)    => http.get(`/service/${id}`),
+  create:    (d)     => http.post('/service',     d),
+  update:    (id, d) => http.put(`/service/${id}`, d),
+  void:      (id)    => http.delete(`/service/${id}`),
+  getSummary:(p)     => http.get('/service/summary', { params: p }),
   // Keuangan servis
-  getFinance:    (p) => api.get('/service/finance',      { params: p }),
-  createFinance: (d) => api.post('/service/finance',     d),
-  deleteFinance: (id)=> api.delete(`/service/finance/${id}`),
-  updateFinance: (id, d) => api.put(`/service/finance/${id}`, d),
+  getFinance:    (p) => http.get('/service/finance',      { params: p }),
+  createFinance: (d) => http.post('/service/finance',     d),
+  deleteFinance: (id)=> http.delete(`/service/finance/${id}`),
+  updateFinance: (id, d) => http.put(`/service/finance/${id}`, d),
   // Arsip servis
-  getArsipList:   ()        => api.get('/service/arsip'),
-  getArsipDetail: (b, t)    => api.get(`/service/arsip/${b}/${t}`),
+  getArsipList:   ()        => http.get('/service/arsip'),
+  getArsipDetail: (b, t)    => http.get(`/service/arsip/${b}/${t}`),
   // Arsip keuangan servis
-  getArsipKeuanganList:   ()        => api.get('/service/finance/arsip'),
+  getArsipKeuanganList:   ()        => http.get('/service/finance/arsip'),
   getArsipKeuanganDetail: (bulan, tahun) =>
-    api.get('/service/finance/arsip/detail', { params: { bulan, tahun } }),
-};
+    http.get('/service/finance/arsip/detail', { params: { bulan, tahun } }),
+});
+export const serviceAPI = buatServiceAPI(api);
 
 // ─── Sparepart (stok service) ────────────────────
-export const sparepartAPI = {
-  getAll:   (p)         => api.get('/sparepart', { params: p }),
-  getOne:   (id)        => api.get(`/sparepart/${id}`),
-  create:   (d)         => api.post('/sparepart', d),
-  update:   (id, d)     => api.put(`/sparepart/${id}`, d),
-  delete:   (id)        => api.delete(`/sparepart/${id}`),
-  addStock: (id, payload) => api.post(`/sparepart/${id}/add-stock`, payload),
-  getLogs:         (id, params) => api.get(`/sparepart/${id}/log`, { params }),
-  getLogPembelian: (params)     => api.get('/sparepart/logs/pembelian', { params }),
-};
+const buatSparepartAPI = (http) => ({
+  getAll:   (p)         => http.get('/sparepart', { params: p }),
+  getOne:   (id)        => http.get(`/sparepart/${id}`),
+  create:   (d)         => http.post('/sparepart', d),
+  update:   (id, d)     => http.put(`/sparepart/${id}`, d),
+  delete:   (id)        => http.delete(`/sparepart/${id}`),
+  addStock: (id, payload) => http.post(`/sparepart/${id}/add-stock`, payload),
+  getLogs:         (id, params) => http.get(`/sparepart/${id}/log`, { params }),
+  getLogPembelian: (params)     => http.get('/sparepart/logs/pembelian', { params }),
+});
+export const sparepartAPI = buatSparepartAPI(api);
 
 // ─── Service Price (daftar harga servis) ─────────
-export const servicePriceAPI = {
-  getAll: (params)  => api.get('/service-price', { params }),
-  create: (data)    => api.post('/service-price', data),
-  update: (id, data) => api.put(`/service-price/${id}`, data),
-  delete: (id)      => api.delete(`/service-price/${id}`),
-};
+const buatServicePriceAPI = (http) => ({
+  getAll: (params)  => http.get('/service-price', { params }),
+  create: (data)    => http.post('/service-price', data),
+  update: (id, data) => http.put(`/service-price/${id}`, data),
+  delete: (id)      => http.delete(`/service-price/${id}`),
+});
+export const servicePriceAPI = buatServicePriceAPI(api);
 
 // ─── API terkunci ke satu cabang (dipakai Owner) ──
 // Setiap permintaan otomatis membawa ?cabang=<id>. Server memeriksa bahwa
@@ -340,6 +344,11 @@ export const apiUntukCabang = (cabangId) => {
     pembelianAPI:   buatPembelianAPI(http),
     customerAPI:    buatCustomerAPI(http),
     pointAPI:       buatPointAPI(http),
+    closingKasAPI:   buatClosingKasAPI(http),
+    serviceAPI:      buatServiceAPI(http),
+    sparepartAPI:    buatSparepartAPI(http),
+    servicePriceAPI: buatServicePriceAPI(http),
+    authAPI:         { getUsers: () => http.get('/auth/users') },
     getTargetOmset: () => http.get('/dashboard/target-omset'),
   };
 };

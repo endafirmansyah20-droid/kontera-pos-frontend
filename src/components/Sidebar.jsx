@@ -31,6 +31,7 @@ const OWNER_NAV = [
   { to: '/owner/saldo',     icon: Wallet,          label: 'Saldo'      },
   { to: '/owner/penjualan', icon: BarChart3,       label: 'Penjualan'  },
   { to: '/owner/service',   icon: Wrench,          label: 'Service HP' },
+  { to: '/owner/closing',   icon: Calculator,      label: 'Closing'    },
   { to: '/keuangan',        icon: Wallet2,         label: 'Keuangan'   },
   { to: '/owner/laporan',   icon: FileText,        label: 'Laporan'    },
   { to: '/owner/karyawan',  icon: Users,           label: 'Karyawan',   grup: 'Tim' },
