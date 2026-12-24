@@ -9,6 +9,7 @@ import api, { ownerAPI, mediaUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import useCabangTerpilih from '../hooks/useCabangTerpilih';
 import { Modal } from '../components/UI';
+import { AturanGajiOwner, GajiOwner } from '../components/GajiOwner';
 import { formatDate, formatDateTime } from '../utils/helpers';
 import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
 
@@ -454,8 +455,11 @@ function DetailModal({ open, onClose, data }) {
 }
 
 // ── Page ─────────────────────────────────────────────────────────
+const TAB = [['absensi', 'Absensi'], ['gaji', 'Gaji'], ['aturan', 'Aturan Gaji']];
+
 export default function OwnerAbsensiPage() {
   const { user } = useAuth();
+  const [tab, setTab] = useState('absensi');
   const [activeCabangs, setActiveCabangs] = useState([]);
 
   const [bulan, setBulan]           = useState(bulanIniStr());
@@ -638,6 +642,25 @@ export default function OwnerAbsensiPage() {
 
   return (
     <div className="p-4 lg:p-6 max-w-6xl mx-auto pb-24 lg:pb-6">
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <div role="tablist" className="flex gap-1 p-1 rounded-xl bg-white/70 border border-white w-full sm:w-auto">
+          {TAB.map(([k, nama]) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+              className="flex-1 sm:flex-none px-3 sm:px-5 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition"
+              style={tab === k ? { background: '#8b1a6b', color: '#fff' } : { color: '#475569' }}>{nama}</button>
+          ))}
+        </div>
+        {tab === 'gaji' && (
+          <select aria-label="Cabang" className="input w-full sm:w-60" value={cabangId} onChange={e => setCabangId(e.target.value)}>
+            <option value="">Semua Cabang</option>
+            {activeCabangs.map(s => <option key={s.cabang?._id} value={s.cabang?._id}>{s.cabang?.nama}</option>)}
+          </select>
+        )}
+      </div>
+
+      {tab === 'gaji' && <GajiOwner cabangId={cabangId} onAturan={() => setTab('aturan')} />}
+      {tab === 'aturan' && <AturanGajiOwner />}
+      {tab === 'absensi' && <>
       {/* Header filter — padding & font mengecil di mobile */}
       <GradientPanel style={{ marginBottom: 16 }} className="!p-3 sm:!p-4">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -1088,6 +1111,7 @@ export default function OwnerAbsensiPage() {
           </div>
         )}
       </GradientPanel>
+      </>}
 
       <DetailModal open={detailOpen} onClose={() => setDetailOpen(false)} data={detailData} />
       <TolakModal

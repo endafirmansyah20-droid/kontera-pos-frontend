@@ -8,6 +8,7 @@ import {
   CheckCircle2, XCircle, AlertCircle, Loader2, Upload, ImagePlus,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SlipGajiSaya } from '../components/SlipGaji';
 
 const STATUS_IZIN_LABEL = {
   izin:  'Izin',
@@ -596,7 +597,7 @@ export default function AbsensiPage() {
   const [riwayat, setRiwayat]       = useState([]);
   const [riwayatLoading, setRiwayatLoading] = useState(false);
   const [bulan, setBulan]           = useState(bulanIni());
-  const [tabRiwayat, setTabRiwayat] = useState('absensi'); // 'absensi' | 'lembur'
+  const [tabRiwayat, setTabRiwayat] = useState('absensi'); // 'absensi' | 'lembur' | 'gaji'
   const [riwayatLembur, setRiwayatLembur] = useState([]);
   const [riwayatLemburLoading, setRiwayatLemburLoading] = useState(false);
 
@@ -889,15 +890,15 @@ export default function AbsensiPage() {
               <div className="flex items-center gap-2">
                 <CalendarDays size={16} className="text-slate-500 dark:text-slate-400" />
                 <p className="font-bold text-slate-700 dark:text-slate-200 text-sm">
-                  Riwayat {labelBulan(bulan)}
+                  {tabRiwayat === 'gaji' ? 'Slip Gaji' : `Riwayat ${labelBulan(bulan)}`}
                 </p>
               </div>
-              <input
+              {tabRiwayat !== 'gaji' && <input
                 type="month"
                 value={bulan}
                 onChange={(e) => setBulan(e.target.value)}
                 className="input py-1.5 max-w-[180px]"
-              />
+              />}
             </div>
 
             {/* Tabs */}
@@ -924,9 +925,20 @@ export default function AbsensiPage() {
               >
                 Riwayat Lembur
               </button>
+              <button
+                type="button"
+                onClick={() => setTabRiwayat('gaji')}
+                className={`flex-1 py-1.5 px-3 rounded-md text-xs font-semibold transition ${
+                  tabRiwayat === 'gaji'
+                    ? 'bg-white text-slate-800 dark:bg-slate-800 dark:text-white shadow-sm'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                Slip Gaji
+              </button>
             </div>
 
-            {tabRiwayat === 'absensi' ? (
+            {tabRiwayat === 'gaji' ? <SlipGajiSaya /> : tabRiwayat === 'absensi' ? (
               riwayatLoading ? (
                 <Loader />
               ) : riwayat.length === 0 ? (

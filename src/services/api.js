@@ -273,6 +273,18 @@ export const absensiAPI = {
   getRiwayatLembur:  (bulan) => api.get('/absensi/lembur/riwayat', { params: { bulan } }),
 };
 
+// ─── Gaji ────────────────────────────────────────
+export const gajiAPI = {
+  slipSaya:     ()                    => api.get('/gaji/saya'),
+  aturan:       ()                    => api.get('/gaji/aturan'),
+  simpanAturan: (d)                   => api.put('/gaji/aturan', d),
+  daftar:       (params)              => api.get('/gaji', { params }),
+  simpanData:   (userId, d)           => api.put(`/gaji/karyawan/${userId}`, d),
+  koreksi:      (userId, bulan, koreksi) => api.put(`/gaji/slip/${userId}`, { bulan, koreksi }),
+  kirim:        (bulan, slips)        => api.post('/gaji/kirim', { bulan, slips }),
+  buka:         (userId, bulan)       => api.post(`/gaji/slip/${userId}/buka`, { bulan }),
+};
+
 // ─── Service HP ──────────────────────────────────
 // Servis HP lintas cabang untuk Owner
 export const ownerServiceAPI = {
