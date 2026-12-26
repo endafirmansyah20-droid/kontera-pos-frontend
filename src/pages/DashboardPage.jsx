@@ -16,6 +16,7 @@ import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis,
   CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell
 } from 'recharts';
+import { PitaBackup } from '../components/BackupDatabase';
 
 const R = (v) => formatRupiah(v || 0);
 const PALETTE = ['#6366f1','#22c55e','#f59e0b','#ec4899','#14b8a6','#f97316','#8b5cf6'];
@@ -135,6 +136,7 @@ function SuperAdminDashboard({ subscriptions, cabangList, loading, onRefresh }) 
 
   return (
     <div className="animate-fade-in-up pb-24 lg:pb-0">
+      <PitaBackup />
       {/* Header */}
       <div className="flex items-start justify-between mb-6 flex-wrap gap-3">
         <div>

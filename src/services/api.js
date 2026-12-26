@@ -179,8 +179,9 @@ export const reportAPI = {
 
 // ─── Backup ──────────────────────────────
 export const backupAPI = {
-  getInfo: () => api.get('/backup/info'),
-  download: () => api.get('/backup/download', { responseType: 'blob' }),
+  status:   () => api.get('/backup/status'),
+  cobaLagi: () => api.post('/backup/coba-lagi'),
+  unduh:    (tanggal, onDownloadProgress) => api.get(`/backup/unduh/${tanggal}`, { responseType: 'blob', timeout: 0, onDownloadProgress }),
 };
 export const brankasAPI = {
   get:      (config)      => api.get('/settings/brankas', config),

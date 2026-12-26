@@ -5,10 +5,11 @@ import {
   LayoutDashboard, ShoppingCart, Package, Wallet, Wallet2,
   BarChart3, Users, FileText, Settings, LogOut, Smartphone, Menu, X,
   Calculator, Wrench, Building2, ChevronRight, Store, CreditCard,
-  Moon, Sun, Lock, Bell, HelpCircle, Fingerprint, Landmark, MessageSquare, Megaphone
+  Moon, Sun, Lock, Bell, HelpCircle, Fingerprint, Landmark, MessageSquare, Megaphone, Database
 } from 'lucide-react';
 import api from '../services/api';
-import { authAPI, kritikSaranAPI } from '../services/api';
+import { authAPI, kritikSaranAPI, backupAPI } from '../services/api';
+import { backupBermasalah } from './BackupDatabase';
 import toast from 'react-hot-toast';
 
 // Nav untuk superadmin
@@ -19,6 +20,7 @@ const SUPER_NAV = [
   { to: '/kritik-saran',  icon: MessageSquare,   label: 'Kritik & Saran', badge: 'saran' },
   { to: '/katalog-servis', icon: Wrench,         label: 'Katalog Servis' },
   { to: '/pengumuman',    icon: Megaphone,       label: 'Pengumuman'    },
+  { to: '/database',      icon: Database,        label: 'Database',     badge: 'backup' },
   { to: '/pengaturan',    icon: Settings,        label: 'Pengaturan'    },
 ];
 
@@ -74,6 +76,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [pendingPayment, setPendingPayment] = useState(0);
   const [jumlahSaran, setJumlahSaran] = useState(0);
+  const [masalahBackup, setMasalahBackup] = useState(false);
 
   // Ambil jumlah pembayaran pending untuk superadmin
   // Auto-close drawer & modal saat navigasi — cegah overlay tersangkut
@@ -113,6 +116,14 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
     return () => window.removeEventListener('saran-berubah', hitung);
   }, [isSuperAdmin, isOwner]);
 
+  useEffect(() => {
+    if (!isSuperAdmin) return undefined;
+    const cek = () => backupAPI.status().then(r => setMasalahBackup(backupBermasalah(r.data.data))).catch(() => {});
+    cek();
+    window.addEventListener('backup-berubah', cek);
+    return () => window.removeEventListener('backup-berubah', cek);
+  }, [isSuperAdmin]);
+
   const handleLogout = () => { logout(); navigate('/login'); };
 
   // Ganti password sendiri — bisa diakses semua role dari sidebar
@@ -138,6 +149,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
     if (badge === 'low_stock') return lowStockCount;
     if (badge === 'sub_pending') return pendingPayment;
     if (badge === 'saran') return jumlahSaran;
+    if (badge === 'backup') return masalahBackup ? 1 : 0;
     return 0;
   };
 

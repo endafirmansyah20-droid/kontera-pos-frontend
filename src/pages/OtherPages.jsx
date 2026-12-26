@@ -3,7 +3,7 @@
 // ============================================================
 import React, { useState, useEffect, useCallback } from 'react';
 import ReactDOM from 'react-dom';
-import api, { reportAPI, customerAPI, financeAPI, settingsAPI, authAPI, transactionAPI, serviceAPI, brankasAPI, pointAPI, cabangAPI, backupAPI, rewardAPI, productAPI, ownerAPI } from '../services/api';
+import api, { reportAPI, customerAPI, financeAPI, settingsAPI, authAPI, transactionAPI, serviceAPI, brankasAPI, pointAPI, cabangAPI, rewardAPI, productAPI, ownerAPI } from '../services/api';
 import { formatRupiah, formatDate, PAYMENT_LABELS, PAYMENT_COLORS, FINANCE_TYPE_LABELS } from '../utils/helpers';
 import { PageHeader, EmptyState, Loader, Modal, StatCard, SearchInput, ConfirmDialog, RupiahInput } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
@@ -1714,43 +1714,6 @@ export function PengaturanPage() {
   const [changePwForm, setChangePwForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
   const [changingPw, setChangingPw]     = useState(false);
 
-  // Backup
-  const [backupInfo, setBackupInfo]     = useState(null);
-  const [downloading, setDownloading]   = useState(false);
-  const [lastBackup, setLastBackup]     = useState(
-    localStorage.getItem('lastBackupDate') || null
-  );
-
-  const loadBackupInfo = async () => {
-    if (!isSuperAdmin) return;
-    try {
-      const r = await backupAPI.getInfo();
-      setBackupInfo(r.data.data);
-    } catch {}
-  };
-
-  const handleBackup = async () => {
-    setDownloading(true);
-    try {
-      const r = await backupAPI.download();
-      const url = window.URL.createObjectURL(new Blob([r.data]));
-      const a = document.createElement('a');
-      const now = new Date();
-      const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
-      a.href = url;
-      a.download = `backup-konterpos-${dateStr}.zip`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-      const now2 = new Date().toLocaleString('id-ID');
-      setLastBackup(now2);
-      localStorage.setItem('lastBackupDate', now2);
-      toast.success('Backup berhasil didownload!');
-    } catch { toast.error('Gagal backup database'); }
-    finally { setDownloading(false); }
-  };
-
   // ── SuperAdmin: Paket Subscription (localStorage) ─────────────────────
   const [paketConfig, setPaketConfig] = useState(() => {
     try {
@@ -1794,7 +1757,6 @@ export function PengaturanPage() {
   useEffect(() => {
     settingsAPI.get().then(r => setSettings(r.data.data)).catch(() => {});
     if (isAdmin) loadUsers();
-    loadBackupInfo();
     loadRewards();
     // Load cabang untuk superadmin dan admin
     if (isSuperAdmin || isAdmin) {
@@ -2175,67 +2137,6 @@ export function PengaturanPage() {
         title="Pengaturan"
         subtitle={isSuperAdmin ? 'Manajemen platform & konfigurasi sistem' : 'Konfigurasi toko & manajemen pengguna'}
       />
-
-      {/* Backup Database - SuperAdmin Only */}
-      {isSuperAdmin && (
-        <div className="card mb-6 border-2 border-primary-100">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-primary-100 flex items-center justify-center text-xl">💾</div>
-            <div>
-              <h3 className="font-bold text-slate-700">Backup Database</h3>
-              <p className="text-xs text-slate-400">Download semua data sebagai file ZIP</p>
-            </div>
-          </div>
-
-          {backupInfo && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
-              <div className="bg-blue-50 rounded-xl p-3 text-center">
-                <p className="text-2xl font-black text-blue-700">{backupInfo.totalDocuments}</p>
-                <p className="text-xs text-blue-400">Total Dokumen</p>
-              </div>
-              <div className="bg-green-50 rounded-xl p-3 text-center">
-                <p className="text-2xl font-black text-green-700">{backupInfo.collections_count}</p>
-                <p className="text-xs text-green-400">Collection</p>
-              </div>
-              <div className="bg-slate-50 rounded-xl p-3 text-center">
-                <p className="text-sm font-bold text-slate-700">{lastBackup || 'Belum pernah'}</p>
-                <p className="text-xs text-slate-400">Backup Terakhir</p>
-              </div>
-            </div>
-          )}
-
-          {backupInfo && (
-            <div className="bg-slate-50 rounded-xl p-3 mb-4">
-              <p className="text-xs font-semibold text-slate-500 mb-2">Detail per Collection:</p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                {Object.entries(backupInfo.collections).map(([col, count]) => (
-                  <div key={col} className="flex justify-between text-xs px-2 py-1 bg-white rounded-lg">
-                    <span className="text-slate-500">{col}</span>
-                    <span className="font-bold text-slate-700">{count}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-slate-400">
-              ⚠️ Simpan file backup di tempat aman
-            </p>
-            <button
-              className="btn btn-primary"
-              onClick={handleBackup}
-              disabled={downloading}
-            >
-              {downloading ? (
-                <>⏳ Memproses...</>
-              ) : (
-                <>💾 Backup Sekarang</>
-              )}
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Paket Subscription - SuperAdmin Only */}
       {isSuperAdmin && (

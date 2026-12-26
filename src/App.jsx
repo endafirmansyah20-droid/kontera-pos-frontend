@@ -44,6 +44,7 @@ import AbsensiPage from './pages/AbsensiPage';
 import SubscriptionPage from './pages/SubscriptionPage';
 import KritikSaranPage from './pages/KritikSaranPage';
 import KatalogServisPage from './pages/KatalogServisPage';
+import DatabasePage from './pages/DatabasePage';
 import KirimPengumumanPage from './pages/KirimPengumumanPage';
 import OnboardingPage from './pages/OnboardingPage';
 import LandingPage from './pages/LandingPage';
@@ -178,6 +179,7 @@ function AppRoutes() {
       <Route path="/subscriptions" element={<SuperAdminRoute><SubscriptionPage /></SuperAdminRoute>} />
       <Route path="/kritik-saran"  element={<SuperAdminRoute><KritikSaranPage /></SuperAdminRoute>} />
       <Route path="/katalog-servis" element={<SuperAdminRoute><KatalogServisPage /></SuperAdminRoute>} />
+      <Route path="/database" element={<SuperAdminRoute><DatabasePage /></SuperAdminRoute>} />
       <Route path="/pengumuman"    element={<SuperAdminRoute><KirimPengumumanPage /></SuperAdminRoute>} />
       <Route path="/owner/pengumuman" element={<OwnerRoute><KirimPengumumanPage /></OwnerRoute>} />
       <Route path="/"  element={<LandingRoute><LandingPage /></LandingRoute>} />

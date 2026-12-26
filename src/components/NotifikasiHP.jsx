@@ -5,9 +5,9 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { CARD_BG } from '../utils/ownerTheme';
 import { bukaPengumuman } from './Pengumuman';
-import { Push, adaDiHP, notifDimatikan, aktifkanNotif, lepasNotif, matikanNotif } from '../utils/notifHP';
+import { Push, adaDiHP, notifDimatikan, aktifkanNotif, matikanNotif } from '../utils/notifHP';
 
-// Berjalan diam-diam di APK: mendaftarkan HP akun toko (Owner, admin, karyawan), dan membuka
+// Berjalan diam-diam di APK: mendaftarkan HP yang sedang masuk akun, dan membuka
 // halaman yang sesuai saat notifikasi diketuk.
 export default function NotifikasiHP() {
   const { user } = useAuth();
@@ -17,12 +17,13 @@ export default function NotifikasiHP() {
 
   useEffect(() => {
     if (!adaDiHP() || !userId) return undefined;
-    if (role === 'superadmin') { lepasNotif().catch(() => {}); return undefined; }
     if (!notifDimatikan()) aktifkanNotif().catch(() => {});
 
     const pasang = Push.addListener('pushNotificationActionPerformed', ({ notification }) => {
       const cabang = notification?.data?.cabang;
-      if (notification?.data?.jenis === 'pengumuman') {
+      if (role === 'superadmin') {
+        if (notification?.data?.jenis === 'backup_gagal') navigate('/database');
+      } else if (notification?.data?.jenis === 'pengumuman') {
         if (role === 'owner') navigate('/owner/notifikasi');
         else bukaPengumuman();
       } else if (role === 'owner' && notification?.data?.jenis === 'stok_habis' && cabang) {
