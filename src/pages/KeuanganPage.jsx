@@ -9,7 +9,7 @@ import { formatRupiah, formatDate, FINANCE_TYPE_LABELS } from '../utils/helpers'
 import { Modal, PageHeader, EmptyState, Loader, StatCard, ConfirmDialog } from '../components/UI';
 import { Plus, Trash2, Edit2, TrendingUp, TrendingDown, AlertCircle, DollarSign, Vault, RefreshCw, Building2, Wallet, Banknote, ArrowRightLeft, Lock, CreditCard, CheckCircle, Archive, FileSpreadsheet, FileText } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, useFitur } from '../context/AuthContext';
 import { CARD_BG } from '../utils/ownerTheme';
 
 
@@ -427,6 +427,9 @@ const CATEGORIES = {
   hutang: ['Hutang Supplier', 'Hutang Bank', 'Hutang Pribadi', 'Lainnya'],
   piutang: ['Hutang Pelanggan', 'Piutang Lainnya']
 };
+// Utang baru pelanggan tidak bisa dicatat kalau Hutang piutang dimatikan Owner.
+const kategoriBoleh = (type, hutang, sedangEdit) =>
+  (CATEGORIES[type] || []).filter(c => hutang || sedangEdit || type !== 'piutang' || c !== 'Hutang Pelanggan');
 
 const TYPE_COLORS = {
   pemasukan: 'badge-green', pengeluaran: 'badge-red', hutang: 'badge-yellow', piutang: 'badge-blue'
@@ -729,6 +732,7 @@ function ArsipKeuangan({ cabangId = null, variant = 'light' }) {
 function KeuanganOwner() {
   const [cabangs, setCabangs]           = useState([]);
   const [selectedCabang, setSelectedCabang] = useState(null);
+  const { fitur } = useFitur(selectedCabang);
   const [records, setRecords]           = useState([]);
   const [summary, setSummary]           = useState(null);
   const [loading, setLoading]           = useState(true);
@@ -1092,7 +1096,7 @@ function KeuanganOwner() {
             <label className="label">Kategori *</label>
             <select className="input" value={form.category} onChange={e => F('category', e.target.value)}>
               <option value="">-- Pilih Kategori --</option>
-              {(CATEGORIES[form.type]||[]).map(c => <option key={c} value={c}>{c}</option>)}
+              {kategoriBoleh(form.type, fitur.hutang, editRecord).map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
           <div><label className="label">Deskripsi *</label><input className="input" value={form.description} onChange={e => F('description', e.target.value)} placeholder="Keterangan..." /></div>
@@ -1181,6 +1185,7 @@ function KeuanganOwner() {
 
 export default function KeuanganPage() {
   const { isAdmin, isSuperAdmin, isOwner, user } = useAuth();
+  const { fitur, sisa } = useFitur();
   if (isSuperAdmin) return <KeuanganSuperAdmin />;
   if (isOwner) return <KeuanganOwner />;
 
@@ -1349,9 +1354,9 @@ export default function KeuanganPage() {
         <button onClick={() => setActiveMainTab('keuangan')} className={`btn flex-shrink-0 whitespace-nowrap ${activeMainTab === 'keuangan' ? 'btn-primary' : 'btn-outline'}`}>
           <DollarSign size={16} /> Keuangan
         </button>
-        <button onClick={() => setActiveMainTab('hutang')} className={`btn flex-shrink-0 whitespace-nowrap ${activeMainTab === 'hutang' ? 'btn-primary' : 'btn-outline'}`}>
+        {(fitur.hutang || sisa.hutang > 0 || activeMainTab === 'hutang') && <button onClick={() => setActiveMainTab('hutang')} className={`btn flex-shrink-0 whitespace-nowrap ${activeMainTab === 'hutang' ? 'btn-primary' : 'btn-outline'}`}>
           <CreditCard size={16} /> Hutang Pelanggan
-        </button>
+        </button>}
         {user?.role === 'admin' && (
           <button onClick={() => setActiveMainTab('arsip')} className={`btn flex-shrink-0 whitespace-nowrap ${activeMainTab === 'arsip' ? 'btn-primary' : 'btn-outline'}`}>
             <Archive size={16} /> Arsip
@@ -1522,7 +1527,7 @@ export default function KeuanganPage() {
             <label className="label">Kategori *</label>
             <select className="input" value={form.category} onChange={e => F('category', e.target.value)}>
               <option value="">-- Pilih Kategori --</option>
-              {(CATEGORIES[form.type] || []).map(c => <option key={c} value={c}>{c}</option>)}
+              {kategoriBoleh(form.type, fitur.hutang, editRecord).map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
           <div><label className="label">Deskripsi *</label><input className="input" value={form.description} onChange={e => F('description', e.target.value)} placeholder="Keterangan..." /></div>

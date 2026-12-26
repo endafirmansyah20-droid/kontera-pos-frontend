@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import * as apiBiasa from '../services/api';
 import { formatRupiah, formatDateTime } from '../utils/helpers';
-import { PageHeader, Modal, Loader, EmptyState } from '../components/UI';
+import { ConfirmDialog, PageHeader, Modal, Loader, EmptyState } from '../components/UI';
+import { useAuth, useFitur } from '../context/AuthContext';
 import {
   Calculator, CheckCircle2, TrendingUp, TrendingDown,
   History, Eye, Loader2, DollarSign, Package, Search,
@@ -22,7 +23,8 @@ const PECAHAN = [
 
 const defaultUang = Object.fromEntries(PECAHAN.map(p => [p.key, '']));
 
-const TotalSelisihCard = ({ kasSummary }) => {
+// onSetor hanya diisi saat Closing Produk mati: uang plus disetor langsung dari sini.
+const TotalSelisihCard = ({ kasSummary, onSetor }) => {
   const allPlus  = kasSummary?.totalCashPlus  || 0;
   const allMinus = kasSummary?.totalCashMinus || 0;
 
@@ -58,12 +60,13 @@ const TotalSelisihCard = ({ kasSummary }) => {
       </div>
 
       {allPlus > 0 && (
-        <div className="mt-3 p-3 bg-green-50 rounded-xl flex items-center justify-between gap-2">
+        <div className="mt-3 p-3 bg-green-50 rounded-xl flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-green-700">💰 Uang Plus Menunggu Setor</p>
-            <p className="text-xs text-green-500">Setor saat Closing Produk berikutnya</p>
+            <p className="text-xs text-green-700">{onSetor ? 'Tekan Setor kalau uangnya sudah dimasukkan ke laci' : 'Setor saat Closing Produk berikutnya'}</p>
           </div>
           <p className="text-sm sm:text-base font-black text-green-700 flex-shrink-0">+{formatRupiah(allPlus)}</p>
+          {onSetor && <button type="button" className="btn btn-success w-full sm:w-auto justify-center" onClick={onSetor}>Setor uang plus</button>}
         </div>
       )}
 
@@ -112,6 +115,10 @@ const tanggalWIB = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'A
 // ke cabang itu, dan tercatat atas nama Owner.
 export default function ClosingPage({ cabang = null }) {
   const cabangId = cabang?._id;
+  const { isOwner } = useAuth();
+  const { fitur } = useFitur(cabangId);
+  const [tanyaSetor, setTanyaSetor] = useState(false);
+  const [menyetor, setMenyetor] = useState(false);
   const { closingKasAPI, saldoAPI, productAPI } = useMemo(
     () => (cabangId ? apiBiasa.apiUntukCabang(cabangId) : apiBiasa), [cabangId]);
   // Hitungan sementara disimpan per cabang supaya tidak tercampur saat Owner pindah cabang
@@ -250,8 +257,22 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
   const cashPlusCash   = selisih > 0 ? selisih : 0;
   const cashMinusCash  = selisih < 0 ? Math.abs(selisih) : 0;
   const netCashCash    = cashPlusCash - cashMinusCash;
+  // Uang lebih tidak langsung menambah kas selama masih dipisahkan
+  const kasSetelah     = selisih > 0 && fitur.plus ? saldoSistem : totalFisik;
   // Closing cash yang sudah ada di tanggal yang sama: uang lebih bisa terhitung dua kali
   const sudahClosing   = riwayat.find(r => (!r.type || r.type === 'cash') && tanggalWIB(r.tanggal || r.createdAt) === tanggal);
+  // Closing per shift mati: sekali sehari, closing ulang hanya oleh Owner
+  const ditutup        = !fitur.shift && !isOwner && !!sudahClosing;
+
+  const setorPlus = async () => {
+    setMenyetor(true);
+    try {
+      await closingKasAPI.setorPlus(kasSummary.totalCashPlus);
+      toast.success('Uang plus masuk ke Kas Tunai');
+    } catch (err) { toast.error(err.response?.data?.message || 'Gagal menyetor'); }
+    await Promise.all([loadKasSummary(), loadSaldo(), loadSummary()]);
+    setMenyetor(false); setTanyaSetor(false);
+  };
 
   const selisihProduk = produkFisik.map(p => {
     const fisik = parseInt(stokFisik[p._id]);
@@ -274,7 +295,7 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
   setSaving(true);
   try {
     await closingKasAPI.create({
-      type: 'cash', tanggal, shift,
+      type: 'cash', tanggal, shift: fitur.shift ? shift : 'full',
       uangFisik: { totalInput: totalFisik },
       totalFisik, saldoSistem,
       totalPemasukanCash: summary?.totalPemasukanCash || 0,
@@ -306,7 +327,7 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
   try {
     await closingKasAPI.create({
       type: 'produk',
-      shift: shiftProduk,
+      shift: fitur.shift ? shiftProduk : 'full',
       produkItems: selisihProduk.map(p => ({
         productId: p._id,
         productCode: p.code,
@@ -396,13 +417,15 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
     <div className="animate-fade-in-up min-w-0 pb-24 lg:pb-0">
       <PageHeader title="Closing" subtitle={cabang ? `Cabang: ${cabang.nama}` : 'Closing kas harian, stok produk, dan riwayat'} />
 
-      <TotalSelisihCard kasSummary={kasSummary} />
+      <TotalSelisihCard kasSummary={kasSummary} onSetor={fitur.produk ? undefined : () => setTanyaSetor(true)} />
+      <ConfirmDialog open={tanyaSetor} onClose={() => setTanyaSetor(false)} onConfirm={setorPlus} loading={menyetor}
+        title="Setor uang plus?" message={`${formatRupiah(kasSummary?.totalCashPlus || 0)} akan ditambahkan ke Kas Tunai. Pastikan uangnya sudah dimasukkan ke laci.`} />
 
       <div className="border-b border-slate-100 mb-6 overflow-x-auto">
         <div className="flex gap-0 w-max sm:w-auto">
           {[
             { id: 'cash',    label: 'Closing Cash',    icon: Calculator },
-            { id: 'produk',  label: 'Closing Produk',  icon: Package },
+            ...(fitur.produk ? [{ id: 'produk',  label: 'Closing Produk',  icon: Package }] : []),
             { id: 'riwayat', label: 'Riwayat Closing', icon: History },
             { id: 'arsip',   label: 'Arsip Closing',   icon: Archive },
           ].map(tab => {
@@ -421,13 +444,19 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 min-w-0">
           <div className="space-y-4 min-w-0">
             <div className="card">
-              <h3 className="font-bold text-slate-700 text-sm mb-3">Tanggal & Shift</h3>
-              <div className="grid grid-cols-2 gap-3">
+              <h3 className="font-bold text-slate-700 text-sm mb-3">{fitur.shift ? 'Tanggal & Shift' : 'Tanggal'}</h3>
+              {ditutup && (
+                <div role="status" className="rounded-xl p-3 mb-3 text-sm bg-amber-50 text-amber-900">
+                  <p className="font-bold">Sudah closing di tanggal ini</p>
+                  <p>Oleh {sudahClosing.createdByName || 'pengguna lain'}, {formatDateTime(sudahClosing.createdAt)}. Kalau salah hitung, minta Owner closing ulang.</p>
+                </div>
+              )}
+              <div className={`grid ${fitur.shift ? 'grid-cols-2' : 'grid-cols-1'} gap-3`}>
                 <div>
                   <label className="label">Tanggal</label>
                   <input className="input" type="date" value={tanggal} onChange={e => { setTanggal(e.target.value); loadSummary(e.target.value); }} />
                 </div>
-                <div>
+                {fitur.shift && <div>
                   <label className="label">Shift</label>
                   <select className="input" value={shift} onChange={e => setShift(e.target.value)}>
                     <option value="full">Full Day</option>
@@ -435,7 +464,7 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
                     <option value="siang">Siang</option>
                     <option value="malam">Malam</option>
                   </select>
-                </div>
+                </div>}
               </div>
             </div>
 
@@ -534,7 +563,9 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
                     <textarea className="input h-20 resize-none" placeholder="Jelaskan penyebab selisih..."
                       value={catatanSelisih} onChange={e => setCatatanSelisih(e.target.value)} />
                     <div className={`mt-2 p-3 rounded-xl text-xs ${statusSelisih === 'lebih' ? 'bg-blue-100 text-blue-700' : 'bg-red-100 text-red-700'}`}>
-                      Saldo kas tunai akan diupdate: {formatRupiah(saldoSistem)} → {formatRupiah(totalFisik)}
+                      {statusSelisih === 'lebih' && fitur.plus
+                        ? `Kas tunai tetap ${formatRupiah(saldoSistem)}. Uang lebih disimpan terpisah sebagai uang plus.`
+                        : `Saldo kas tunai akan diupdate: ${formatRupiah(saldoSistem)} → ${formatRupiah(totalFisik)}`}
                     </div>
                   </div>
                 )}
@@ -547,7 +578,7 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
               if (statusSelisih !== 'sesuai' && !catatanSelisih.trim()) return toast.error('Isi alasan selisih!');
               loadRiwayat(); // siapa tahu orang lain baru saja closing
               setShowConfirm(true);
-            }} className="btn btn-primary w-full py-4 text-base justify-center" disabled={totalFisik === 0 || !summary}>
+            }} className="btn btn-primary w-full py-4 text-base justify-center" disabled={totalFisik === 0 || !summary || ditutup}>
               <Calculator size={20} /> Simpan Closing Cash
             </button>
           </div>
@@ -563,12 +594,12 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
                 <p className="text-xs text-slate-400 mt-0.5">Isi stok fisik → sistem otomatis update & hitung nilai selisih</p>
               </div>
               <div className="flex gap-2 items-center w-full sm:w-auto">
-                <select className="input flex-1 sm:w-32 sm:flex-none" value={shiftProduk} onChange={e => setShiftProduk(e.target.value)}>
+                {fitur.shift && <select className="input flex-1 sm:w-32 sm:flex-none" value={shiftProduk} onChange={e => setShiftProduk(e.target.value)}>
                   <option value="full">Full Day</option>
                   <option value="pagi">Pagi</option>
                   <option value="siang">Siang</option>
                   <option value="malam">Malam</option>
-                </select>
+                </select>}
                 <button onClick={() => {
                   if (selisihProduk.length === 0) return toast.error('Belum ada produk yang dihitung!');
                   setShowProdukConfirm(true);
@@ -743,7 +774,7 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
         {sudahClosing && (
           <div role="alert" className="bg-amber-50 border border-amber-300 rounded-xl p-3 mb-4 text-sm text-amber-900">
             <p className="font-bold">Cabang ini sudah closing cash di tanggal ini</p>
-            <p className="mt-0.5">Oleh {sudahClosing.createdByName || 'pengguna lain'}, {formatDateTime(sudahClosing.createdAt)}. Kalau ini bukan shift lain, tekan Batal supaya uang lebih tidak terhitung dua kali.</p>
+            <p className="mt-0.5">Oleh {sudahClosing.createdByName || 'pengguna lain'}, {formatDateTime(sudahClosing.createdAt)}. {fitur.shift ? 'Kalau ini bukan shift lain, tekan Batal supaya uang lebih tidak terhitung dua kali.' : 'Lanjutkan hanya kalau Anda memang mau closing ulang.'}</p>
           </div>
         )}
         <div className={`rounded-xl p-4 mb-4 text-center ${statusSelisih === 'sesuai' ? 'bg-green-50' : statusSelisih === 'lebih' ? 'bg-blue-50' : 'bg-red-50'}`}>
@@ -754,7 +785,7 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
         <div className="space-y-2 text-sm my-4">
           <div className="flex justify-between py-1.5 border-b"><span className="text-slate-500">Saldo Sistem</span><span className="font-bold">{formatRupiah(saldoSistem)}</span></div>
           <div className="flex justify-between py-1.5 border-b"><span className="text-slate-500">Uang Fisik</span><span className="font-bold">{formatRupiah(totalFisik)}</span></div>
-          <div className="flex justify-between py-1.5"><span className="text-slate-500">Saldo Kas Setelah</span><span className="font-bold text-blue-600">{formatRupiah(totalFisik)}</span></div>
+          <div className="flex justify-between py-1.5"><span className="text-slate-500">Saldo Kas Setelah</span><span className="font-bold text-blue-600">{formatRupiah(kasSetelah)}</span></div>
         </div>
         <div className="flex gap-3">
           <button className="btn btn-outline flex-1" onClick={() => setShowConfirm(false)}>Batal</button>
@@ -890,6 +921,7 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
                 </div>
               </div>
             )}
+            {selectedClosing.plusMasukKas && <p className="text-xs text-green-700 bg-green-50 rounded-xl p-3">Uang lebih {formatRupiah(selectedClosing.cashPlus)} langsung masuk Kas Tunai.</p>}
             {(!selectedClosing.type || selectedClosing.type === 'cash') && (
               <div className="card bg-slate-50 border-slate-100 p-4">
                 <h4 className="font-bold text-slate-700 text-xs uppercase tracking-wide mb-3">Ringkasan Kas</h4>

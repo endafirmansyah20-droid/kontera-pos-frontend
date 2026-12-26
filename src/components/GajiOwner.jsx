@@ -70,12 +70,15 @@ function FormData({ d, onTutup, onSelesai }) {
 function FormKoreksi({ d, bulan, onTutup, onSelesai }) {
   const baris = [...d.isi.pendapatan.map(b => ({ ...b, grup: 'Pendapatan' })), ...d.isi.potongan.map(b => ({ ...b, grup: 'Potongan' }))];
   const [f, setF] = useState(d.koreksi);
+  const [jam, setJam] = useState(d.koreksi.menitLembur ? String(d.koreksi.menitLembur / 60).replace('.', ',') : '');
   const [proses, setProses] = useState(false);
   const ubah = (k, v) => setF(x => ({ ...x, [k]: v }));
   const simpan = async (e) => {
     e.preventDefault();
+    const menitLembur = Math.round(Number(jam.replace(',', '.') || 0) * 60);
+    if (!Number.isFinite(menitLembur)) return toast.error('Jam lembur tidak valid');
     setProses(true);
-    const koreksi = Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v != null));
+    const koreksi = Object.fromEntries(Object.entries({ ...f, ...(d.tanpaAbsen && { menitLembur }) }).filter(([, v]) => v !== '' && v != null));
     try { await gajiAPI.koreksi(d.user, bulan, koreksi); toast.success('Koreksi disimpan'); onSelesai(); }
     catch (err) { pesanGagal(err, 'Gagal menyimpan'); setProses(false); }
   };
@@ -83,6 +86,17 @@ function FormKoreksi({ d, bulan, onTutup, onSelesai }) {
     <Modal open onClose={onTutup} title={`Koreksi Gaji ${d.nama}`} size="sm">
       <form onSubmit={simpan} className="space-y-4">
         <p className="text-sm text-slate-600">Kosongkan angka untuk kembali ke hitungan otomatis. Angka yang Anda ubah diberi tanda.</p>
+        {d.tanpaAbsen && (
+          <div className="grid grid-cols-2 gap-3 rounded-xl p-3" style={BIRU}>
+            <Isian label="Hari tidak masuk"><Hari nilai={f.hariTidakMasuk ?? ''} placeholder="0" onUbah={v => ubah('hariTidakMasuk', v)} /></Isian>
+            {baris.some(b => b.kode === 'lembur') && (
+              <Isian label="Lembur"><span className="flex items-center gap-2 text-sm text-slate-600">
+                <input inputMode="decimal" autoComplete="off" className="input text-center font-bold" style={{ width: 76 }} placeholder="0" value={jam} onChange={e => setJam(e.target.value.replace(/[^\d.,]/g, '').slice(0, 5))} />jam
+              </span></Isian>
+            )}
+            <p className="col-span-2 text-xs">Absen dimatikan, jadi dianggap masuk penuh. Uang harian dan premi ikut angka ini.</p>
+          </div>
+        )}
         {['Pendapatan', 'Potongan'].map(g => (
           <fieldset key={g} className="space-y-3">
             <legend className="text-sm font-bold text-slate-800 mb-2">{g}</legend>
@@ -212,10 +226,11 @@ export function GajiOwner({ cabangId, onAturan }) {
         {dibuka && (
           <>
             {dibuka.status === 'draf' && dibuka.menunggu > 0 && <p className="rounded-xl p-3 mb-3 text-sm" style={KUNING}>Ada {dibuka.menunggu} pengajuan izin atau lembur yang belum Anda setujui, jadi belum ikut dihitung.</p>}
+            {dibuka.status === 'draf' && dibuka.tanpaAbsen && <p className="rounded-xl p-3 mb-3 text-sm" style={BIRU}>Absen dimatikan di bulan ini, jadi dianggap masuk penuh. Kalau ada hari tidak masuk atau lembur, isi lewat tombol di bawah.</p>}
             <LembarSlip slip={dibuka} />
             <div className="grid grid-cols-2 gap-2 mt-4">
               {dibuka.status === 'draf' && <>
-                <button type="button" className="btn btn-outline justify-center" onClick={() => setForm({ jenis: 'koreksi', d: dibuka })}><Pencil size={15} /> Koreksi</button>
+                <button type="button" className="btn btn-outline justify-center" onClick={() => setForm({ jenis: 'koreksi', d: dibuka })}><Pencil size={15} /> {dibuka.tanpaAbsen ? 'Isi kehadiran' : 'Koreksi'}</button>
                 <button type="button" className="btn btn-outline justify-center" onClick={() => setForm({ jenis: 'data', d: dibuka })}><UserCog size={15} /> Data gaji</button>
               </>}
               <TombolPDF slip={dibuka} className={dibuka.status === 'draf' ? 'col-span-2' : ''} />

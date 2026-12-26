@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { authAPI } from '../services/api';
 import { lepasNotif } from '../utils/notifHP';
 import toast from 'react-hot-toast';
@@ -45,6 +45,27 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => { fetchMe(); }, [fetchMe]);
 
+  // Saklar dan izin bisa diubah Owner saat aplikasi ini sedang terbuka, jadi diperiksa lagi
+  // ketika aplikasi dibuka kembali atau pindah menu, paling sering semenit sekali.
+  const terakhirSegar = useRef(Date.now());
+  const segarkanFitur = useCallback(async (paksa = false) => {
+    if (!localStorage.getItem('token') || (!paksa && Date.now() - terakhirSegar.current < 60000)) return;
+    terakhirSegar.current = Date.now();
+    try {
+      const { fitur, izin, sisa, fiturCabang, _id } = (await authAPI.getMe()).data.user;
+      setUser(u => {
+        if (!u || u._id !== _id) return u;
+        const sama = JSON.stringify([u.fitur, u.izin, u.sisa, u.fiturCabang]) === JSON.stringify([fitur, izin, sisa, fiturCabang]);
+        return sama ? u : { ...u, fitur, izin, sisa, fiturCabang };
+      });
+    } catch { /* dicoba lagi berikutnya */ }
+  }, []);
+  useEffect(() => {
+    const lihat = () => { if (document.visibilityState === 'visible') segarkanFitur(); };
+    document.addEventListener('visibilitychange', lihat);
+    return () => document.removeEventListener('visibilitychange', lihat);
+  }, [segarkanFitur]);
+
   const login = async (username, password) => {
     const { data } = await authAPI.login({ username, password });
     localStorage.setItem('token', data.token);
@@ -74,12 +95,24 @@ export const AuthProvider = ({ children }) => {
   return (
     <AuthContext.Provider value={{
       user, login, loginWithGoogle, logout, loading,
-      isAdmin, isSuperAdmin, isOwner, cabang, fetchMe,
+      isAdmin, isSuperAdmin, isOwner, cabang, fetchMe, segarkanFitur,
       darkMode, toggleDarkMode
     }}>
       {children}
     </AuthContext.Provider>
   );
+};
+
+const SEMUA_FITUR = { produk: true, plus: true, shift: true, grosir: true, hutang: true, poin: true, servis: true, absen: true };
+const SEMUA_IZIN = { laba: true, modal: true, koreksi: true, batal: true, edit: true };
+const TANPA_SISA = { servis: 0, hutang: 0 };
+
+// Saklar fitur dan izin yang berlaku. Owner mengisi cabangId untuk melihat saklar cabang itu;
+// tanpa cabangId, fitur dianggap menyala kalau menyala di salah satu cabang.
+export const useFitur = (cabangId) => {
+  const { user } = useAuth();
+  const c = (cabangId && user?.fiturCabang?.[cabangId]) || user;
+  return { fitur: c?.fitur || SEMUA_FITUR, sisa: c?.sisa || TANPA_SISA, izin: user?.izin || SEMUA_IZIN };
 };
 
 export const useAuth = () => {

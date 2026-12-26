@@ -9,7 +9,7 @@ import {
   Info, AlertCircle, ArrowRight, TrendingDown,
 } from 'lucide-react';
 import { formatRupiah } from '../utils/helpers';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, useFitur } from '../context/AuthContext';
 
 // ── Notifikasi Stok Menipis ──────────────────────────────────────
 function LowStockAlert({ products, onClose }) {
@@ -123,6 +123,7 @@ const OWNER_TITLE_MAP = {
   '/owner/laporan':   'Laporan',
   '/owner/notifikasi':'Notifikasi',
   '/owner/pengumuman':'Pengumuman',
+  '/owner/fitur':     'Fitur & Izin',
   '/owner/bantuan':   'Bantuan',
   '/keuangan':        'Keuangan',
   '/pengaturan':      'Pengaturan',
@@ -378,7 +379,8 @@ function NotifBell({ mobile = false }) {
 
 function OwnerTopBar({ user, showBell }) {
   const location = useLocation();
-  const title = ownerTitle(location.pathname);
+  const { fitur } = useFitur();
+  const title = !fitur.absen && location.pathname === '/owner/absensi' ? 'Slip Gaji' : ownerTitle(location.pathname);
   const dateStr = new Intl.DateTimeFormat('id-ID', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   }).format(new Date());

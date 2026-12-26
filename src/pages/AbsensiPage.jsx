@@ -4,6 +4,7 @@ import { formatDate } from '../utils/helpers';
 import { isIOS, isStandalonePWA } from '../utils/device';
 import { getGPS } from '../utils/gps';
 import { PageHeader, Modal, Loader, EmptyState } from '../components/UI';
+import { useFitur } from '../context/AuthContext';
 import {
   Clock, MapPin, Camera, LogIn, LogOut, FileText, CalendarDays,
   CheckCircle2, XCircle, AlertCircle, Loader2, Upload, ImagePlus,
@@ -549,6 +550,7 @@ export default function AbsensiPage() {
   const [riwayat, setRiwayat]       = useState([]);
   const [riwayatLoading, setRiwayatLoading] = useState(false);
   const [bulan, setBulan]           = useState(bulanIni());
+  const { fitur } = useFitur();
   const [tabRiwayat, setTabRiwayat] = useState('absensi'); // 'absensi' | 'lembur' | 'gaji'
   const [riwayatLembur, setRiwayatLembur] = useState([]);
   const [riwayatLemburLoading, setRiwayatLemburLoading] = useState(false);
@@ -645,6 +647,14 @@ export default function AbsensiPage() {
   const isIzinHariIni = !!status && status.status !== 'hadir';
   const belumCheckin  = !status?.checkIn?.waktu && !isIzinHariIni;
   const bisaCheckout  = !!status?.checkIn?.waktu && !status?.checkOut?.waktu && !isIzinHariIni;
+
+  // Absen dimatikan Owner: tinggal slip gaji. Yang terlanjur check-in hari itu tetap bisa check-out.
+  if (!fitur.absen && !bisaCheckout) return (
+    <div className="mobile-pb lg:pb-0">
+      <PageHeader title="Slip Gaji" subtitle="Slip yang sudah dikirim Owner" />
+      <div className="card p-4"><SlipGajiSaya /></div>
+    </div>
+  );
 
   return (
     // Pakai .mobile-pb (index.css @layer components) di root AbsensiPage —

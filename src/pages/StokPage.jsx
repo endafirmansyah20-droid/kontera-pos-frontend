@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ImporProdukModal from '../components/ImporProdukModal';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, useFitur } from '../context/AuthContext';
 
 const CATEGORIES = ['semua', 'kartu_perdana', 'voucher_data', 'aksesoris', 'parfum', 'sparepart', 'lainnya'];
 
@@ -53,8 +53,12 @@ export default function StokPage({ cabang = null, daftarCabang = [] }) {
   const auth = useAuth();
   const isAdmin = auth.isAdmin || !!cabang;
   const cabangId = cabang?._id;
+  const { fitur, izin } = useFitur(cabangId);
   const { productAPI, settingsAPI, saldoAPI, pembelianAPI } = useMemo(
     () => (cabangId ? apiBiasa.apiUntukCabang(cabangId) : apiBiasa), [cabangId]);
+  // Tanpa izin lihat modal, harga modal hanya diambil saat memasukkan belanja.
+  const [produkBelanja, setProdukBelanja] = useState(null);
+  const ambilModal = async () => (await productAPI.getAll({ type: 'fisik', limit: 200, untuk: 'belanja' })).data.data || [];
   const [activeTab, setActiveTab] = useState('stok');
   // Impor produk: hanya untuk Owner yang punya cabang lain
   const cabangLain = cabangId ? daftarCabang.filter(c => c._id !== cabangId) : [];
@@ -174,9 +178,11 @@ const [bataling, setBataling] = useState(false);
     setShowModal(true);
   };
 
-  const openStock = (p) => {
+  const openStock = async (p) => {
+    let modal = p.purchasePrice;
+    if (!izin.modal) modal = (await ambilModal().catch(() => [])).find(x => x._id === p._id)?.purchasePrice;
     setSelectedProduct(p);
-    setStockForm({ quantity: '', purchasePrice: String(p.purchasePrice || ''), notes: '', expiryDate: '' });
+    setStockForm({ quantity: '', purchasePrice: String(modal || ''), notes: '', expiryDate: '' });
     setShowStockModal(true);
   };
 
@@ -408,7 +414,7 @@ const [bataling, setBataling] = useState(false);
         actions={
           <div className="flex flex-wrap gap-2 justify-end w-full sm:w-auto">
             <button className="btn btn-outline" onClick={load}><RefreshCw size={16} /> Refresh</button>
-            <button className="btn btn-success" onClick={() => { saldoAPI.getAll().then(r => setSaldos(r.data.data || [])).catch(() => {}); setShowPembelian(true); }}>
+            <button className="btn btn-success" onClick={() => { saldoAPI.getAll().then(r => setSaldos(r.data.data || [])).catch(() => {}); if (!izin.modal) ambilModal().then(setProdukBelanja).catch(() => {}); setShowPembelian(true); }}>
               <Plus size={16} /> <span className="hidden sm:inline">Input </span>Pembelian
             </button>
             {cabangLain.length > 0 && (
@@ -445,8 +451,8 @@ const [bataling, setBataling] = useState(false);
               <option value="stock-desc">Stok Tertinggi → Terendah</option>
               <option value="name-asc">Nama A-Z</option>
               <option value="name-desc">Nama Z-A</option>
-              <option value="modal-asc">Modal Terendah → Tertinggi</option>
-              <option value="modal-desc">Modal Tertinggi → Terendah</option>
+              {izin.modal && <option value="modal-asc">Modal Terendah → Tertinggi</option>}
+              {izin.modal && <option value="modal-desc">Modal Tertinggi → Terendah</option>}
             </select>
             <button onClick={() => setFilterLowStock(!filterLowStock)} className={`btn justify-center ${filterLowStock ? 'btn-primary' : 'btn-outline'}`}>
               <AlertTriangle size={16} /> {filterLowStock ? 'Stok Menipis' : 'Semua Stok'}
@@ -469,7 +475,7 @@ const [bataling, setBataling] = useState(false);
                 <table className="table !text-base">
                   <thead>
                     <tr>
-                      {['Kode', 'Nama Produk', 'Kategori', 'Tipe', 'Ecer', 'Grosir', 'Modal', 'Stok', 'Min', ...(adaExpired ? ['Expired'] : [])].map(h => (
+                      {['Kode', 'Nama Produk', 'Kategori', 'Tipe', 'Ecer', ...(fitur.grosir ? ['Grosir'] : []), ...(izin.modal ? ['Modal'] : []), 'Stok', 'Min', ...(adaExpired ? ['Expired'] : [])].map(h => (
                         <th key={h} className={`!px-3 !py-3 !text-sm !tracking-normal ${h === 'Tipe' ? 'hidden 2xl:table-cell' : ''}`}>{h}</th>
                       ))}
                       <th className="!px-3 !py-3 !text-sm !tracking-normal sticky right-0 border-l border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">Aksi</th>
@@ -497,10 +503,10 @@ const [bataling, setBataling] = useState(false);
                           <td className="!px-3 !py-2.5"><span className={`badge !text-sm !px-2 ${CATEGORY_COLORS?.[p.category] || 'badge-gray'}`}>{CATEGORY_LABELS?.[p.category] || p.category}</span></td>
                           <td className="!px-3 !py-2.5 hidden 2xl:table-cell"><span className={`badge !text-sm !px-2 ${p.type === 'fisik' ? 'badge-blue' : p.type === 'jasa' ? 'badge-green' : 'badge-purple'}`}>{p.type}</span></td>
                           <td className="!px-3 !py-2.5 whitespace-nowrap font-bold text-blue-600 dark:text-blue-400">{formatRupiah(p.sellPrice)}</td>
-                          <td className="!px-3 !py-2.5 whitespace-nowrap font-bold text-emerald-600 dark:text-emerald-400">
+                          {fitur.grosir && <td className="!px-3 !py-2.5 whitespace-nowrap font-bold text-emerald-600 dark:text-emerald-400">
                             {p.hargaGrosir > 0 ? formatRupiah(p.hargaGrosir) : <span className="text-slate-300 dark:text-slate-500 text-sm font-normal">—</span>}
-                          </td>
-                          <td className="!px-3 !py-2.5 whitespace-nowrap text-slate-500 dark:text-slate-400">{formatRupiah(p.purchasePrice)}</td>
+                          </td>}
+                          {izin.modal && <td className="!px-3 !py-2.5 whitespace-nowrap text-slate-500 dark:text-slate-400">{formatRupiah(p.purchasePrice)}</td>}
                           <td className="!px-3 !py-2.5 whitespace-nowrap">
                             {p.type === 'fisik'
                               ? <button type="button" onClick={() => openRincian(p)} title="Rincian Stok"
@@ -586,10 +592,10 @@ const [bataling, setBataling] = useState(false);
                           <div className="min-w-0">
                             <p className="text-sm text-slate-400 dark:text-slate-500">Harga Ecer</p>
                             <p className="font-bold text-blue-600 dark:text-blue-400 text-lg leading-tight">{formatRupiah(p.sellPrice)}</p>
-                            {p.hargaGrosir > 0 && (
+                            {fitur.grosir && p.hargaGrosir > 0 && (
                               <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">Grosir: {formatRupiah(p.hargaGrosir)}</p>
                             )}
-                            <p className="text-sm text-slate-400 dark:text-slate-500 mt-0.5">Modal: {formatRupiah(p.purchasePrice)}</p>
+                            {izin.modal && <p className="text-sm text-slate-400 dark:text-slate-500 mt-0.5">Modal: {formatRupiah(p.purchasePrice)}</p>}
                           </div>
                           <div className="flex flex-wrap gap-1 justify-end flex-shrink-0">
                             {isAdmin && p.type === 'fisik' && (
@@ -762,15 +768,15 @@ const [bataling, setBataling] = useState(false);
                 <input className="input pl-10" inputMode="numeric" placeholder="0" value={formatDisp(form.sellPrice)} onChange={e => F('sellPrice', e.target.value.replace(/\D/g, ''))} />
               </div>
             </div>
-            <div>
+            {(izin.modal || !editProduct) && <div>
               <label className="label">Harga Modal (Rp)</label>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-semibold pointer-events-none">Rp</span>
                 <input className="input pl-10" inputMode="numeric" placeholder="0" value={formatDisp(form.purchasePrice)} onChange={e => F('purchasePrice', e.target.value.replace(/\D/g, ''))} />
               </div>
-            </div>
+            </div>}
           </div>
-          {form.type === 'fisik' && (
+          {fitur.grosir && form.type === 'fisik' && (
             <div>
               <label className="label">Harga Grosir (Rp)</label>
               <div className="relative">
@@ -801,7 +807,7 @@ const [bataling, setBataling] = useState(false);
             </div>
           )}
           {/* Poin per transaksi */}
-          <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3">
+          {fitur.poin && <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3">
             <label className="label">⭐ Poin per Transaksi</label>
             <input className="input" type="number" min="0" placeholder="0"
               value={form.pointValue}
@@ -811,7 +817,7 @@ const [bataling, setBataling] = useState(false);
                 ? form.pointValue > 0 ? `Member dapat ${form.pointValue} poin per produk ini` : 'Nilai 0 = tidak dapat poin'
                 : form.pointValue > 0 ? `Member dapat ${form.pointValue} poin per transaksi` : 'Nilai 0 = pakai sistem global (dari total belanja)'}
             </p>
-          </div>
+          </div>}
           <div>
             <label className="label">Deskripsi</label>
             <textarea className="input h-20 resize-none" placeholder="Keterangan tambahan..." value={form.description} onChange={e => F('description', e.target.value)} />
@@ -896,7 +902,7 @@ const [bataling, setBataling] = useState(false);
                   <div key={b._id || i} className="flex items-start justify-between gap-3 p-3 border border-slate-100 rounded-xl">
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-slate-700">{formatDate(b.receivedDate)}</p>
-                      <p className="text-xs text-slate-500">Modal {formatRupiah(b.purchasePrice)}</p>
+                      {izin.modal && <p className="text-xs text-slate-500">Modal {formatRupiah(b.purchasePrice)}</p>}
                       {b.notes && <p className="text-xs text-slate-400 break-words">{b.notes}</p>}
                       {b.expiryDate && <p className="text-xs text-slate-400">Expired {formatDate(b.expiryDate)}</p>}
                       {i === 0 && rincian.length > 1 && <span className="badge badge-blue text-xs mt-1">Terjual duluan</span>}
@@ -973,7 +979,7 @@ const [bataling, setBataling] = useState(false);
                 value={searchProdukPembelian} onChange={e => setSearchProdukPembelian(e.target.value)} />
             </div>
             <div className="max-h-64 overflow-y-auto space-y-1.5">
-              {products
+              {(!izin.modal && produkBelanja ? produkBelanja : products)
                 .filter(p => p.type === 'fisik' &&
                   (p.name.toLowerCase().includes(searchProdukPembelian.toLowerCase()) ||
                    p.code.toLowerCase().includes(searchProdukPembelian.toLowerCase())))

@@ -8,7 +8,7 @@ import {
   History, Plus, Trash2, Settings, Loader2, GripVertical
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, useFitur } from '../context/AuthContext';
 import PilihAkun, { getAkunIcon, iconSrc } from '../components/PilihAkun';
 
 const GROUP_ORDER = ['Server Pulsa', 'Bank', 'E-Wallet', 'Tunai'];
@@ -53,6 +53,11 @@ export default function SaldoPage({ cabang = null }) {
   const auth = useAuth();
   const isAdmin = auth.isAdmin || !!cabang;
   const cabangId = cabang?._id;
+  const { izin } = useFitur(cabangId);
+  const bisaKoreksi = isAdmin && izin.koreksi;
+  // Karyawan yang diizinkan hanya bisa mengubah transaksi hari itu (WIB)
+  const hariWIB = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+  const bisaEdit = (tx) => izin.edit && (isAdmin || hariWIB(tx.transactionDate) === hariWIB(new Date()));
   const { saldoAPI, transactionAPI } = useMemo(
     () => (cabangId ? apiBiasa.apiUntukCabang(cabangId) : apiBiasa), [cabangId]);
   const [saldos, setSaldos] = useState([]);
@@ -326,7 +331,7 @@ export default function SaldoPage({ cabang = null }) {
         <button onClick={() => openTopUp(akun)} className="btn btn-success py-1.5 px-2.5 text-xs flex-1">
           <ArrowUpCircle size={12} /> Top Up
         </button>
-        {isAdmin && (
+        {bisaKoreksi && (
           <button onClick={() => openKoreksi(akun)} className="btn btn-outline py-1.5 px-2.5 text-xs">
             <Edit3 size={12} />
           </button>
@@ -386,7 +391,7 @@ export default function SaldoPage({ cabang = null }) {
               >
                 ↕ Mutasi
               </button>
-              {isAdmin && (
+              {bisaKoreksi && (
                 <button
                   onClick={() => { setKoreksiForm({ akunId: kasTunaiData.akunId, saldoBaru: String(kasTunaiData.saldo), keterangan: '' }); setShowKoreksi(true); }}
                   className="flex-1 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-xs font-semibold flex items-center justify-center gap-1"
@@ -436,7 +441,7 @@ export default function SaldoPage({ cabang = null }) {
           <button onClick={() => { setShowMutasi(false); openTopUp(selectedAkun); }} className="btn btn-success flex-1 justify-center text-xs">
             <ArrowUpCircle size={14} /> Top Up
           </button>
-          {isAdmin && (
+          {bisaKoreksi && (
             <button onClick={() => { setShowMutasi(false); openKoreksi(selectedAkun); }} className="btn btn-outline flex-1 justify-center text-xs">
               <Edit3 size={14} /> Koreksi
             </button>
@@ -516,7 +521,7 @@ export default function SaldoPage({ cabang = null }) {
                             </>
                           ) : (
                             <>
-                              <span className="text-slate-500">Modal: <span className="font-bold">{formatRupiah((item.modalAmount || item.purchasePrice || 0) * (item.quantity || 1))}</span></span>
+                              {izin.modal && <span className="text-slate-500">Modal: <span className="font-bold">{formatRupiah((item.modalAmount || item.purchasePrice || 0) * (item.quantity || 1))}</span></span>}
                               <span className="text-slate-500">Jual: <span className="font-bold text-blue-600">{formatRupiah(item.sellPrice * (item.quantity || 1))}</span></span>
                             </>
                           )}
@@ -526,14 +531,14 @@ export default function SaldoPage({ cabang = null }) {
                           <p className="text-xs font-bold mt-1 text-green-600">
                             Fee/Jasa: {formatRupiah(item.sellPrice * (item.quantity || 1) + (item.cashback || 0))}
                           </p>
-                        ) : (
+                        ) : izin.laba && (
                           <p className={`text-xs font-bold mt-1 ${((item.sellPrice * (item.quantity||1) - (item.modalAmount || item.purchasePrice || 0) * (item.quantity||1)) + (item.cashback || 0)) >= 0 ? 'text-green-600' : 'text-red-500'}`}>
                             Laba: {formatRupiah((item.sellPrice * (item.quantity||1) - (item.modalAmount || item.purchasePrice || 0) * (item.quantity||1)) + (item.cashback || 0))}
                           </p>
                         )}
                       </div>
                       {/* Owner hanya melihat transaksi; mengubah nominal tetap lewat admin cabang */}
-                      {!cabang && (
+                      {!cabang && bisaEdit(tx) && (
                       <button onClick={() => openEditTx(tx, item)} className="btn btn-outline py-1.5 px-3 text-xs flex-shrink-0">
                         <Edit3 size={12} /> Edit
                       </button>
@@ -581,7 +586,7 @@ export default function SaldoPage({ cabang = null }) {
                   </div>
                 </div>
               ))}
-              {editForm.sellPrice && editForm.purchasePrice && (
+              {editForm.sellPrice && editForm.purchasePrice && (izin.laba || selectedItem.category === 'tarik_tunai') && (
                 <div className={`flex justify-between px-3 py-2 rounded-lg text-xs ${selectedItem.category === 'tarik_tunai' ? 'bg-green-50 text-green-700' : (parseInt(editForm.sellPrice) - parseInt(editForm.purchasePrice) + (parseInt(editForm.cashback) || 0)) >= 0 ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'}`}>
                   <span>{selectedItem.category === 'tarik_tunai' ? 'Fee/Jasa estimasi' : 'Laba estimasi'}</span>
                   <span className="font-bold">{selectedItem.category === 'tarik_tunai'

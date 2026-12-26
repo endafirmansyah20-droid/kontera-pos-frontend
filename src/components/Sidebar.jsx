@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, useFitur } from '../context/AuthContext';
 import {
   LayoutDashboard, ShoppingCart, Package, Wallet, Wallet2,
   BarChart3, Users, FileText, Settings, LogOut, Smartphone, Menu, X,
   Calculator, Wrench, Building2, ChevronRight, Store, CreditCard,
-  Moon, Sun, Lock, Bell, HelpCircle, Fingerprint, Landmark, MessageSquare, Megaphone, Database
+  Moon, Sun, Lock, Bell, HelpCircle, Fingerprint, Landmark, MessageSquare, Megaphone, Database, ToggleRight
 } from 'lucide-react';
 import api from '../services/api';
 import { authAPI, kritikSaranAPI, backupAPI } from '../services/api';
@@ -40,7 +40,8 @@ const OWNER_NAV = [
   { to: '/owner/karyawan',  icon: Users,           label: 'Karyawan',   grup: 'Tim' },
   { to: '/owner/absensi',   icon: Fingerprint,     label: 'Absensi'    },
   { to: '/owner/pengumuman',icon: Megaphone,       label: 'Pengumuman' },
-  { to: '/pengaturan',      icon: Settings,        label: 'Pengaturan', grup: 'Lainnya' },
+  { to: '/owner/fitur',     icon: ToggleRight,     label: 'Fitur & Izin', grup: 'Lainnya' },
+  { to: '/pengaturan',      icon: Settings,        label: 'Pengaturan' },
   { to: '/owner/notifikasi',icon: Bell,            label: 'Notifikasi' },
   { to: '/owner/bantuan',   icon: HelpCircle,      label: 'Bantuan',    badge: 'saran' },
 ];
@@ -70,7 +71,8 @@ const menuAktif = (to, pathname) =>
 const BOTTOM_NAV_KEYS = ['/dashboard', '/transaksi', '/stok', '/saldo', '/absensi', '/owner'];
 
 export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSamping = null }) {
-  const { user, logout, isAdmin, isSuperAdmin, isOwner, cabang, darkMode, toggleDarkMode } = useAuth();
+  const { user, logout, isAdmin, isSuperAdmin, isOwner, cabang, darkMode, toggleDarkMode, segarkanFitur } = useAuth();
+  const { fitur, sisa } = useFitur();
   const navigate  = useNavigate();
   const location  = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -83,7 +85,8 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
   useEffect(() => {
     setDrawerOpen(false);
     setShowChangePw(false);
-  }, [location.pathname]);
+    segarkanFitur();
+  }, [location.pathname, segarkanFitur]);
 
   // Tutup drawer/modal dengan tombol Escape
   useEffect(() => {
@@ -156,25 +159,24 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
     return 0;
   };
 
+  // Servis yang belum selesai tetap bisa dibuka walaupun fiturnya mati.
+  const servisTampil = fitur.servis || sisa.servis > 0;
   const activeNav = isSuperAdmin
     ? SUPER_NAV
-    : isOwner
-      ? OWNER_NAV
-      : navItems.filter(item => {
-          if (item.adminOnly) return isAdmin;
-          return true;
-        });
+    : (isOwner ? OWNER_NAV : navItems.filter(item => !item.adminOnly || isAdmin))
+      .filter(item => servisTampil || !item.to.endsWith('/service'))
+      .map(item => (!fitur.absen && item.to.endsWith('/absensi') ? { ...item, label: 'Slip Gaji' } : item));
 
   const mainItems = isSuperAdmin
     ? SUPER_NAV.slice(0, 4)
     : isOwner
-      ? OWNER_NAV.filter(item => OWNER_BOTTOM_KEYS.includes(item.to))
+      ? activeNav.filter(item => OWNER_BOTTOM_KEYS.includes(item.to))
       : activeNav.filter(item => BOTTOM_NAV_KEYS.includes(item.to));
 
   const moreItems = isSuperAdmin
     ? SUPER_NAV.slice(4)
     : isOwner
-      ? OWNER_NAV.filter(item => !OWNER_BOTTOM_KEYS.includes(item.to))
+      ? activeNav.filter(item => !OWNER_BOTTOM_KEYS.includes(item.to))
       : activeNav.filter(item => !BOTTOM_NAV_KEYS.includes(item.to));
   const isMoreActive = moreItems.some(item => menuAktif(item.to, location.pathname));
 

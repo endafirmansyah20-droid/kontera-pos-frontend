@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api, { ownerAPI, mediaUrl } from '../services/api';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, useFitur } from '../context/AuthContext';
 import useCabangTerpilih from '../hooks/useCabangTerpilih';
 import { Modal } from '../components/UI';
 import { AturanGajiOwner, GajiOwner } from '../components/GajiOwner';
@@ -462,7 +462,8 @@ const TAB = [['absensi', 'Absensi'], ['gaji', 'Gaji'], ['aturan', 'Aturan Gaji']
 
 export default function OwnerAbsensiPage() {
   const { user } = useAuth();
-  const [tab, setTab] = useState('absensi');
+  const { fitur } = useFitur();
+  const [tab, setTab] = useState(fitur.absen ? 'absensi' : 'gaji');
   const [activeCabangs, setActiveCabangs] = useState([]);
 
   const [bulan, setBulan]           = useState(bulanIniStr());
@@ -647,7 +648,7 @@ export default function OwnerAbsensiPage() {
     <div className="p-4 lg:p-6 max-w-6xl mx-auto pb-24 lg:pb-6">
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <div role="tablist" className="flex gap-1 p-1 rounded-xl bg-white/70 border border-white w-full sm:w-auto">
-          {TAB.map(([k, nama]) => (
+          {TAB.filter(([k]) => fitur.absen || k !== 'absensi').map(([k, nama]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className="flex-1 sm:flex-none px-3 sm:px-5 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition"
               style={tab === k ? { background: '#8b1a6b', color: '#fff' } : { color: '#475569' }}>{nama}</button>

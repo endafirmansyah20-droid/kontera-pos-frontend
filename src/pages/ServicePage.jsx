@@ -3,7 +3,7 @@ import * as apiBiasa from '../services/api';
 import { formatRupiah, formatDate, formatDateTime } from '../utils/helpers';
 import { PageHeader, Modal, Loader, EmptyState, ConfirmDialog, RupiahInput } from '../components/UI';
 import DaftarHargaServis from '../components/DaftarHargaServis';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, useFitur } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import { Archive, Pencil } from 'lucide-react';
 import {
@@ -54,6 +54,7 @@ const defaultFinForm = { type: 'pengeluaran', amount: 0, description: '', catego
 function ServiceFormModal({ open, onClose, onSaved, editData }) {
   const { serviceAPI, customerAPI, authAPI } = useContext(ApiContext);
   const { user } = useAuth();
+  const { izin } = useFitur();
   const [form, setForm]       = useState(defaultForm);
   const [saving, setSaving]   = useState(false);
   const [memberList, setMemberList]   = useState([]);
@@ -347,7 +348,7 @@ function ServiceFormModal({ open, onClose, onSaved, editData }) {
             <label className="label">Biaya Service HP (Dibayar Pelanggan)</label>
             <RupiahInput value={form.serviceFee} onChange={v => set('serviceFee', v)} placeholder="0" />
           </div>
-          <div>
+          {izin.laba && <div>
             <label className="label">Estimasi Keuntungan</label>
             <div className={`flex items-center justify-between rounded-xl px-3 sm:px-4 py-2.5 gap-2 border ${
               estProfit >= 0 ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'
@@ -359,7 +360,7 @@ function ServiceFormModal({ open, onClose, onSaved, editData }) {
                 {formatRupiah(estProfit)}
               </span>
             </div>
-          </div>
+          </div>}
         </div>
 
         {/* Status & Bayar */}
@@ -403,6 +404,7 @@ function ServiceFormModal({ open, onClose, onSaved, editData }) {
 // Modal Detail Servis
 // ══════════════════════════════════════════════════════════════
 function ServiceDetailModal({ open, onClose, data, onEdit, onVoid, isAdmin }) {
+  const { izin } = useFitur();
   if (!data) return null;
   return (
     <Modal open={open} onClose={onClose} title={`Detail: ${data.invoiceNumber}`} size="md">
@@ -437,7 +439,7 @@ function ServiceDetailModal({ open, onClose, data, onEdit, onVoid, isAdmin }) {
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className={`grid ${izin.laba ? 'grid-cols-3' : 'grid-cols-2'} gap-2`}>
           <div className="bg-orange-50 rounded-xl p-3 text-center">
             <p className="text-xs text-orange-400">Biaya Sparepart</p>
             <p className="font-bold text-orange-700 text-sm">{formatRupiah(data.partsCost)}</p>
@@ -446,12 +448,12 @@ function ServiceDetailModal({ open, onClose, data, onEdit, onVoid, isAdmin }) {
             <p className="text-xs text-blue-400">Biaya Service HP</p>
             <p className="font-bold text-blue-700 text-sm">{formatRupiah(data.serviceFee)}</p>
           </div>
-          <div className={`rounded-xl p-3 text-center ${data.profit >= 0 ? 'bg-green-50' : 'bg-red-50'}`}>
+          {izin.laba && <div className={`rounded-xl p-3 text-center ${data.profit >= 0 ? 'bg-green-50' : 'bg-red-50'}`}>
             <p className={`text-xs ${data.profit >= 0 ? 'text-green-400' : 'text-red-400'}`}>Keuntungan</p>
             <p className={`font-bold text-sm ${data.profit >= 0 ? 'text-green-700' : 'text-red-600'}`}>
               {formatRupiah(data.profit)}
             </p>
-          </div>
+          </div>}
         </div>
 
         <div className="flex items-center justify-between">
@@ -483,6 +485,7 @@ function ServiceDetailModal({ open, onClose, data, onEdit, onVoid, isAdmin }) {
 // Tab: Transaksi Servis
 // ══════════════════════════════════════════════════════════════
 function TabTransaksi({ isAdmin }) {
+  const { izin } = useFitur();
   const { serviceAPI } = useContext(ApiContext);
   const [data, setData]       = useState([]);
   const [summary, setSummary] = useState(null);
@@ -558,10 +561,10 @@ function TabTransaksi({ isAdmin }) {
             <p className="text-xs text-slate-400">Omset (Lunas)</p>
             <p className="font-bold text-blue-600 text-sm">{formatRupiah(summary.omsetMurni)}</p>
           </div>
-          <div className="card py-3 text-center">
+          {izin.laba && <div className="card py-3 text-center">
             <p className="text-xs text-slate-400">Laba Kotor</p>
             <p className="font-bold text-green-600 text-sm">{formatRupiah(summary.labaKotor)}</p>
-          </div>
+          </div>}
           <div className="card py-3 text-center">
             <p className="text-xs text-slate-400">Antrian</p>
             <p className="font-bold text-yellow-600 text-sm">{sc.antrian || 0} unit</p>
@@ -602,7 +605,7 @@ function TabTransaksi({ isAdmin }) {
                   <th>Keluhan</th>
                   <th>Sparepart</th>
                   <th>Biaya Service</th>
-                  <th>Keuntungan</th>
+                  {izin.laba && <th>Keuntungan</th>}
                   <th>Status</th>
                   <th>Bayar</th>
                   <th>Tgl Masuk</th>
@@ -623,7 +626,7 @@ function TabTransaksi({ isAdmin }) {
                       <td className="text-sm max-w-[160px] truncate" title={d.complaint}>{d.complaint}</td>
                       <td className="text-sm">{formatRupiah(d.partsCost)}</td>
                       <td className="text-sm">{formatRupiah(d.serviceFee)}</td>
-                      <td className={(d.profit||0) >= 0 ? "font-bold text-green-600" : "font-bold text-red-500"}>{formatRupiah(d.profit||0)}</td>
+                      {izin.laba && <td className={(d.profit||0) >= 0 ? "font-bold text-green-600" : "font-bold text-red-500"}>{formatRupiah(d.profit||0)}</td>}
                       <td>
                         {!d.isVoid ? (
                           <select value={d.status}
@@ -674,6 +677,7 @@ function TabTransaksi({ isAdmin }) {
 // Tab: Keuangan Servis
 // ══════════════════════════════════════════════════════════════
 function TabKeuangan({ isAdmin }) {
+  const { izin } = useFitur();
   const { serviceAPI } = useContext(ApiContext);
   const [finance, setFinance]   = useState([]);
   const [summary, setSummary]   = useState(null);
@@ -755,7 +759,7 @@ function TabKeuangan({ isAdmin }) {
             { label: 'Laba Bersih',       val: summary.omsetMurni - summary.totalExpense,
               color: (summary.omsetMurni - summary.totalExpense) >= 0 ? 'green' : 'red',
               sub: 'Kas Tunai − Pengeluaran' },
-          ].map(({ label, val, color, sub }) => {
+          ].filter(k => izin.laba || k.label !== 'Laba Bersih').map(({ label, val, color, sub }) => {
             const colorMap = {
               blue:   'bg-blue-50 border-blue-100 text-blue-700',
               green:  'bg-green-50 border-green-100 text-green-700',
@@ -932,6 +936,7 @@ function TabKeuangan({ isAdmin }) {
 // sebelumnya ke bawah. Bulan berjalan tetap di Tab Transaksi.
 // ══════════════════════════════════════════════════════════════
 function TabArsip({ canEdit }) {
+  const { izin } = useFitur();
   const { serviceAPI } = useContext(ApiContext);
   const [data, setData]           = useState([]); // arsip transaksi
   const [finArsip, setFinArsip]   = useState([]); // arsip keuangan
@@ -1208,7 +1213,7 @@ function TabArsip({ canEdit }) {
               { label: 'Laba Bersih',       val: detailLaba,
                 color: detailLaba >= 0 ? 'green' : 'red',
                 sub: 'Kas Tunai − Pengeluaran' },
-            ].map(({ label, val, color, sub }) => {
+            ].filter(k => izin.laba || k.label !== 'Laba Bersih').map(({ label, val, color, sub }) => {
               const colorMap = {
                 blue:   'bg-blue-50 border-blue-100 text-blue-700',
                 green:  'bg-green-50 border-green-100 text-green-700',
@@ -1261,7 +1266,7 @@ function TabArsip({ canEdit }) {
                         <th>HP</th>
                         <th>Sparepart</th>
                         <th>Biaya Service</th>
-                        <th>Keuntungan</th>
+                        {izin.laba && <th>Keuntungan</th>}
                         <th>Bayar</th>
                         <th>Status</th>
                         <th>Tgl</th>
@@ -1279,9 +1284,9 @@ function TabArsip({ canEdit }) {
                           <td className="text-sm text-slate-600">{d.deviceBrand} {d.deviceModel}</td>
                           <td className="text-sm">{formatRupiah(d.partsCost)}</td>
                           <td className="text-sm">{formatRupiah(d.serviceFee)}</td>
-                          <td className={(d.profit || 0) >= 0 ? "font-bold text-green-600" : "font-bold text-red-500"}>
+                          {izin.laba && <td className={(d.profit || 0) >= 0 ? "font-bold text-green-600" : "font-bold text-red-500"}>
                             {formatRupiah(d.profit || 0)}
-                          </td>
+                          </td>}
                           <td>
                             {d.status === 'batal'
                               ? <span className="block text-center text-xs text-slate-400">-</span>
@@ -1323,7 +1328,7 @@ function TabArsip({ canEdit }) {
                     <p className="font-semibold text-sm text-slate-700 truncate">{d.customerName}</p>
                     {d.customerPhone && <p className="text-[11px] text-slate-400 mb-1">{d.customerPhone}</p>}
                     <p className="text-xs text-slate-600 mb-2">{d.deviceBrand} {d.deviceModel}</p>
-                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center">
+                    <div className={`grid ${izin.laba ? 'grid-cols-3' : 'grid-cols-2'} gap-2 pt-2 border-t border-slate-100 text-center`}>
                       <div>
                         <p className="text-[10px] text-slate-400">Sparepart</p>
                         <p className="text-[11px] font-semibold">{formatRupiah(d.partsCost)}</p>
@@ -1332,12 +1337,12 @@ function TabArsip({ canEdit }) {
                         <p className="text-[10px] text-slate-400">Service</p>
                         <p className="text-[11px] font-semibold">{formatRupiah(d.serviceFee)}</p>
                       </div>
-                      <div>
+                      {izin.laba && <div>
                         <p className="text-[10px] text-slate-400">Untung</p>
                         <p className={`text-[11px] font-bold ${(d.profit || 0) >= 0 ? 'text-green-600' : 'text-red-500'}`}>
                           {formatRupiah(d.profit || 0)}
                         </p>
-                      </div>
+                      </div>}
                     </div>
                     <div className="flex items-center justify-between gap-2 pt-2 mt-2 border-t border-slate-100">
                       <p className="text-[11px] text-slate-400">{formatDate(d.createdAt || d.receivedAt)}</p>
@@ -2712,6 +2717,7 @@ export default function ServicePage({ cabang = null }) {
   const isAdmin = adminToko || (isOwner && !!cabang);
   const canEditArsip = isAdmin || isOwner;
   const cabangId = cabang?._id;
+  const { fitur } = useFitur(cabangId);
   const apis = useMemo(() => (cabangId ? apiBiasa.apiUntukCabang(cabangId) : apiBiasa), [cabangId]);
   const [tab, setTab] = useState('transaksi');
 
@@ -2729,15 +2735,17 @@ export default function ServicePage({ cabang = null }) {
               }}>
                 <RefreshCw size={16} /> <span className="hidden sm:inline">Refresh</span>
               </button>
-              <button className="btn btn-primary" onClick={() => {
+              {fitur.servis && <button className="btn btn-primary" onClick={() => {
                 window.dispatchEvent(new CustomEvent('service:new'));
               }}>
                 <Plus size={16} /> <span className="hidden sm:inline">Input </span>Servis
-              </button>
+              </button>}
             </div>
           )
         }
       />
+
+      {!fitur.servis && <p className="rounded-xl p-3 mb-4 text-sm bg-amber-50 text-amber-900">Servis baru sedang ditutup Owner. Servis yang belum selesai tetap bisa diselesaikan dan dibayar di sini.</p>}
 
       {/* Tab bar */}
       <div className="bg-slate-100 p-1 rounded-xl mb-5 overflow-x-auto sm:w-fit">
@@ -2771,6 +2779,7 @@ export default function ServicePage({ cabang = null }) {
 
 // Wrapper untuk menangkap event tombol "Input Servis" dari header
 function TabTransaksiWithRef({ isAdmin }) {
+  const { izin } = useFitur();
   const { serviceAPI } = useContext(ApiContext);
   const [modalOpen, setModalOpen] = useState(false);
   const [data, setData]       = useState([]);
@@ -2845,10 +2854,10 @@ function TabTransaksiWithRef({ isAdmin }) {
             <p className="text-[11px] sm:text-xs text-slate-400 truncate">Omset (Lunas)</p>
             <p className="font-bold text-blue-600 text-xs sm:text-sm truncate">{formatRupiah(summary.omsetMurni)}</p>
           </div>
-          <div className="card py-3 px-2 text-center min-w-0">
+          {izin.laba && <div className="card py-3 px-2 text-center min-w-0">
             <p className="text-[11px] sm:text-xs text-slate-400 truncate">Laba Kotor</p>
             <p className="font-bold text-green-600 text-xs sm:text-sm truncate">{formatRupiah(summary.labaKotor)}</p>
-          </div>
+          </div>}
           <div className="card py-3 px-2 text-center border-yellow-100 bg-yellow-50 min-w-0">
             <p className="text-[11px] sm:text-xs text-yellow-500 truncate">Antrian</p>
             <p className="font-bold text-yellow-700 text-xs sm:text-sm truncate">{sc.antrian || 0} unit</p>
@@ -2898,7 +2907,7 @@ function TabTransaksiWithRef({ isAdmin }) {
                     <th>Keluhan</th>
                     <th>Sparepart</th>
                     <th>Biaya Service</th>
-                    <th>Keuntungan</th>
+                    {izin.laba && <th>Keuntungan</th>}
                     <th>Status</th>
                     <th>Bayar</th>
                     <th>Tgl Masuk</th>
@@ -2919,7 +2928,7 @@ function TabTransaksiWithRef({ isAdmin }) {
                         <td className="text-sm max-w-[160px] truncate text-slate-600" title={d.complaint}>{d.complaint}</td>
                         <td className="text-sm">{formatRupiah(d.partsCost)}</td>
                         <td className="text-sm">{formatRupiah(d.serviceFee)}</td>
-                        <td className={(d.profit||0) >= 0 ? "font-bold text-green-600" : "font-bold text-red-500"}>{formatRupiah(d.profit||0)}</td>
+                        {izin.laba && <td className={(d.profit||0) >= 0 ? "font-bold text-green-600" : "font-bold text-red-500"}>{formatRupiah(d.profit||0)}</td>}
                         <td>
                           {!d.isVoid ? (
                             <select value={d.status} onChange={e => handleStatusQuick(d._id, e.target.value)}
@@ -2984,10 +2993,10 @@ function TabTransaksiWithRef({ isAdmin }) {
                       <p className="text-[10px] text-slate-400">Service</p>
                       <p className="text-[11px] font-semibold">{formatRupiah(d.serviceFee)}</p>
                     </div>
-                    <div>
+                    {izin.laba && <div>
                       <p className="text-[10px] text-slate-400">Untung</p>
                       <p className={`text-[11px] font-bold ${(d.profit||0) >= 0 ? 'text-green-600' : 'text-red-500'}`}>{formatRupiah(d.profit||0)}</p>
-                    </div>
+                    </div>}
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-2 mt-2 border-t border-slate-100">
                     <p className="text-[11px] text-slate-400">{formatDate(d.receivedAt)}</p>

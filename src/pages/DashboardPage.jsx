@@ -3,7 +3,7 @@ import api, { dashboardAPI, transactionAPI } from '../services/api';
 import { formatRupiah, formatNumber } from '../utils/helpers';
 import { Loader, EmptyState } from '../components/UI';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, useFitur } from '../context/AuthContext';
 import {
   TrendingUp, TrendingDown, ShoppingCart,
   AlertTriangle, DollarSign, RefreshCw, Building2,
@@ -247,6 +247,7 @@ function NormalDashboard({ data, onRefresh, loading }) {
 
   const navigate = useNavigate();
   const { isAdmin, isOwner } = useAuth();
+  const { izin } = useFitur();
   const [anomaly, setAnomaly] = useState(null);
   useEffect(() => {
     if (!isAdmin && !isOwner) return;
@@ -310,18 +311,26 @@ function NormalDashboard({ data, onRefresh, loading }) {
           subtitle={`${data?.today?.transactions||0} transaksi`}
           icon={DollarSign} gradient="bg-gradient-to-br from-blue-400 via-blue-500 to-blue-600"
           iconBg="bg-white/20" iconColor="text-white" />
-        <SoftStatCard title="Laba Hari Ini"   value={R(data?.today?.profit)}
+        {izin.laba ? <SoftStatCard title="Laba Hari Ini"   value={R(data?.today?.profit)}
           subtitle="Setelah modal"
           icon={TrendingUp} gradient="bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600"
           iconBg="bg-white/20" iconColor="text-white" />
-        <SoftStatCard title="Pengeluaran"     value={R(data?.today?.expense)}
+        : <SoftStatCard title="Transaksi Hari Ini" value={formatNumber(data?.today?.transactions || 0)}
+          subtitle="Nota penjualan"
+          icon={ShoppingCart} gradient="bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600"
+          iconBg="bg-white/20" iconColor="text-white" />}
+        {izin.laba && <SoftStatCard title="Pengeluaran"     value={R(data?.today?.expense)}
           subtitle="Kas keluar hari ini"
           icon={TrendingDown} gradient="bg-gradient-to-br from-rose-400 via-rose-500 to-red-600"
-          iconBg="bg-white/20" iconColor="text-white" />
+          iconBg="bg-white/20" iconColor="text-white" />}
         <SoftStatCard title="Omset Bulan Ini" value={R(data?.month?.revenue)}
           subtitle={`${data?.month?.transactions||0} transaksi`}
           icon={ShoppingCart} gradient="bg-gradient-to-br from-violet-400 via-violet-500 to-purple-600"
           iconBg="bg-white/20" iconColor="text-white" />
+        {!izin.laba && <SoftStatCard title="Transaksi Bulan Ini" value={formatNumber(data?.month?.transactions || 0)}
+          subtitle="Nota penjualan"
+          icon={Calendar} gradient="bg-gradient-to-br from-rose-400 via-rose-500 to-red-600"
+          iconBg="bg-white/20" iconColor="text-white" />}
       </div>
 
       {/* Target */}
@@ -334,7 +343,7 @@ function NormalDashboard({ data, onRefresh, loading }) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
         <div className="bg-gradient-to-br from-slate-50 to-blue-50/30 rounded-2xl border border-slate-100 p-5 lg:col-span-2">
           <div className="flex items-center justify-between mb-3">
-            <SectionHeader title={`Grafik Penjualan ${chartRange === 7 ? "7 Hari" : "1 Bulan"}`} subtitle="Pemasukan & Laba harian" icon={BarChart2} iconColor="text-blue-500" />
+            <SectionHeader title={`Grafik Penjualan ${chartRange === 7 ? "7 Hari" : "1 Bulan"}`} subtitle={izin.laba ? 'Pemasukan & Laba harian' : 'Pemasukan harian'} icon={BarChart2} iconColor="text-blue-500" />
             <div className="flex gap-1">
               {[7, 30].map(r => (
                 <button key={r} onClick={() => setChartRange(r)}
@@ -363,7 +372,7 @@ function NormalDashboard({ data, onRefresh, loading }) {
               <Tooltip content={<CustomTooltip />} />
               <Legend wrapperStyle={{fontSize:11}} />
               <Area type="monotone" dataKey="revenue" name="Pemasukan" stroke="#3b82f6" strokeWidth={2.5} fill="url(#gR)" dot={false} activeDot={{r:4}} />
-              <Area type="monotone" dataKey="profit"  name="Laba"      stroke="#22c55e" strokeWidth={2.5} fill="url(#gP)" dot={false} activeDot={{r:4}} />
+              {izin.laba && <Area type="monotone" dataKey="profit"  name="Laba"      stroke="#22c55e" strokeWidth={2.5} fill="url(#gP)" dot={false} activeDot={{r:4}} />}
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -405,7 +414,7 @@ function NormalDashboard({ data, onRefresh, loading }) {
                         <div className="flex items-center gap-1.5 shrink-0 ml-2">
                           <span className={`text-xs font-bold px-2 py-0.5 rounded-lg ${barColor}`}>{p.totalQty}x</span>
                           <span className="text-xs text-slate-500 hidden sm:inline">{R(p.totalOmset)}</span>
-                          <span className="text-xs font-semibold text-emerald-600 bg-emerald-100 px-2 py-0.5 rounded-lg">+{R(p.totalLaba)}</span>
+                          {izin.laba && <span className="text-xs font-semibold text-emerald-600 bg-emerald-100 px-2 py-0.5 rounded-lg">+{R(p.totalLaba)}</span>}
                         </div>
                       </div>
                       <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
@@ -452,7 +461,7 @@ function NormalDashboard({ data, onRefresh, loading }) {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3 className="font-bold text-slate-700 flex items-center gap-2"><span>📊</span> Performa per Kategori</h3>
-            <p className="text-xs text-slate-400 mt-0.5">Omset, laba & transaksi per jenis produk</p>
+            <p className="text-xs text-slate-400 mt-0.5">{izin.laba ? 'Omset, laba & transaksi' : 'Omset & transaksi'} per jenis produk</p>
           </div>
           <div className="flex gap-1">
             {[['hari','Hari Ini'],['minggu','Minggu Ini'],['bulan','Bulan Ini']].map(([val,label]) => (
@@ -490,10 +499,10 @@ function NormalDashboard({ data, onRefresh, loading }) {
                         <p className="text-[10px] uppercase tracking-wide text-white/60 font-semibold">Omset</p>
                         <p className="text-base sm:text-lg font-black text-white leading-tight break-all">{R(s.omset)}</p>
                       </div>
-                      <div>
+                      {izin.laba && <div>
                         <p className="text-[10px] uppercase tracking-wide text-white/60 font-semibold">Laba</p>
                         <p className="text-sm sm:text-base font-bold text-white leading-tight break-all">{R(s.laba)}</p>
-                      </div>
+                      </div>}
                       <div>
                         <p className="text-[10px] uppercase tracking-wide text-white/60 font-semibold">Transaksi</p>
                         <p className="text-sm sm:text-base font-bold text-white leading-tight">{formatNumber(s.transaksi)} tx</p>
@@ -548,7 +557,7 @@ function NormalDashboard({ data, onRefresh, loading }) {
               {label:'Total Laba',       value:R(data?.month?.profit),                           gradient:'from-emerald-50 to-teal-50', color:'text-emerald-600'},
               {label:'Jumlah Transaksi', value:`${formatNumber(data?.month?.transactions)} tx`,  gradient:'from-violet-50 to-purple-50', color:'text-violet-600'},
               {label:'Total Produk',     value:`${formatNumber(data?.products?.total)} produk`,  gradient:'from-amber-50 to-orange-50', color:'text-amber-600'},
-            ].map(item=>(
+            ].filter(item => izin.laba || item.label !== 'Total Laba').map(item=>(
               <div key={item.label} className={`flex items-center justify-between p-3 bg-gradient-to-r ${item.gradient} rounded-xl`}>
                 <p className="text-sm text-slate-600">{item.label}</p>
                 <p className={`text-sm font-bold ${item.color}`}>{item.value}</p>
@@ -612,7 +621,7 @@ function NormalDashboard({ data, onRefresh, loading }) {
                         style={{width:`${(e.totalOmset/maxOmset)*100}%`}} />
                     </div>
                     <div className="flex justify-between text-xs text-slate-400 mt-0.5">
-                      <span>Laba: {R(e.totalLaba)}</span>
+                      {izin.laba && <span>Laba: {R(e.totalLaba)}</span>}
                       <span>{e.totalItems} item</span>
                     </div>
                   </div>

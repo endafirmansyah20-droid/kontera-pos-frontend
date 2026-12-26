@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom';
 import * as apiBiasa from '../services/api';
 import { formatRupiah, formatNumber, formatDateTime, PAYMENT_LABELS, PAYMENT_COLORS } from '../utils/helpers';
 import { Modal, EmptyState, ReceiptView, PageHeader, Loader, SearchInput } from '../components/UI';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, useFitur } from '../context/AuthContext';
 import PilihAkun, { iconSrc } from '../components/PilihAkun';
 import { useLocation } from 'react-router-dom';
 import {
@@ -95,6 +95,7 @@ const DigitalForm = memo(({ saldos, digitalMenu, onAddToCart, defaultSumber = ''
   const modal = parseInt(form.nominal) || 0;
   const hargaJual = parseInt(form.hargaJual) || 0;
   const cashback = parseInt(form.cashback) || 0;
+  const { izin } = useFitur();
   const labaEst = hargaJual && modal ? (hargaJual - modal) + cashback : null;
 
   const handleAdd = () => {
@@ -135,7 +136,7 @@ const DigitalForm = memo(({ saldos, digitalMenu, onAddToCart, defaultSumber = ''
         <label className="label">Cashback (Rp) <span className="text-green-600 font-normal text-xs">→ masuk saldo + laba</span></label>
         <RupiahInput value={form.cashback} onChange={v => F('cashback', v)} placeholder="0 jika tidak ada" />
       </div>
-      {labaEst !== null && (
+      {izin.laba && labaEst !== null && (
         <div className={`rounded-xl px-3 py-2 text-xs ${labaEst >= 0 ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'}`}>
           <div className="flex justify-between"><span>Laba jual</span><span className="font-bold">{formatRupiah(hargaJual - modal)}</span></div>
           {cashback > 0 && <div className="flex justify-between"><span>+ Cashback</span><span className="font-bold">+{formatRupiah(cashback)}</span></div>}
@@ -158,6 +159,7 @@ const TransferForm = memo(({ saldos, onAddToCart, defaultSumber = '' }) => {
   const modal = parseInt(form.nominal) || 0;
   const hargaJual = parseInt(form.hargaJual) || 0;
   const cashback = parseInt(form.cashback) || 0;
+  const { izin } = useFitur();
   const labaEst = hargaJual && modal ? (hargaJual - modal) + cashback : null;
 
   const handleAdd = () => {
@@ -203,7 +205,7 @@ const TransferForm = memo(({ saldos, onAddToCart, defaultSumber = '' }) => {
         <label className="label">Cashback (Rp) <span className="text-green-600 font-normal text-xs">→ masuk saldo + laba</span></label>
         <RupiahInput value={form.cashback} onChange={v => F('cashback', v)} placeholder="0 jika tidak ada" />
       </div>
-      {labaEst !== null && (
+      {izin.laba && labaEst !== null && (
         <div className={`rounded-xl px-3 py-2 text-xs ${labaEst >= 0 ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'}`}>
           <div className="flex justify-between font-bold"><span>Total laba</span><span>{formatRupiah(labaEst)}</span></div>
         </div>
@@ -491,6 +493,7 @@ function TargetMiniWidget({ cabangId }) {
 export default function TransaksiPage({ cabang = null }) {
   const { user, isAdmin, isOwner, isSuperAdmin } = useAuth();
   const cabangId = cabang?._id;
+  const { fitur, izin } = useFitur(cabangId);
   const { productAPI, transactionAPI, settingsAPI, saldoAPI, customerAPI, pointAPI } = useMemo(
     () => (cabangId ? apiBiasa.apiUntukCabang(cabangId) : apiBiasa), [cabangId]);
   const location = useLocation();
@@ -788,6 +791,8 @@ export default function TransaksiPage({ cabang = null }) {
         targetNumber: '', sumberDana: null,
         isGrosir: useGrosir,
         modalStok: product.type === 'fisik' ? (product.currentPurchasePrice || 0) : 0, // hanya untuk tanda "di bawah modal"
+        // Tanpa izin lihat modal, server hanya memberi tahu harga mana yang rugi, bukan angkanya
+        batasRugi: (useGrosir ? product.rugiGrosir : product.rugiEcer) ? effectivePrice : 0,
       }];
     });
   }, [modeGrosir]);
@@ -838,7 +843,7 @@ export default function TransaksiPage({ cabang = null }) {
     setLoading(true);
     try {
       const { data } = await transactionAPI.create({
-        items: cart.map(({ modalStok, ...item }) => ({ ...item, purchasePrice: item.purchasePrice || item.sellPrice })),
+        items: cart.map(({ modalStok, batasRugi, ...item }) => ({ ...item, purchasePrice: item.purchasePrice || item.sellPrice })),
         customerName: customerName || 'Umum',
         customerId: selectedMember?._id || null,
         paymentMethod, amountPaid: parseInt(amountPaid) || total, discount: discountAmt,
@@ -906,7 +911,8 @@ export default function TransaksiPage({ cabang = null }) {
   // Karyawan hanya boleh void transaksi hari ini
   const canVoid = (tx) => {
     if (!tx || tx.isVoid) return false;
-    if (isPrivileged) return true;          // owner/admin/superadmin bebas
+    if (!izin.batal) return false;          // diatur Owner di Fitur & Izin
+    if (isPrivileged) return true;          // admin/owner: hari apa pun
     return isToday(tx.transactionDate);     // karyawan: hanya hari ini
   };
 
@@ -1129,7 +1135,7 @@ export default function TransaksiPage({ cabang = null }) {
           {item.type === 'jasa' && <span className="badge badge-green text-xs mb-1">Jasa</span>}
           {item.sumberDana && <p className="text-xs text-blue-500 mb-0.5 flex items-center gap-1.5"><img src={iconSrc(saldos.find(s => s.akunId === item.sumberDana) || { akunId: item.sumberDana })} alt="" className="w-5 h-5 object-contain rounded flex-shrink-0" /><span className="truncate">{item.sumberDanaLabel}</span></p>}
           {item.targetNumber && <p className="text-xs text-slate-400 mb-1 truncate">→ {item.targetNumber}</p>}
-          {item.modalStok > item.sellPrice && (
+          {(item.modalStok > item.sellPrice || item.batasRugi >= item.sellPrice) && item.sellPrice > 0 && (
             <p className="text-xs font-semibold text-red-600 flex items-center gap-1 mb-0.5">
               <AlertTriangle size={12} className="flex-shrink-0" /> Harga di bawah modal, tanyakan owner dulu
             </p>
@@ -1156,7 +1162,7 @@ export default function TransaksiPage({ cabang = null }) {
                 <p className="text-xs text-yellow-600">{selectedMember.points?.toLocaleString("id-ID") || 0} poin tersedia</p>
               </div>
               <div className="flex items-center gap-1.5">
-                {selectedMember.isMember && selectedMember.points > 0 && !redeemDiskon && (
+                {fitur.poin && selectedMember.isMember && selectedMember.points > 0 && !redeemDiskon && (
                   <button onClick={() => setShowRedeemInput(r => !r)}
                     className="btn btn-outline py-1 px-2 text-xs text-yellow-600 border-yellow-300">
                     🎁 Tukar Poin
@@ -1265,7 +1271,7 @@ export default function TransaksiPage({ cabang = null }) {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-1.5">
-          {PAYMENT_METHODS.map(k => (
+          {PAYMENT_METHODS.filter(k => k !== 'hutang' || fitur.hutang).map(k => (
             <button key={k} onClick={() => setPaymentMethod(k)}
               className={`py-2.5 sm:py-2 rounded-lg text-xs font-semibold transition border ${paymentMethod === k ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-600 border-slate-200'}`}>
               {PAYMENT_LABELS[k]}
@@ -1453,12 +1459,12 @@ export default function TransaksiPage({ cabang = null }) {
                     }} className={`absolute right-2 top-1/2 -translate-y-1/2 btn py-1.5 px-2.5 text-xs ${modeGrosir ? 'bg-green-600 text-white border-green-600 hover:bg-green-700' : 'btn-primary'}`}>Tambah</button>
                   </div>
                   <button className="btn btn-outline py-2 px-3 flex-shrink-0" onClick={() => setShowSearch(true)}><Search size={15} /></button>
-                  <button
+                  {(fitur.grosir || modeGrosir) && <button
                     onClick={handleToggleGrosir}
                     title={modeGrosir ? 'Matikan Mode Grosir' : 'Aktifkan Mode Grosir'}
                     className={`btn py-2 px-3 flex-shrink-0 text-xs font-semibold flex items-center gap-1.5 transition ${modeGrosir ? 'bg-green-500 text-white border-green-500 hover:bg-green-600' : 'btn-outline'}`}>
                     <Store size={14} /> <span className="hidden sm:inline">Mode Grosir</span>
-                  </button>
+                  </button>}
                 </div>
                 {modeGrosir && (
                   <div className="bg-green-500 text-white text-xs sm:text-sm font-bold text-center py-2 px-3 flex-shrink-0 shadow-inner">
@@ -1680,7 +1686,7 @@ export default function TransaksiPage({ cabang = null }) {
         <div className="pb-24 lg:pb-0">
           <TargetMiniWidget cabangId={cabangId} />
           <div className="card mb-4">
-            {isPrivileged && (
+            {isPrivileged && izin.laba && (
               <div className="flex items-center gap-2 mb-2">
                 <button onClick={() => { setProfitMinusFilter(f => !f); setTxPage(1); }}
                   className={`btn text-xs py-1.5 px-3 flex items-center gap-1.5 ${profitMinusFilter ? "btn-danger" : "btn-outline"}`}>
@@ -1921,8 +1927,8 @@ export default function TransaksiPage({ cabang = null }) {
                     {selectedTx.items?.some(i => i.type === 'digital') && <th>Sumber Dana</th>}
                     <th>Qty</th>
                     <th>Harga Jual</th>
-                    {isPrivileged && <th className="text-orange-500">Modal</th>}
-                    {isPrivileged && <th className="text-green-600">Profit</th>}
+                    {isPrivileged && izin.modal && <th className="text-orange-500">Modal</th>}
+                    {isPrivileged && izin.laba && <th className="text-green-600">Profit</th>}
                     <th>Subtotal</th>
                   </tr>
                 </thead>
@@ -1943,12 +1949,12 @@ export default function TransaksiPage({ cabang = null }) {
                       )}
                       <td className="text-xs">{item.quantity}</td>
                       <td className="text-xs">{formatRupiah(item.sellPrice)}</td>
-                      {isPrivileged && (
+                      {isPrivileged && izin.modal && (
                         <td className="text-xs text-orange-600 font-medium">
                           {formatRupiah(item.purchasePrice || item.modalAmount || 0)}
                         </td>
                       )}
-                      {isPrivileged && (() => {
+                      {isPrivileged && izin.laba && (() => {
                         const profit = item.profit ?? (item.subtotal - (item.purchasePrice || item.modalAmount || 0) * item.quantity);
                         return (
                           <td className={`text-xs font-bold ${profit >= 0 ? 'text-green-600' : 'text-red-500'}`}>
@@ -1966,7 +1972,7 @@ export default function TransaksiPage({ cabang = null }) {
               {selectedTx.discount > 0 && <div className="flex justify-between"><span className="text-slate-400">Diskon</span><span className="text-red-500">-{formatRupiah(selectedTx.discount)}</span></div>}
               <div className="flex justify-between font-bold text-base"><span>Total</span><span className="text-blue-600">{formatRupiah(selectedTx.total)}</span></div>
               {selectedTx.change > 0 && <div className="flex justify-between text-green-600"><span>Kembalian</span><span>{formatRupiah(selectedTx.change)}</span></div>}
-              {isPrivileged && selectedTx.totalProfit !== undefined && (
+              {isPrivileged && izin.laba && selectedTx.totalProfit !== undefined && (
                 <div className={`flex justify-between font-bold border-t pt-1 mt-1 ${selectedTx.totalProfit >= 0 ? 'text-green-600' : 'text-red-500'}`}>
                   <span>Total Profit</span>
                   <span>{formatRupiah(selectedTx.totalProfit)}</span>

@@ -262,6 +262,7 @@ const buatClosingKasAPI = (http) => ({
   getKasSnapshotArsip: () => http.get('/closing-kas/kas-snapshot-arsip'),
   getDetail: (id) => http.get(`/closing-kas/${id}`),
   resetCashMinus: () => http.post('/closing-kas/reset-cash-minus'),
+  setorPlus: (jumlah) => http.post('/closing-kas/setor-plus', { jumlah }),
 });
 export const closingKasAPI = buatClosingKasAPI(api);
 
@@ -284,6 +285,13 @@ export const absensiAPI = {
   getRiwayat:  (bulan) => api.get('/absensi/riwayat',   { params: { bulan } }),
   lembur:            (d)     => api.post('/absensi/lembur', d),
   getRiwayatLembur:  (bulan) => api.get('/absensi/lembur/riwayat', { params: { bulan } }),
+};
+
+// ─── Fitur & Izin (Owner) ────────────────────────
+export const fiturAPI = {
+  baca:   ()                       => api.get('/fitur'),
+  saklar: (fitur, nyala, cabang)   => api.put('/fitur/saklar', { fitur, nyala, ...(cabang && { cabang }) }),
+  izin:   (peran, izin, nyala)     => api.put('/fitur/izin', { peran, izin, nyala }),
 };
 
 // ─── Gaji ────────────────────────────────────────

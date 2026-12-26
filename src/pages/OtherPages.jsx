@@ -7,7 +7,7 @@ import ReactDOM from 'react-dom';
 import api, { reportAPI, customerAPI, financeAPI, settingsAPI, authAPI, transactionAPI, serviceAPI, brankasAPI, pointAPI, cabangAPI, rewardAPI, productAPI, ownerAPI } from '../services/api';
 import { formatRupiah, formatDate, PAYMENT_LABELS, PAYMENT_COLORS, FINANCE_TYPE_LABELS } from '../utils/helpers';
 import { PageHeader, EmptyState, Loader, Modal, StatCard, SearchInput, ConfirmDialog, RupiahInput } from '../components/UI';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, useFitur } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import { Plus, Trash2, Edit2, Eye, EyeOff, TrendingUp, ShoppingCart, DollarSign, ArrowUpCircle, ArrowDownCircle, ChevronRight, RefreshCw, FileSpreadsheet, FileText, Wrench, UserPlus, Users, Key, X, Settings as SettingsIcon, Gift } from 'lucide-react';
 import {
@@ -51,6 +51,7 @@ function DetailBulanModal({ open, onClose, year, month }) {
   }, [open, year, month]);
 
   const r = detail?.ringkasan || {};
+  const { izin } = useFitur();
 
   return (
     <Modal open={open} onClose={onClose} title={`Detail: ${NAMA_BULAN[(month||1)-1]} ${year}`} size="xl">
@@ -62,10 +63,10 @@ function DetailBulanModal({ open, onClose, year, month }) {
               <p className="text-xs text-blue-500 font-semibold mb-1">Omset</p>
               <p className="text-base font-bold text-blue-700">{formatRupiah(r.omset)}</p>
             </div>
-            <div className="rounded-xl bg-emerald-50 border border-emerald-100 p-3">
+            {izin.laba && <div className="rounded-xl bg-emerald-50 border border-emerald-100 p-3">
               <p className="text-xs text-emerald-500 font-semibold mb-1">Laba Kotor</p>
               <p className="text-base font-bold text-emerald-700">{formatRupiah(r.labaKotor)}</p>
-            </div>
+            </div>}
             <div className="rounded-xl bg-orange-50 border border-orange-100 p-3">
               <p className="text-xs text-orange-500 font-semibold mb-1">Pengeluaran Operasional</p>
               <p className="text-base font-bold text-orange-700">{formatRupiah(r.pengeluaran)}</p>
@@ -74,15 +75,15 @@ function DetailBulanModal({ open, onClose, year, month }) {
               <p className="text-xs text-purple-500 font-semibold mb-1">Pemasukan Lain</p>
               <p className="text-base font-bold text-purple-700">{formatRupiah(r.pemasukan)}</p>
             </div>
-            <div className={`rounded-xl p-3 border col-span-2 sm:col-span-2 ${r.labaBersih >= 0 ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}`}>
+            {izin.laba && <div className={`rounded-xl p-3 border col-span-2 sm:col-span-2 ${r.labaBersih >= 0 ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}`}>
               <p className={`text-xs font-semibold mb-1 ${r.labaBersih >= 0 ? 'text-green-500' : 'text-red-500'}`}>Laba Bersih</p>
               <p className={`text-lg font-bold ${r.labaBersih >= 0 ? 'text-green-700' : 'text-red-600'}`}>{formatRupiah(r.labaBersih)}</p>
-            </div>
+            </div>}
           </div>
 
           {/* Grafik harian */}
           <div>
-            <p className="text-sm font-bold text-slate-700 mb-3">Omset & Laba Harian</p>
+            <p className="text-sm font-bold text-slate-700 mb-3">{izin.laba ? 'Omset & Laba Harian' : 'Omset Harian'}</p>
             <ResponsiveContainer width="100%" height={200}>
               <LineChart data={detail.harian}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
@@ -91,7 +92,7 @@ function DetailBulanModal({ open, onClose, year, month }) {
                 <Tooltip formatter={fmtTooltip} labelFormatter={v => `Tgl ${v}`} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Line type="monotone" dataKey="omset" name="Omset" stroke="#3b82f6" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="laba"  name="Laba"  stroke="#22c55e" strokeWidth={2} dot={false} />
+                {izin.laba && <Line type="monotone" dataKey="laba"  name="Laba"  stroke="#22c55e" strokeWidth={2} dot={false} />}
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -108,7 +109,7 @@ function DetailBulanModal({ open, onClose, year, month }) {
                     </span>
                     <div className="flex-1">
                       <p className="text-xs font-semibold text-slate-700">{formatRupiah(k.omset)}</p>
-                      <p className="text-xs text-slate-400">Laba: {formatRupiah(k.laba || 0)}</p>
+                      {izin.laba && <p className="text-xs text-slate-400">Laba: {formatRupiah(k.laba || 0)}</p>}
                     </div>
                     <p className="text-xs text-slate-400">{k.qty} pcs</p>
                   </div>
@@ -173,6 +174,7 @@ function LaporanUtama() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailMonth, setDetailMonth] = useState(null);
   const [exporting, setExporting] = useState('');
+  const { izin, fitur } = useFitur();
   const [modalSummary, setModalSummary] = useState(null);
   const [modalLoading, setModalLoading] = useState(false); // 'excel' | 'pdf' | ''
   const [txList, setTxList] = useState([]);
@@ -230,7 +232,7 @@ function LaporanUtama() {
   }, [year, filterBulan]);
 
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { loadModalSummary(); }, [loadModalSummary]);
+  useEffect(() => { if (izin.modal) loadModalSummary(); }, [loadModalSummary, izin.modal]);
   useEffect(() => { loadTxList(); }, [loadTxList]);
 
   // ── Handler download file dari blob ──
@@ -322,7 +324,7 @@ function LaporanUtama() {
         <button className="btn btn-outline py-2 px-3" onClick={load} title="Refresh" disabled={loading}>
           <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
         </button>
-        <button
+        {izin.laba && <button
           onClick={handleExportExcel}
           disabled={exporting === 'excel' || loading || !data}
           className="btn py-2 px-3 flex items-center gap-1.5 text-sm font-semibold"
@@ -330,8 +332,8 @@ function LaporanUtama() {
         >
           <FileSpreadsheet size={15} />
           {exporting === 'excel' ? 'Mengunduh...' : 'Excel'}
-        </button>
-        <button
+        </button>}
+        {izin.laba && <button
           onClick={handleExportPDF}
           disabled={exporting === 'pdf' || loading || !data}
           className="btn py-2 px-3 flex items-center gap-1.5 text-sm font-semibold"
@@ -339,7 +341,7 @@ function LaporanUtama() {
         >
           <FileText size={15} />
           {exporting === 'pdf' ? 'Mengunduh...' : 'PDF'}
-        </button>
+        </button>}
       </div>
 
       {/* Ringkasan — Tahunan atau per Bulan */}
@@ -360,7 +362,7 @@ function LaporanUtama() {
           { label: 'Laba Bersih',      val: r.labaBersih,  color: r.labaBersih >= 0 ? 'green' : 'red' },
           { label: 'Total Transaksi',  val: null, color: 'blue', suffix: `${r.jumlahTx || 0} tx` },
           { label: 'Total Item Terjual', val: null, color: 'blue', suffix: `${r.jumlahItem || 0} item` },
-        ].map(({ label, val, color, suffix }) => {
+        ].filter(k => izin.laba || !k.label.startsWith('Laba')).map(({ label, val, color, suffix }) => {
           const colorMap = {
             blue:   { bg: 'bg-blue-50',   border: 'border-blue-100',   text: 'text-blue-700' },
             green:  { bg: 'bg-green-50',  border: 'border-green-100',  text: 'text-green-700' },
@@ -382,7 +384,7 @@ function LaporanUtama() {
         <>
           {/* Grafik batang 12 bulan */}
           <div className="card mb-5">
-            <h3 className="text-sm font-bold text-slate-700 mb-4">Grafik Omset vs Laba Bersih — {year}</h3>
+            <h3 className="text-sm font-bold text-slate-700 mb-4">{izin.laba ? 'Grafik Omset vs Laba Bersih' : 'Grafik Omset'} — {year}</h3>
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={data?.months || []} barGap={2}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
@@ -391,8 +393,8 @@ function LaporanUtama() {
                 <Tooltip formatter={fmtTooltip} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Bar dataKey="omset"      name="Omset"       fill="#3b82f6" radius={[3,3,0,0]} />
-                <Bar dataKey="labaKotor"  name="Laba Kotor"  fill="#22c55e" radius={[3,3,0,0]} />
-                <Bar dataKey="labaBersih" name="Laba Bersih" fill="#f59e0b" radius={[3,3,0,0]} />
+                {izin.laba && <Bar dataKey="labaKotor"  name="Laba Kotor"  fill="#22c55e" radius={[3,3,0,0]} />}
+                {izin.laba && <Bar dataKey="labaBersih" name="Laba Bersih" fill="#f59e0b" radius={[3,3,0,0]} />}
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -406,10 +408,10 @@ function LaporanUtama() {
                   <tr>
                     <th>Bulan</th>
                     <th className="text-right">Omset</th>
-                    <th className="text-right">Laba Kotor</th>
+                    {izin.laba && <th className="text-right">Laba Kotor</th>}
                     <th className="text-right">Pemasukan</th>
                     <th className="text-right">Pengeluaran Operasional</th>
-                    <th className="text-right">Laba Bersih</th>
+                    {izin.laba && <th className="text-right">Laba Bersih</th>}
                     <th className="text-right">Tx</th>
                     <th className="text-right">Item</th>
                     <th></th>
@@ -420,12 +422,12 @@ function LaporanUtama() {
                     <tr key={m.bulan} className={m.jumlahTx === 0 ? 'opacity-40' : ''}>
                       <td className="font-semibold text-slate-700">{NAMA_BULAN[m.bulan - 1]}</td>
                       <td className="text-right text-sm">{formatRupiah(m.omset)}</td>
-                      <td className="text-right text-sm text-green-600">{formatRupiah(m.labaKotor)}</td>
+                      {izin.laba && <td className="text-right text-sm text-green-600">{formatRupiah(m.labaKotor)}</td>}
                       <td className="text-right text-sm text-purple-600">{formatRupiah(m.pemasukan)}</td>
                       <td className="text-right text-sm text-orange-600">{formatRupiah(m.pengeluaran)}</td>
-                      <td className={`text-right text-sm font-bold ${profitColor(m.labaBersih)}`}>
+                      {izin.laba && <td className={`text-right text-sm font-bold ${profitColor(m.labaBersih)}`}>
                         {formatRupiah(m.labaBersih)}
-                      </td>
+                      </td>}
                       <td className="text-right text-xs text-slate-400">{m.jumlahTx}</td>
                       <td className="text-right text-xs text-slate-400">{m.jumlahItem}</td>
                       <td className="text-right">
@@ -444,10 +446,10 @@ function LaporanUtama() {
                   <tr className="bg-slate-50 border-t-2 border-slate-200 font-bold">
                     <td className="text-slate-700">TOTAL {year}</td>
                     <td className="text-right text-blue-700">{formatRupiah(r.omset)}</td>
-                    <td className="text-right text-green-700">{formatRupiah(r.labaKotor)}</td>
+                    {izin.laba && <td className="text-right text-green-700">{formatRupiah(r.labaKotor)}</td>}
                     <td className="text-right text-purple-700">{formatRupiah(r.pemasukan)}</td>
                     <td className="text-right text-orange-700">{formatRupiah(r.pengeluaran)}</td>
-                    <td className={`text-right ${profitColor(r.labaBersih)}`}>{formatRupiah(r.labaBersih)}</td>
+                    {izin.laba && <td className={`text-right ${profitColor(r.labaBersih)}`}>{formatRupiah(r.labaBersih)}</td>}
                     <td className="text-right text-slate-500">{r.jumlahTx}</td>
                     <td className="text-right text-slate-500">{r.jumlahItem}</td>
                     <td></td>
@@ -460,7 +462,7 @@ function LaporanUtama() {
       )}
 
       {/* ── Ringkasan Penjualan: Grosir vs Retail ── */}
-      <div className="card mt-5">
+      {(fitur.grosir || grosirRetail.grosir.count > 0) && <div className="card mt-5">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-bold text-slate-700">🛒 Ringkasan Penjualan (Grosir vs Retail)</h3>
           <button className="btn btn-outline py-1.5 px-3 text-xs" onClick={loadTxList} disabled={txListLoading}>
@@ -479,10 +481,10 @@ function LaporanUtama() {
                 <span className="text-slate-500">Omset</span>
                 <span className="font-bold text-indigo-700">{formatRupiah(grosirRetail.retail.omset)}</span>
               </div>
-              <div className="flex justify-between text-xs">
+              {izin.laba && <div className="flex justify-between text-xs">
                 <span className="text-slate-500">Laba</span>
                 <span className={`font-bold ${profitColor(grosirRetail.retail.laba)}`}>{formatRupiah(grosirRetail.retail.laba)}</span>
-              </div>
+              </div>}
             </div>
           </div>
 
@@ -496,19 +498,19 @@ function LaporanUtama() {
                 <span className="text-slate-500">Omset</span>
                 <span className="font-bold text-green-700">{formatRupiah(grosirRetail.grosir.omset)}</span>
               </div>
-              <div className="flex justify-between text-xs">
+              {izin.laba && <div className="flex justify-between text-xs">
                 <span className="text-slate-500">Laba</span>
                 <span className={`font-bold ${profitColor(grosirRetail.grosir.laba)}`}>{formatRupiah(grosirRetail.grosir.laba)}</span>
-              </div>
+              </div>}
             </div>
           </div>
         </div>
 
-      </div>
+      </div>}
 
       {/* Modal detail bulan */}
       {/* ── Ringkasan Modal ── */}
-      <div className="card mt-5">
+      {izin.modal && <div className="card mt-5">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-bold text-slate-700">💰 Ringkasan Modal Keseluruhan</h3>
           <div className="flex items-center gap-2">
@@ -588,7 +590,7 @@ function LaporanUtama() {
 
           </div>
         ) : null}
-      </div>
+      </div>}
 
       <DetailBulanModal
         open={detailOpen}
@@ -602,6 +604,7 @@ function LaporanUtama() {
 
 // ─── Laporan Service HP ───────────────────────────────────────
 function LaporanServiceHP() {
+  const { izin } = useFitur();
   const currentYear = new Date().getFullYear();
   const [year, setYear]       = useState(currentYear);
   const [data, setData]       = useState(null);
@@ -688,7 +691,7 @@ function LaporanServiceHP() {
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
         </div>
-        <div className="flex gap-2">
+        {izin.laba && <div className="flex gap-2">
           <button
             onClick={async () => { try { const r = await reportAPI.exportServiceExcel({ year }); downloadBlob(r.data, `Laporan-Service-${year}.xlsx`); toast.success('Excel diunduh!'); } catch { toast.error('Gagal'); } }}
             disabled={loading || !data}
@@ -705,7 +708,7 @@ function LaporanServiceHP() {
           >
             <FileText size={15} /> PDF
           </button>
-        </div>
+        </div>}
       </div>
 
       {/* Ringkasan tahunan */}
@@ -716,7 +719,7 @@ function LaporanServiceHP() {
           { label: 'Pengeluaran Operasional', val: r.pengeluaran, color: 'orange' },
           { label: 'Laba Bersih',        val: r.labaBersih,  color: r.labaBersih >= 0 ? 'green' : 'red' },
           { label: 'Total Unit Servis',  val: null, color: 'blue', suffix: `${r.jumlahTx || 0} unit` },
-        ].map(({ label, val, color, suffix }) => {
+        ].filter(k => izin.laba || !k.label.startsWith('Laba')).map(({ label, val, color, suffix }) => {
           const colorMap = {
             blue:   { bg: 'bg-blue-50',   border: 'border-blue-100',   text: 'text-blue-700' },
             green:  { bg: 'bg-green-50',  border: 'border-green-100',  text: 'text-green-700' },
@@ -737,7 +740,7 @@ function LaporanServiceHP() {
         <>
           {/* Grafik */}
           <div className="card mb-5">
-            <h3 className="text-sm font-bold text-slate-700 mb-4">Grafik Omset vs Laba Bersih Service — {year}</h3>
+            <h3 className="text-sm font-bold text-slate-700 mb-4">{izin.laba ? 'Grafik Omset vs Laba Bersih Service' : 'Grafik Omset Service'} — {year}</h3>
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={data?.months || []} barGap={2}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
@@ -746,7 +749,7 @@ function LaporanServiceHP() {
                 <Tooltip formatter={fmtTooltip} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Bar dataKey="omset"      name="Omset"       fill="#3b82f6" radius={[3,3,0,0]} />
-                <Bar dataKey="labaBersih" name="Laba Bersih" fill="#22c55e" radius={[3,3,0,0]} />
+                {izin.laba && <Bar dataKey="labaBersih" name="Laba Bersih" fill="#22c55e" radius={[3,3,0,0]} />}
                 <Bar dataKey="pengeluaran" name="Pengeluaran Operasional" fill="#f97316" radius={[3,3,0,0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -761,9 +764,9 @@ function LaporanServiceHP() {
                   <tr>
                     <th>Bulan</th>
                     <th className="text-right">Omset</th>
-                    <th className="text-right">Laba Kotor</th>
+                    {izin.laba && <th className="text-right">Laba Kotor</th>}
                     <th className="text-right">Pengeluaran Operasional</th>
-                    <th className="text-right">Laba Bersih</th>
+                    {izin.laba && <th className="text-right">Laba Bersih</th>}
                     <th className="text-right">Unit</th>
                   </tr>
                 </thead>
@@ -772,20 +775,20 @@ function LaporanServiceHP() {
                     <tr key={m.bulan} className={m.jumlahTx === 0 ? 'opacity-40' : ''}>
                       <td className="font-semibold text-slate-700">{m.nama}</td>
                       <td className="text-right text-sm">{formatRupiah(m.omset)}</td>
-                      <td className="text-right text-sm text-green-600">{formatRupiah(m.labaKotor)}</td>
+                      {izin.laba && <td className="text-right text-sm text-green-600">{formatRupiah(m.labaKotor)}</td>}
                       <td className="text-right text-sm text-orange-600">{formatRupiah(m.pengeluaran)}</td>
-                      <td className={`text-right text-sm font-bold ${profitColor(m.labaBersih)}`}>
+                      {izin.laba && <td className={`text-right text-sm font-bold ${profitColor(m.labaBersih)}`}>
                         {formatRupiah(m.labaBersih)}
-                      </td>
+                      </td>}
                       <td className="text-right text-xs text-slate-400">{m.jumlahTx}</td>
                     </tr>
                   ))}
                   <tr className="bg-slate-50 border-t-2 border-slate-200 font-bold">
                     <td className="text-slate-700">TOTAL {year}</td>
                     <td className="text-right text-blue-700">{formatRupiah(r.omset)}</td>
-                    <td className="text-right text-green-700">{formatRupiah(r.labaKotor)}</td>
+                    {izin.laba && <td className="text-right text-green-700">{formatRupiah(r.labaKotor)}</td>}
                     <td className="text-right text-orange-700">{formatRupiah(r.pengeluaran)}</td>
-                    <td className={`text-right ${profitColor(r.labaBersih)}`}>{formatRupiah(r.labaBersih)}</td>
+                    {izin.laba && <td className={`text-right ${profitColor(r.labaBersih)}`}>{formatRupiah(r.labaBersih)}</td>}
                     <td className="text-right text-slate-500">{r.jumlahTx}</td>
                   </tr>
                 </tbody>
@@ -801,11 +804,12 @@ function LaporanServiceHP() {
 // ─── LaporanPage — wrapper dengan 2 tab ──────────────────────
 export function LaporanPage() {
   const [tab, setTab] = useState('utama');
+  const { izin } = useFitur();
   return (
     <div className="animate-fade-in-up pb-24 lg:pb-0">
       <PageHeader
         title="Laporan"
-        subtitle="Rekap laba rugi per bulan"
+        subtitle={izin.laba ? 'Rekap laba rugi per bulan' : 'Rekap penjualan per bulan'}
       />
       {/* Tab bar */}
       <div className="flex gap-1 mb-5 bg-slate-100 p-1 rounded-xl w-fit">
@@ -1026,6 +1030,7 @@ function PointDetailModal({ open, onClose, customer, isAdmin, onRefresh }) {
 
 export function PelangganPage() {
   const { isAdmin } = useAuth();
+  const { fitur } = useFitur();
   const [customers, setCustomers]   = useState([]);
   const [search, setSearch]         = useState('');
   const [loading, setLoading]       = useState(true);
@@ -1103,12 +1108,12 @@ export function PelangganPage() {
 
   return (
     <div className="animate-fade-in-up pb-24 lg:pb-0">
-      <PageHeader title="Pelanggan" subtitle="Data pelanggan & sistem poin member"
+      <PageHeader title="Pelanggan" subtitle={fitur.poin ? 'Data pelanggan & sistem poin member' : 'Data pelanggan'}
         actions={<button className="btn btn-primary" onClick={openAdd}><Plus size={16} /> Tambah Pelanggan</button>}
       />
 
       {/* Kartu ringkasan */}
-      <div className="grid grid-cols-3 gap-3 mb-4">
+      <div className={`grid ${fitur.poin ? 'grid-cols-3' : 'grid-cols-2'} gap-3 mb-4`}>
         <div className="card py-3 text-center">
           <p className="text-xs text-slate-400">Total Pelanggan</p>
           <p className="text-xl font-bold text-slate-700">{customers.length}</p>
@@ -1117,10 +1122,10 @@ export function PelangganPage() {
           <p className="text-xs text-yellow-500">Total Member</p>
           <p className="text-xl font-bold text-yellow-700">{totalMember} ⭐</p>
         </div>
-        <div className="card py-3 text-center border-green-100 bg-green-50">
+        {fitur.poin && <div className="card py-3 text-center border-green-100 bg-green-50">
           <p className="text-xs text-green-500">Total Poin Aktif</p>
           <p className="text-xl font-bold text-green-700">{totalPoin.toLocaleString('id-ID')}</p>
-        </div>
+        </div>}
       </div>
 
       {/* Filter & Search */}
@@ -1142,7 +1147,7 @@ export function PelangganPage() {
             <option value="terbaru">Terbaru</option>
             <option value="nama_asc">Nama A-Z</option>
             <option value="nama_desc">Nama Z-A</option>
-            <option value="poin">Poin Terbanyak</option>
+            {fitur.poin && <option value="poin">Poin Terbanyak</option>}
             <option value="belanja">Belanja Terbanyak</option>
             <option value="transaksi">Transaksi Terbanyak</option>
           </select>
@@ -1153,7 +1158,7 @@ export function PelangganPage() {
         <div className="table-wrap">
           <table className="table">
             <thead>
-              <tr><th>Nama</th><th>No. HP</th><th>Status</th><th>Poin</th><th>Total Tx</th><th>Total Belanja</th><th>Aksi</th></tr>
+              <tr><th>Nama</th><th>No. HP</th><th>Status</th>{fitur.poin && <th>Poin</th>}<th>Total Tx</th><th>Total Belanja</th><th>Aksi</th></tr>
             </thead>
             <tbody className="bg-white">
               {displayed.length === 0
@@ -1163,17 +1168,17 @@ export function PelangganPage() {
                     <td className="font-semibold text-slate-700">{c.name}</td>
                     <td className="text-slate-500">{c.phone || '-'}</td>
                     <td><MemberBadge isMember={c.isMember} /></td>
-                    <td>
+                    {fitur.poin && <td>
                       {c.isMember
                         ? <span className="font-bold text-yellow-600">{(c.points||0).toLocaleString('id-ID')} poin</span>
                         : <span className="text-slate-300 text-xs">—</span>
                       }
-                    </td>
+                    </td>}
                     <td><span className="badge badge-blue">{c.totalTransactions} tx</span></td>
                     <td className="font-semibold text-primary-600">{formatRupiah(c.totalSpent)}</td>
                     <td>
                       <div className="flex gap-1.5">
-                        <button onClick={() => openPoint(c)} className="btn btn-outline py-1.5 px-2.5 text-xs" title="Poin Member">⭐</button>
+                        {fitur.poin && <button onClick={() => openPoint(c)} className="btn btn-outline py-1.5 px-2.5 text-xs" title="Poin Member">⭐</button>}
                         <button onClick={() => viewTx(c)} className="btn btn-outline py-1.5 px-2.5 text-xs" title="Riwayat Transaksi"><Eye size={13} /></button>
                         <button onClick={() => openEdit(c)} className="btn btn-outline py-1.5 px-2.5 text-xs"><Edit2 size={13} /></button>
                         {isAdmin && <button onClick={() => { setSelectedCust(c); setShowDeleteConfirm(true); }} className="btn btn-danger py-1.5 px-2.5 text-xs"><Trash2 size={13} /></button>}
@@ -1687,6 +1692,7 @@ export function PengaturanPage() {
 
 function PengaturanToko() {
   const { user: currentUser, isAdmin, isOwner } = useAuth();
+  const poinNyala = useFitur().fitur.poin;
   const [settings, setSettings]   = useState(null);
   const [users, setUsers]         = useState([]);
   const [cabangs, setCabangs]     = useState([]);
@@ -2146,15 +2152,8 @@ function PengaturanToko() {
           <h3 className="font-bold text-slate-700 mb-1">⭐ Pengaturan Sistem Poin Member</h3>
           <p className="text-xs text-slate-400 mb-4">Atur cara pelanggan mendapatkan dan menukar poin</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {/* Toggle aktif */}
-            <div className="sm:col-span-3 flex items-center gap-3">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox"
-                  checked={settings.pointSettings?.enabled !== false}
-                  onChange={e => setSettings(s => ({...s, pointSettings: {...(s.pointSettings||{}), enabled: e.target.checked}}))}/>
-                <span className="text-sm font-medium text-slate-600">Aktifkan sistem poin</span>
-              </label>
-            </div>
+            {/* Nyala atau mati diatur Owner di menu Fitur & Izin */}
+            {!poinNyala && <p className="sm:col-span-3 rounded-xl p-3 text-sm bg-amber-50 text-amber-900">Poin member sedang dimatikan. Owner bisa menyalakannya di menu Fitur & Izin.</p>}
             {/* Poin per rupiah */}
             <div>
               <label className="label">Belanja per 1 Poin (Rp)</label>
