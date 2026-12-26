@@ -35,7 +35,11 @@ const FAQ = [
   },
   {
     q: 'Bagaimana cara aktifkan login dengan Google?',
-    a: 'Login via Google sudah tersedia di halaman Login untuk semua user. Cukup klik tombol "Masuk dengan Google" — pastikan email Google Anda sama dengan email yang terdaftar di sistem. Kalau belum terdaftar, admin/owner harus tambahkan user dulu.',
+    a: 'Login Google khusus untuk Owner. Di halaman Masuk, klik tombol Google lalu pilih akun Google yang emailnya sama dengan email akun Owner Anda. Admin dan karyawan masuk dengan username dan password.',
+  },
+  {
+    q: 'Saya lupa password, bagaimana cara masuk?',
+    a: 'Owner: di halaman Masuk, ketuk "Lupa password?", ketik email akun Anda, lalu masukkan kode 6 angka yang dikirim ke email itu untuk membuat password baru. Admin dan karyawan: minta Owner mengganti password lewat menu Karyawan.',
   },
   {
     q: 'Bagaimana cara ganti password saya sendiri?',

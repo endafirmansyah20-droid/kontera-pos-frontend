@@ -13,6 +13,7 @@ import Layout from './components/Layout';
 import KonfirmasiKeluar from './components/KonfirmasiKeluar';
 import NotifikasiHP from './components/NotifikasiHP';
 import LoginPage from './pages/LoginPage';
+import LupaPasswordPage from './pages/LupaPasswordPage';
 import RegisterPage from './pages/RegisterPage';
 import OwnerDashboardPage from './pages/OwnerDashboardPage';
 import OwnerCabangPage from './pages/OwnerCabangPage';
@@ -147,6 +148,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login"         element={<PublicRoute><LoginPage /></PublicRoute>} />
+      <Route path="/lupa-password"         element={<PublicRoute><LupaPasswordPage /></PublicRoute>} />
       <Route path="/daftar"        element={<PublicRoute><RegisterPage /></PublicRoute>} />
       <Route path="/onboarding"    element={<OnboardingPage />} />
       <Route path="/owner"         element={<OwnerRoute><OwnerDashboardPage /></OwnerRoute>} />

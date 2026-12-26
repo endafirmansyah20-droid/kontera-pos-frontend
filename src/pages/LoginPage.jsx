@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Eye, EyeOff, Loader2, Download, User, Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -83,6 +83,7 @@ export default function LoginPage() {
                 {showPw?<EyeOff size={19}/>:<Eye size={19}/>}
               </button>
             </div>
+            <Link className="tautan lupa" to="/lupa-password">Lupa password?</Link>
             <button type="submit" className="masuk" disabled={loading}>
               {loading?<><Loader2 size={18} className="putar"/>Memproses...</>:'Masuk'}
             </button>

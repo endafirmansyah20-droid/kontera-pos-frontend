@@ -42,6 +42,9 @@ export function mediaUrl(path) {
 export const authAPI = {
   login: (d) => api.post('/auth/login', d),
   google: (d) => api.post('/auth/google', d),
+  lupaPassword: (email) => api.post('/auth/lupa-password', { email }),
+  cekKodeReset: (email, kode) => api.post('/auth/lupa-password/cek', { email, kode }),
+  passwordBaru: (email, tiket, password) => api.post('/auth/lupa-password/baru', { email, tiket, password }),
   register: (d) => api.post('/auth/register', d),
   getMe: () => api.get('/auth/me'),
   getUsers: () => api.get('/auth/users'),

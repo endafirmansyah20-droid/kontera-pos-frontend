@@ -58,7 +58,26 @@ body:has(.masuk-kontera) { background: #eaf1ff !important; }
 .masuk-kontera .berhasil { text-align: center; padding-top: 12px; }
 .masuk-kontera .centang { display: inline-grid; place-items: center; width: 72px; height: 72px; margin-bottom: 16px; border-radius: 50%; background: #12935a; color: #fff; }
 
+/* Lupa password */
+.masuk-kontera .tautan { border: 0; background: none; padding: 6px 0; color: var(--biru); font: 700 14px 'Plus Jakarta Sans', sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.masuk-kontera .tautan:disabled { color: var(--redup); font-weight: 500; text-decoration: none; cursor: default; }
+.masuk-kontera .lupa { display: block; width: max-content; margin: -10px 0 10px auto; }
+.masuk-kontera .kembali { display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 8px 0; margin-bottom: 8px; color: var(--biru); font: 700 15px 'Plus Jakarta Sans', sans-serif; text-decoration: none; cursor: pointer; }
+.masuk-kontera a.masuk { text-decoration: none; }
+.masuk-kontera .kartu .ket b { overflow-wrap: anywhere; color: var(--tinta); }
+.masuk-kontera .catatan { margin-top: 18px; text-align: center; font-size: 14px; color: var(--redup); }
+.masuk-kontera .bantu { margin: -6px 0 16px; font-size: 14px; color: var(--redup); }
+.masuk-kontera .ulang { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; margin-bottom: 12px; font-size: 14px; color: var(--redup); }
+/* Satu isian transparan di atas enam kotak, supaya tempel dan isi otomatis tetap jalan. */
+.masuk-kontera .kode-reset { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.masuk-kontera .kode-reset input { position: absolute; inset: 0; height: 100%; padding: 0; opacity: 0; cursor: text; }
+.masuk-kontera .kode-reset span { height: 58px; display: grid; place-items: center; border: 1.5px solid var(--garis); border-radius: 13px; background: #f7faff; font-size: 24px; font-weight: 800; }
+.masuk-kontera .kode-reset input:focus ~ .kini { border-color: var(--biru); background: #fff; box-shadow: 0 0 0 4px rgba(10, 62, 168, .14); }
+.masuk-kontera .kode-reset.salah span { border-color: #c62828; }
+.masuk-kontera .salah-teks { min-height: 22px; margin: 6px 0 2px; font-size: 14px; font-weight: 600; color: #b3201c; }
+
 @media (max-width: 900px) {
+  .masuk-kontera .sapa-lupa { display: none; }
   .masuk-kontera .ruang { grid-template-columns: minmax(0, 440px); justify-content: center; align-content: start; gap: 20px; padding: 22px 16px 36px; }
   .masuk-kontera .sapa h1 { font-size: 34px; }
   .masuk-kontera .sapa p { font-size: 15px; margin-top: 6px; }
