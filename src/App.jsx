@@ -51,6 +51,7 @@ import KirimPengumumanPage from './pages/KirimPengumumanPage';
 import PengumumanSuperadminPage from './pages/PengumumanSuperadminPage';
 import OnboardingPage from './pages/OnboardingPage';
 import LandingPage from './pages/LandingPage';
+import MasukGooglePage from './pages/MasukGooglePage';
 
 function OwnerRoute({ children }) {
   const { user, isOwner, loading } = useAuth();
@@ -149,6 +150,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/login"         element={<PublicRoute><LoginPage /></PublicRoute>} />
       <Route path="/lupa-password"         element={<PublicRoute><LupaPasswordPage /></PublicRoute>} />
+      <Route path="/masuk-google"  element={<MasukGooglePage />} />
       <Route path="/daftar"        element={<PublicRoute><RegisterPage /></PublicRoute>} />
       <Route path="/onboarding"    element={<OnboardingPage />} />
       <Route path="/owner"         element={<OwnerRoute><OwnerDashboardPage /></OwnerRoute>} />

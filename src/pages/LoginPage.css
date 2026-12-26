@@ -44,6 +44,8 @@ body:has(.masuk-kontera) { background: #eaf1ff !important; }
 .masuk-kontera .atau { display: flex; align-items: center; gap: 12px; margin: 22px 0 14px; color: var(--redup); font-size: 13px; }
 .masuk-kontera .atau::before, .masuk-kontera .atau::after { content: ''; flex: 1; height: 1px; background: var(--garis); }
 .masuk-kontera .google { display: flex; justify-content: center; min-height: 40px; color-scheme: light; }
+.masuk-kontera .google-apk { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1.5px solid var(--garis); border-radius: 13px; background: #fff; color: var(--tinta); font: 700 15px 'Plus Jakarta Sans', sans-serif; cursor: pointer; }
+.masuk-kontera .google-apk:disabled { opacity: .7; }
 .masuk-kontera .daftar { text-align: center; font-size: 15px; color: var(--redup); margin-top: 18px; }
 .masuk-kontera .daftar a { color: var(--biru); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .masuk-kontera .pasang { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; padding: 12px; border: 1.5px solid var(--garis); border-radius: 13px; background: #fff; color: var(--tinta); font: 600 14px 'Plus Jakarta Sans', sans-serif; cursor: pointer; }
@@ -75,6 +77,8 @@ body:has(.masuk-kontera) { background: #eaf1ff !important; }
 .masuk-kontera .kode-reset input:focus ~ .kini { border-color: var(--biru); background: #fff; box-shadow: 0 0 0 4px rgba(10, 62, 168, .14); }
 .masuk-kontera .kode-reset.salah span { border-color: #c62828; }
 .masuk-kontera .salah-teks { min-height: 22px; margin: 6px 0 2px; font-size: 14px; font-weight: 600; color: #b3201c; }
+
+.masuk-kontera .ruang-satu { grid-template-columns: minmax(0, 440px); justify-content: center; }
 
 @media (max-width: 900px) {
   .masuk-kontera .sapa-lupa { display: none; }

@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(KeluarAplikasiPlugin.class);
         registerPlugin(NotifikasiSiapPlugin.class);
         registerPlugin(InfoAplikasiPlugin.class);
+        registerPlugin(MasukGooglePlugin.class);
         super.onCreate(savedInstanceState);
 
         // Tombol kembali HP tidak langsung menutup aplikasi: tampilan web yang

@@ -8,6 +8,7 @@ import { useInstallPrompt } from '../context/PwaInstallContext';
 import { isAndroid, isIOS } from '../utils/device';
 import IosInstallInstructionsModal from '../components/IosInstallInstructionsModal';
 import { Kanopi, Etalase } from '../components/TokoKontera';
+import TombolGoogleApk, { pakaiGoogleApk } from '../components/TombolGoogleApk';
 import './LoginPage.css';
 
 const sapaan = () => {
@@ -38,14 +39,17 @@ export default function LoginPage() {
 
   useEffect(() => { setTimeout(() => inputRef.current?.focus(), 400); }, []);
 
+  const sambut = (hasil) => {
+    navigate('/dashboard');
+    toast.success(`Selamat datang, ${hasil?.user?.name || 'Pengguna'}! 👋`);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.username || !form.password) return toast.error('Isi username dan password!');
     setLoading(true);
     try {
-      const result = await login(form.username, form.password);
-      navigate('/dashboard');
-      toast.success(`Selamat datang, ${result?.user?.name || 'Pengguna'}! 👋`);
+      sambut(await login(form.username, form.password));
     } catch (err) {
       toast.error(err.response?.data?.message || 'Login gagal');
     } finally { setLoading(false); }
@@ -91,22 +95,20 @@ export default function LoginPage() {
 
           <div className="atau">atau</div>
           <div className="google">
-            <GoogleLogin
+            {pakaiGoogleApk ? <TombolGoogleApk onBerhasil={sambut} /> : <GoogleLogin
               theme="outline"
               size="large"
               text="signin_with"
               shape="rectangular"
               onSuccess={async (credentialResponse) => {
                 try {
-                  const result = await loginWithGoogle(credentialResponse.credential);
-                  navigate('/dashboard');
-                  toast.success(`Selamat datang, ${result?.user?.name || 'Pengguna'}! 👋`);
+                  sambut(await loginWithGoogle(credentialResponse.credential));
                 } catch (err) {
                   toast.error(err.response?.data?.message || 'Login Google gagal');
                 }
               }}
               onError={() => toast.error('Login Google gagal, coba lagi')}
-            />
+            />}
           </div>
           <p className="daftar">Belum punya akun? <a href="/daftar">Daftar gratis</a></p>
           {showInstallBtn && (

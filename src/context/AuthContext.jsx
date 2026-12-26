@@ -80,6 +80,14 @@ export const AuthProvider = ({ children }) => {
     return data;
   };
 
+  // Login Google dari APK: kode dari browser HP ditukar dengan sesi masuk.
+  const masukDenganKode = useCallback(async (kode, rahasia) => {
+    const { data } = await authAPI.tukarKodeMasuk(kode, rahasia);
+    localStorage.setItem('token', data.token);
+    setUser(data.user);
+    return data;
+  }, []);
+
   const logout = () => {
     lepasNotif(localStorage.getItem('token')).catch(() => {}); // HP ini berhenti menerima notifikasi akun ini
     localStorage.removeItem('token');
@@ -96,7 +104,7 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider value={{
-      user, login, loginWithGoogle, logout, loading,
+      user, login, loginWithGoogle, masukDenganKode, logout, loading,
       isAdmin, isSuperAdmin, isOwner, cabang, fetchMe, segarkanFitur, perbaruiUser,
       darkMode, toggleDarkMode
     }}>

@@ -42,6 +42,8 @@ export function mediaUrl(path) {
 export const authAPI = {
   login: (d) => api.post('/auth/login', d),
   google: (d) => api.post('/auth/google', d),
+  googleAplikasi: (credential, tantangan) => api.post('/auth/google/aplikasi', { credential, tantangan }),
+  tukarKodeMasuk: (kode, rahasia) => api.post('/auth/google/tukar', { kode, rahasia }),
   lupaPassword: (email) => api.post('/auth/lupa-password', { email }),
   cekKodeReset: (email, kode) => api.post('/auth/lupa-password/cek', { email, kode }),
   passwordBaru: (email, tiket, password) => api.post('/auth/lupa-password/baru', { email, tiket, password }),
