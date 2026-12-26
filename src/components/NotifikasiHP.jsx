@@ -22,7 +22,7 @@ export default function NotifikasiHP() {
     const pasang = Push.addListener('pushNotificationActionPerformed', ({ notification }) => {
       const cabang = notification?.data?.cabang;
       if (role === 'superadmin') {
-        if (notification?.data?.jenis === 'backup_gagal') navigate('/database');
+        if (['backup_gagal', 'database_penuh'].includes(notification?.data?.jenis)) navigate('/database');
       } else if (notification?.data?.jenis === 'pengumuman') {
         if (role === 'owner') navigate('/owner/notifikasi');
         else bukaPengumuman();

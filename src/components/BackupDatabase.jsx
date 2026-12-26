@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, Check, Download, Loader2 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import toast from 'react-hot-toast';
-import { backupAPI } from '../services/api';
+import { backupAPI, superadminAPI } from '../services/api';
 
 const HARI_MS = 86400000;
 const BATAS_SALINAN_HARI = 7;
@@ -50,6 +50,38 @@ export function PitaBackup() {
       <span className="flex-1 text-sm font-bold">{keadaan(data) === 'gagal' ? 'Backup database terakhir gagal' : 'Backup database sudah lebih dari sehari tidak berjalan'}</span>
       <span className="text-sm font-bold underline">Lihat</span>
     </Link>
+  );
+}
+
+// Isi database dibanding batas paketnya. Kalau penuh, toko tidak bisa menyimpan apa pun.
+function Kapasitas() {
+  const [data, setData] = useState(null);
+  const [galat, setGalat] = useState(false);
+  const muat = useCallback(async () => {
+    setGalat(false);
+    try { setData((await superadminAPI.kapasitas()).data.data); } catch { setGalat(true); }
+  }, []);
+  useEffect(() => { muat(); }, [muat]);
+  const penuh = data && data.persen >= data.peringatan;
+  return (
+    <div className="card">
+      <h2 className="font-extrabold text-slate-800 dark:text-slate-100">Kapasitas database</h2>
+      {!data ? (
+        <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{galat ? <>Kapasitas tidak bisa dibaca. <button type="button" className="font-bold text-blue-700 dark:text-blue-400 underline" onClick={muat}>Coba lagi</button></> : 'Menghitung...'}</p>
+      ) : (
+        <>
+          <p className="text-2xl font-extrabold text-slate-800 dark:text-slate-100">{Math.round(data.terpakaiMB)} dari {data.batasMB} MB</p>
+          <div className="relative h-3.5 rounded-full bg-sky-100 dark:bg-slate-700 my-2.5">
+            <div className={`h-full rounded-full ${penuh ? 'bg-red-600' : 'bg-sky-600'}`} style={{ width: `${Math.min(100, data.persen)}%` }} />
+            <span className="absolute -top-1 -bottom-1 w-0.5 bg-slate-500" style={{ left: `${data.peringatan}%` }} />
+          </div>
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            {penuh ? `Terpakai ${data.persen}%, hampir penuh. Kalau penuh, toko tidak bisa menyimpan transaksi. Naikkan paket database atau bersihkan data lama.`
+              : `Terpakai ${data.persen}%. Anda dikabari kalau sudah mencapai ${data.peringatan}%.`}
+          </p>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -100,7 +132,7 @@ export default function BackupDatabase() {
   const umurSalinan = data.unduhTerakhir ? Math.floor((Date.now() - new Date(data.unduhTerakhir)) / HARI_MS) : null;
   const perluSalinan = bisa.length > 0 && (umurSalinan === null || umurSalinan >= BATAS_SALINAN_HARI);
   const jalan = data.sedangJalan || memulai;
-  const masalah = k === 'gagal' || k === 'telat';
+  const biasa = jalan || k === 'aman' || k === 'belum';
   const judul = jalan ? 'Backup sedang dibuat' : {
     aman: 'Data semua toko sudah dicadangkan', gagal: 'Backup terakhir gagal', telat: 'Backup tidak berjalan', belum: 'Menunggu backup pertama',
   }[k];
@@ -120,12 +152,13 @@ export default function BackupDatabase() {
 
   return (
     <section aria-label="Backup Database" className="mb-6 space-y-3">
-      <div role="status" className="rounded-2xl p-5 text-white flex flex-col sm:flex-row sm:items-center gap-4"
-        style={{ background: jalan || k === 'belum' ? '#1d4ed8' : masalah ? 'linear-gradient(120deg,#991b1b,#c62828)' : 'linear-gradient(120deg,#065f46,#047857)' }}>
+      <div role="status" className={`rounded-2xl p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center gap-4 ${biasa ? 'sa-hero' : 'text-white'}`}
+        style={biasa ? undefined : { background: 'linear-gradient(120deg,#991b1b,#c62828)' }}>
         <div className="flex-1 min-w-0">
-          <h3 className="text-xl sm:text-2xl font-extrabold leading-tight">{judul}</h3>
+          <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight">{judul}</h1>
           <p className="text-sm mt-1.5 leading-relaxed">{rincian}</p>
         </div>
+        {biasa && !jalan && bisa[0] && !diHP && tombolUnduh(bisa[0], 'Unduh yang terbaru', 'bg-sky-700 text-white hover:bg-sky-800 dark:bg-sky-100 dark:text-sky-900')}
         {k === 'gagal' && !jalan && (
           <button type="button" className="btn justify-center bg-white text-slate-800 hover:bg-slate-100" onClick={cobaLagi}>Coba lagi sekarang</button>
         )}
@@ -138,29 +171,27 @@ export default function BackupDatabase() {
             <p className="text-sm font-bold" style={{ color: '#92400e' }}>{umurSalinan === null ? 'Belum ada salinan di luar server' : `Salinan di luar server sudah ${umurSalinan} hari`}</p>
             <p className="text-sm mt-0.5" style={{ color: '#475569' }}>Unduh ke komputer seminggu sekali, supaya data tetap ada kalau server rusak. File berisi data semua toko, simpan di tempat aman.</p>
           </div>
-          {!diHP && tombolUnduh(bisa[0], 'Unduh yang terbaru', 'btn-primary')}
+          {!diHP && !biasa && tombolUnduh(bisa[0], 'Unduh yang terbaru', 'btn-primary')}
         </div>
       )}
 
+      <Kapasitas />
+
       {data.hari.length > 0 && (
         <div className="card">
-          <h3 className="font-bold text-slate-800 dark:text-slate-100 mb-1">7 malam terakhir</h3>
-          {diHP && <p className="text-sm text-slate-600 dark:text-slate-300 mb-1">Untuk mengunduh, buka kontera.id di komputer.</p>}
-          <ul className="divide-y divide-slate-100 dark:divide-slate-700">
+          <h2 className="font-extrabold text-slate-800 dark:text-slate-100">7 malam terakhir</h2>
+          {diHP && <p className="text-sm text-slate-600 dark:text-slate-300">Untuk mengunduh, buka kontera.id di komputer.</p>}
+          <ul className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2.5 mt-3">
             {data.hari.map(h => {
               const baik = h.status === 'berhasil';
               return (
-                <li key={h.tanggal} className="flex items-center gap-3 py-3">
-                  <span className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${baik ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700'}`}>
+                <li key={h.tanggal} className="rounded-xl bg-sky-50 dark:bg-slate-700/60 p-3 flex flex-col">
+                  <span className={`w-8 h-8 rounded-full flex items-center justify-center ${baik ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700'}`}>
                     {baik ? <Check size={16} /> : <AlertTriangle size={15} />}
                   </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{namaHari(h.tanggal)}</p>
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
-                      {baik ? `${jam(h.pada)} · ${ukuran(h.ukuran)} · ${h.toko} toko, ${h.transaksi.toLocaleString('id-ID')} transaksi` : `Gagal: ${h.pesan}`}
-                    </p>
-                  </div>
-                  {h.bisaUnduh && !diHP && tombolUnduh(h, 'Unduh', 'btn-outline')}
+                  <p className="text-sm font-bold text-slate-800 dark:text-slate-100 mt-2">{namaHari(h.tanggal)}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mb-2">{baik ? `${jam(h.pada)}, ${ukuran(h.ukuran)}` : `Gagal: ${h.pesan}`}</p>
+                  {h.bisaUnduh && !diHP && <div className="mt-auto">{tombolUnduh(h, 'Unduh', 'btn-outline w-full !px-2 bg-white dark:bg-slate-800')}</div>}
                 </li>
               );
             })}

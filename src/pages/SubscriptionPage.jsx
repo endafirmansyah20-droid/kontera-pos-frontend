@@ -1,201 +1,112 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { CheckCircle, Clock, XCircle, RefreshCw, CreditCard, Building2, User } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import api from '../services/api';
-import { PageHeader, Loader, EmptyState, Modal } from '../components/UI';
+import { superadminAPI } from '../services/api';
+import { ConfirmDialog } from '../components/UI';
+import { formatInputRupiah, formatRupiah } from '../utils/helpers';
+import {
+  Angka, Cari, DaftarRincian, Halaman, Hero, JudulRincian, LencanaKeadaan, ModalIsian, Muat, REDUP, Saringan, TEKS, TombolWA,
+  pesanGagal, salahIsi, selisihHari, tgl, usePilihan,
+} from '../components/Superadmin';
 
-const STATUS_BADGE = {
-  gratis:   'bg-green-100 text-green-700',
-  aktif:    'bg-blue-100 text-blue-700',
-  nonaktif: 'bg-red-100 text-red-700',
-  expired:  'bg-orange-100 text-orange-700',
-};
+const PERLU = ['menunggu', 'lewat', 'hampir'];
+const angka = (v) => Number(String(v).replace(/\D/g, '')) || 0;
 
-const fmtRp = v => 'Rp ' + (v || 0).toLocaleString('id-ID');
-const fmtDate = d => d ? new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
+function pesanWA(l, harga) {
+  const halo = `Halo ${l.pemilik || l.nama}, saya dari KonterA. `;
+  if (l.keadaan === 'menunggu') return `${halo}Cabang ${l.nama} aktif setelah pembayaran ${formatRupiah(harga)} per bulan. Kalau sudah transfer, mohon kirim buktinya di sini. Terima kasih.`;
+  if (!l.berlakuSampai || l.keadaan === 'gratis') return halo;
+  const n = selisihHari(l.berlakuSampai);
+  return `${halo}Langganan ${l.nama} ${n < 0 ? 'sudah habis pada' : 'berlaku sampai'} ${tgl(l.berlakuSampai)}. Untuk memperpanjang, biayanya ${formatRupiah(harga)} per bulan. Terima kasih.`;
+}
 
 export default function SubscriptionPage() {
-  const [subs, setSubs]         = useState([]);
-  const [loading, setLoading]   = useState(true);
-  const [filter, setFilter]     = useState('nonaktif');
-  const [showModal, setShowModal] = useState(false);
-  const [selected, setSelected] = useState(null);
-  const [bulan, setBulan]       = useState(1);
-  const [saving, setSaving]     = useState(false);
+  const [data, setData] = useState(null);
+  const [gagal, setGagal] = useState(false);
+  const [cari, setCari] = useState('');
+  const [saring, setSaring] = useState('');
+  const [bayar, setBayar] = useState(null);
+  const [gratis, setGratis] = useState(null);
+  const [proses, setProses] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const r = await api.get('/owner/subscriptions');
-      setSubs(r.data.data || []);
-    } catch { toast.error('Gagal memuat data langganan'); }
-    finally { setLoading(false); }
+  const muat = useCallback(async () => {
+    setGagal(false);
+    try { setData((await superadminAPI.langganan()).data.data); } catch { setGagal(true); }
   }, []);
+  useEffect(() => { muat(); }, [muat]);
 
-  useEffect(() => { load(); }, [load]);
+  const semua = data?.langganan || [];
+  const kata = cari.trim().toLowerCase();
+  const rows = semua
+    .filter(l => !saring || (saring === 'perlu' ? PERLU.includes(l.keadaan) : l.keadaan === saring))
+    .filter(l => !kata || `${l.nama} ${l.kode} ${l.pemilik}`.toLowerCase().includes(kata))
+    .map(l => ({ ...l, id: l._id, judul: l.nama, sub: l.berlakuSampai ? `${l.pemilik}, sampai ${tgl(l.berlakuSampai)}` : l.pemilik || 'Belum ada pemilik', kanan: <LencanaKeadaan keadaan={l.keadaan} sampai={l.berlakuSampai} /> }));
+  const pilihan = usePilihan(rows);
+  const l = pilihan.terpilih;
+  if (!data) return <Muat gagal={gagal} onUlang={muat} />;
 
-  const handleKonfirmasi = async () => {
-    if (!selected) return;
-    setSaving(true);
-    try {
-      await api.put(`/owner/subscriptions/${selected._id}/konfirmasi`, { bulan });
-      toast.success(`✅ Pembayaran dikonfirmasi! Cabang aktif ${bulan} bulan.`);
-      setShowModal(false);
-      setSelected(null);
-      load();
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Gagal konfirmasi');
-    } finally { setSaving(false); }
+  const n = (...k) => semua.filter(x => k.includes(x.keadaan)).length;
+  const riwayat = l ? data.pembayaran.filter(b => b.subscription === l._id) : [];
+  const selesai = () => { muat(); window.dispatchEvent(new Event('langganan-berubah')); };
+  const konfirmasi = async (f) => {
+    if (f.jumlah === '') throw salahIsi('Isi jumlah yang diterima');
+    const r = await superadminAPI.konfirmasi(bayar._id, { bulan: Number(f.bulan), jumlah: angka(f.jumlah), sebelum: bayar.berlakuSampai });
+    selesai();
+    return r.data.message;
+  };
+  const jadikanGratis = async () => {
+    setProses(true);
+    try { const r = await superadminAPI.gratis(gratis._id); toast.success(r.data.message); setGratis(null); selesai(); }
+    catch (err) { toast.error(pesanGagal(err)); }
+    finally { setProses(false); }
   };
 
-  const filtered = filter === 'all' ? subs : subs.filter(s => s.status === filter);
-  const countNonaktif = subs.filter(s => s.status === 'nonaktif').length;
-
   return (
-    <div className="animate-fade-in-up pb-24 lg:pb-0">
-      <PageHeader
-        title="Manajemen Langganan"
-        subtitle="Konfirmasi pembayaran dan kelola status cabang owner"
-        actions={
-          <button className="btn btn-outline py-2 px-3" onClick={load}>
-            <RefreshCw size={15} /> Refresh
-          </button>
-        }
-      />
-
-      {/* Summary Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        {[
-          { label: 'Total',        val: subs.length,                            color: 'slate'  },
-          { label: 'Aktif',        val: subs.filter(s=>s.status==='aktif').length, color: 'blue' },
-          { label: 'Gratis',       val: subs.filter(s=>s.status==='gratis').length, color: 'green'},
-          { label: 'Menunggu',     val: countNonaktif,                          color: 'red'    },
-        ].map(s => (
-          <div key={s.label} className={`bg-${s.color}-50 rounded-2xl p-4`}>
-            <p className={`text-2xl font-black text-${s.color}-700`}>{s.val}</p>
-            <p className={`text-xs text-${s.color}-500`}>{s.label}</p>
-          </div>
-        ))}
+    <Halaman>
+      <div className={pilihan.buka ? 'hidden lg:block' : ''}>
+        <Hero label="Menunggu konfirmasi Anda" judul={`${n('menunggu')} pembayaran`}
+          angka={[[n('aktif', 'hampir'), 'aktif'], [n('hampir'), 'hampir habis'], [n('lewat'), 'masa habis'], [n('gratis'), 'gratis']]} />
       </div>
-
-      {/* Filter */}
-      <div className="flex gap-2 mb-4 flex-wrap">
-        {[
-          { val: 'nonaktif', label: `⏳ Menunggu Konfirmasi${countNonaktif > 0 ? ` (${countNonaktif})` : ''}` },
-          { val: 'aktif',   label: '✅ Aktif'   },
-          { val: 'gratis',  label: '🎁 Gratis'  },
-          { val: 'all',     label: 'Semua'      },
-        ].map(f => (
-          <button key={f.val} onClick={() => setFilter(f.val)}
-            className={`btn py-2 text-sm ${filter === f.val ? 'btn-primary' : 'btn-outline'} ${f.val === 'nonaktif' && countNonaktif > 0 ? 'ring-2 ring-red-300' : ''}`}>
-            {f.label}
-          </button>
-        ))}
-      </div>
-
-      {loading ? <Loader /> : filtered.length === 0 ? (
-        <div className="card">
-          <EmptyState message={filter === 'nonaktif' ? 'Tidak ada pembayaran yang menunggu konfirmasi' : 'Tidak ada data'} />
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {filtered.map(sub => (
-            <div key={sub._id} className={`card transition ${sub.status === 'nonaktif' ? 'border-l-4 border-l-amber-400' : ''}`}>
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex items-start gap-3 flex-1 min-w-0">
-                  <div className="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
-                    <Building2 size={20} className="text-slate-500" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-bold text-slate-800">{sub.cabang?.nama || 'Cabang tidak diketahui'}</p>
-                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${STATUS_BADGE[sub.status] || 'bg-slate-100 text-slate-500'}`}>
-                        {sub.status?.toUpperCase()}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      <User size={11} className="inline mr-1" />
-                      {sub.owner?.name} (@{sub.owner?.username})
-                    </p>
-                    <p className="text-xs text-slate-400">
-                      Kode: {sub.cabang?.kode || '-'} · 
-                      {sub.expiredAt ? ` Aktif s/d ${fmtDate(sub.expiredAt)}` : ' Tidak ada batas waktu'}
-                    </p>
-                    <p className="text-xs text-slate-400">
-                      Dibuat: {fmtDate(sub.createdAt)}
-                    </p>
-                    {sub.harga && (
-                      <p className="text-xs text-amber-600 font-semibold mt-1">
-                        💳 Tagihan: {fmtRp(sub.harga)}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="shrink-0">
-                  {sub.status === 'nonaktif' ? (
-                    <button
-                      onClick={() => { setSelected(sub); setBulan(1); setShowModal(true); }}
-                      className="btn btn-primary py-2 px-4 text-sm whitespace-nowrap"
-                    >
-                      <CheckCircle size={14} /> Konfirmasi
-                    </button>
-                  ) : (
-                    <div className="text-right">
-                      {sub.status === 'aktif' && (
-                        <button
-                          onClick={() => { setSelected(sub); setBulan(1); setShowModal(true); }}
-                          className="btn btn-outline py-2 px-3 text-xs whitespace-nowrap"
-                        >
-                          + Perpanjang
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
+      <DaftarRincian rows={rows} pilihan={pilihan} kosong={kata || saring ? 'Tidak ada yang cocok' : 'Belum ada langganan'}
+        atas={<><Cari nilai={cari} onUbah={setCari} teks="Cari toko" />
+          <Saringan nilai={saring} onUbah={setSaring} pilihan={[['', 'Semua'], ['perlu', `Perlu dihubungi (${n(...PERLU)})`], ['aktif', 'Aktif'], ['gratis', 'Gratis']]} /></>}>
+        {l && (
+          <>
+            <JudulRincian judul={l.nama} sub={l.pemilik ? `Pemilik ${l.pemilik}` : ''} kanan={<LencanaKeadaan keadaan={l.keadaan} sampai={l.berlakuSampai} />} />
+            <Angka data={[['Harga', l.keadaan === 'gratis' ? 'Gratis' : `${formatRupiah(data.hargaPerBulan)} / bulan`], ['Berlaku sampai', l.keadaan === 'gratis' ? 'Tanpa batas' : tgl(l.berlakuSampai)], ['Terdaftar', tgl(l.dibuat)]]} />
+            <div className="flex flex-col sm:flex-row flex-wrap gap-2">
+              <button type="button" className="btn btn-primary justify-center" onClick={() => setBayar(l)}>
+                {['aktif', 'hampir'].includes(l.keadaan) ? 'Perpanjang' : l.keadaan === 'gratis' ? 'Jadikan berbayar' : 'Konfirmasi pembayaran'}
+              </button>
+              <TombolWA telepon={l.telepon} pesan={pesanWA(l, data.hargaPerBulan)} teks={PERLU.includes(l.keadaan) ? 'Ingatkan lewat WA' : 'Hubungi lewat WA'} />
+              {l.keadaan !== 'gratis' && <button type="button" className="btn btn-outline justify-center" onClick={() => setGratis(l)}>Jadikan gratis</button>}
             </div>
-          ))}
-        </div>
-      )}
-
-      {/* Modal Konfirmasi */}
-      <Modal open={showModal} onClose={() => setShowModal(false)} title="Konfirmasi Pembayaran" size="sm">
-        {selected && (
-          <div className="space-y-4">
-            <div className="bg-slate-50 rounded-xl p-4">
-              <p className="text-sm font-semibold text-slate-700">{selected.cabang?.nama}</p>
-              <p className="text-xs text-slate-500">{selected.owner?.name} (@{selected.owner?.username})</p>
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">Durasi Aktif</label>
-              <div className="grid grid-cols-4 gap-2">
-                {[1, 2, 3, 6].map(b => (
-                  <button key={b} onClick={() => setBulan(b)}
-                    className={`py-2 rounded-xl text-sm font-semibold border transition ${bulan === b ? 'bg-primary-600 text-white border-primary-600' : 'border-slate-200 text-slate-600'}`}>
-                    {b} bln
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="bg-green-50 rounded-xl p-4">
-              <p className="text-xs text-green-600">Total Pembayaran</p>
-              <p className="text-xl font-black text-green-700">{fmtRp(30000 * bulan)}</p>
-              <p className="text-xs text-green-500 mt-1">
-                Aktif selama {bulan} bulan = {new Date(Date.now() + bulan * 30 * 24 * 3600 * 1000).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}
-              </p>
-            </div>
-          </div>
+            <h3 className={`font-extrabold mt-5 ${TEKS}`}>Riwayat pembayaran</h3>
+            {riwayat.length === 0 && <p className={`text-sm py-2 ${REDUP}`}>Belum ada pembayaran tercatat.</p>}
+            <ul className="divide-y divide-slate-100 dark:divide-slate-700">
+              {riwayat.map(b => (
+                <li key={b._id} className="py-3 flex justify-between gap-3 text-sm">
+                  <span className="min-w-0"><b className={`block ${TEKS}`}>{tgl(b.createdAt)}</b><span className={REDUP}>{b.bulan} bulan, sampai {tgl(b.berlakuSampai)}</span></span>
+                  <b className={`whitespace-nowrap ${TEKS}`}>{formatRupiah(b.jumlah)}</b>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
-        <div className="flex gap-3 mt-5">
-          <button className="btn btn-outline flex-1" onClick={() => setShowModal(false)}>Batal</button>
-          <button className="btn btn-primary flex-1" onClick={handleKonfirmasi} disabled={saving}>
-            {saving ? 'Memproses...' : '✅ Konfirmasi Bayar'}
-          </button>
-        </div>
-      </Modal>
-    </div>
+      </DaftarRincian>
+      {bayar && <ModalBayar toko={bayar} harga={data.hargaPerBulan} durasi={data.durasi} onSimpan={konfirmasi} onClose={() => setBayar(null)} />}
+      <ConfirmDialog open={!!gratis} onClose={() => setGratis(null)} onConfirm={jadikanGratis} loading={proses}
+        title={`Jadikan ${gratis?.nama} gratis?`} message="Toko ini bisa dipakai tanpa batas waktu dan tanpa pembayaran. Masa berlaku yang tersisa dihapus." />
+    </Halaman>
+  );
+}
+
+function ModalBayar({ toko, harga, durasi, onSimpan, onClose }) {
+  return (
+    <ModalIsian judul={`Pembayaran ${toko.nama}`} tombol="Pembayaran sudah diterima" onSimpan={onSimpan} onClose={onClose}
+      awal={{ bulan: String(durasi[0]), jumlah: formatInputRupiah(harga * durasi[0]) }}
+      isian={[
+        { k: 'bulan', label: 'Lama langganan', pilihan: durasi.map(b => [String(b), `${b} bulan`]), ikut: v => ({ jumlah: formatInputRupiah(harga * Number(v)) }) },
+        { k: 'jumlah', label: 'Jumlah diterima (Rp)', angka: true, maks: 12, ubah: v => formatInputRupiah(angka(v)), ket: 'Ubah kalau ada potongan harga. Periksa dulu uangnya sudah masuk ke rekening.' },
+      ]} />
   );
 }

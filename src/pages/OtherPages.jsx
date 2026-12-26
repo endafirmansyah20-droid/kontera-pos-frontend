@@ -1,6 +1,7 @@
 // ============================================================
 // LaporanPage.jsx — Rekap Laba Rugi Bulanan
 // ============================================================
+import PengaturanSuperadmin from '../components/PengaturanSuperadmin';
 import React, { useState, useEffect, useCallback } from 'react';
 import ReactDOM from 'react-dom';
 import api, { reportAPI, customerAPI, financeAPI, settingsAPI, authAPI, transactionAPI, serviceAPI, brankasAPI, pointAPI, cabangAPI, rewardAPI, productAPI, ownerAPI } from '../services/api';
@@ -1680,7 +1681,12 @@ function OwnerUserManagement() {
 }
 
 export function PengaturanPage() {
-  const { user: currentUser, isAdmin, isSuperAdmin, isOwner } = useAuth();
+  const { isSuperAdmin } = useAuth();
+  return isSuperAdmin ? <PengaturanSuperadmin /> : <PengaturanToko />;
+}
+
+function PengaturanToko() {
+  const { user: currentUser, isAdmin, isOwner } = useAuth();
   const [settings, setSettings]   = useState(null);
   const [users, setUsers]         = useState([]);
   const [cabangs, setCabangs]     = useState([]);
@@ -1714,31 +1720,6 @@ export function PengaturanPage() {
   const [changePwForm, setChangePwForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
   const [changingPw, setChangingPw]     = useState(false);
 
-  // ── SuperAdmin: Paket Subscription (localStorage) ─────────────────────
-  const [paketConfig, setPaketConfig] = useState(() => {
-    try {
-      const stored = localStorage.getItem('paketSubscription');
-      return stored ? JSON.parse(stored) : { hargaPerBulan: 30000, durasi: [1, 2, 3, 6] };
-    } catch { return { hargaPerBulan: 30000, durasi: [1, 2, 3, 6] }; }
-  });
-  const [savingPaket, setSavingPaket] = useState(false);
-  const [durasiInput, setDurasiInput] = useState((paketConfig.durasi || []).join(','));
-
-  const handleSavePaket = () => {
-    const hargaNum = Number(String(paketConfig.hargaPerBulan).replace(/\D/g,'')) || 0;
-    if (hargaNum < 1000) return toast.error('Harga per bulan minimal Rp 1.000');
-    const durasiArr = durasiInput.split(',').map(s => parseInt(s.trim())).filter(n => n > 0);
-    if (!durasiArr.length) return toast.error('Minimal 1 durasi paket');
-    setSavingPaket(true);
-    try {
-      const next = { hargaPerBulan: hargaNum, durasi: durasiArr };
-      localStorage.setItem('paketSubscription', JSON.stringify(next));
-      setPaketConfig(next);
-      toast.success('Paket subscription disimpan!');
-    } catch { toast.error('Gagal menyimpan paket'); }
-    finally { setSavingPaket(false); }
-  };
-
   // Modal tambah user
   const [showUserModal, setShowUserModal] = useState(false);
   const [userForm, setUserForm] = useState({ name: '', username: '', password: '', role: 'karyawan', cabang: '' });
@@ -1758,11 +1739,10 @@ export function PengaturanPage() {
     settingsAPI.get().then(r => setSettings(r.data.data)).catch(() => {});
     if (isAdmin) loadUsers();
     loadRewards();
-    // Load cabang untuk superadmin dan admin
-    if (isSuperAdmin || isAdmin) {
+    if (isAdmin) {
       cabangAPI.getAll().then(r => setCabangs(r.data.data || [])).catch(() => {});
     }
-  }, [isAdmin, isSuperAdmin, loadRewards]);
+  }, [isAdmin, loadRewards]);
 
   const handleSaveSettings = async () => {
     setSaving(true);
@@ -1773,7 +1753,7 @@ export function PengaturanPage() {
 
   const handleAddUser = async () => {
     if (!userForm.name || !userForm.username || !userForm.password) return toast.error('Semua field wajib diisi');
-    if ((isSuperAdmin || isAdmin) && !userForm.cabang) return toast.error('Pilih cabang untuk user ini');
+    if (isAdmin && !userForm.cabang) return toast.error('Pilih cabang untuk user ini');
     setAddingUser(true);
     try {
       await authAPI.register({
@@ -2135,56 +2115,11 @@ export function PengaturanPage() {
     <div className="animate-fade-in-up max-w-3xl pb-24 lg:pb-0">
       <PageHeader
         title="Pengaturan"
-        subtitle={isSuperAdmin ? 'Manajemen platform & konfigurasi sistem' : 'Konfigurasi toko & manajemen pengguna'}
+        subtitle="Konfigurasi toko & manajemen pengguna"
       />
 
-      {/* Paket Subscription - SuperAdmin Only */}
-      {isSuperAdmin && (
-        <div className="card mb-6 border-2 border-amber-100">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center text-xl">💳</div>
-            <div>
-              <h3 className="font-bold text-slate-700">Paket Subscription</h3>
-              <p className="text-xs text-slate-400">Atur harga & durasi paket berlangganan untuk client</p>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="label">Harga per Bulan (Rp)</label>
-              <input className="input" inputMode="numeric"
-                value={paketConfig.hargaPerBulan ? new Intl.NumberFormat('id-ID').format(paketConfig.hargaPerBulan) : ''}
-                onChange={e => setPaketConfig(p => ({ ...p, hargaPerBulan: Number(e.target.value.replace(/\D/g,'')) || 0 }))} />
-              <p className="text-xs text-slate-400 mt-1">Contoh: 30.000 = Rp 30 ribu / bulan</p>
-            </div>
-            <div>
-              <label className="label">Durasi Paket Tersedia (bulan)</label>
-              <input className="input"
-                placeholder="1,2,3,6"
-                value={durasiInput}
-                onChange={e => setDurasiInput(e.target.value)} />
-              <p className="text-xs text-slate-400 mt-1">Pisahkan koma. Contoh: 1,2,3,6</p>
-            </div>
-          </div>
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 mt-4">
-            <p className="text-xs font-bold text-amber-700 mb-1">📋 Preview Paket Aktif</p>
-            <div className="flex flex-wrap gap-2 mt-2">
-              {(paketConfig.durasi || []).map(b => (
-                <span key={b} className="text-xs font-semibold bg-white border border-amber-300 text-amber-700 px-2.5 py-1 rounded-lg">
-                  {b} bln · {formatRupiah(b * (paketConfig.hargaPerBulan || 0))}
-                </span>
-              ))}
-            </div>
-          </div>
-          <div className="flex justify-end mt-4">
-            <button className="btn btn-primary" onClick={handleSavePaket} disabled={savingPaket}>
-              {savingPaket ? 'Menyimpan...' : 'Simpan Paket'}
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Info Toko */}
-      {isAdmin && !isSuperAdmin && (
+      {isAdmin && (
       <div className="card mb-6">
         <h3 className="font-bold text-slate-700 mb-4">Informasi Toko</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2324,7 +2259,7 @@ export function PengaturanPage() {
       )}
 
       {/* ─── Reward Catalog ─────────────────────────────────── */}
-      {(isAdmin || currentUser?.role === 'owner') && !isSuperAdmin && (
+      {(isAdmin || currentUser?.role === 'owner') && (
         <div className="card mt-4">
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -2437,13 +2372,10 @@ export function PengaturanPage() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="font-bold text-slate-700">
-                {isSuperAdmin ? 'Manajemen User Platform' : 'Manajemen Pengguna'}
+                Manajemen Pengguna
               </h3>
-              {isSuperAdmin && (
-                <p className="text-xs text-slate-400 mt-0.5">Owner & karyawan dari semua client</p>
-              )}
             </div>
-            {(isSuperAdmin || isOwner) && (
+            {isOwner && (
               <button className="btn btn-primary" onClick={() => setShowUserModal(true)}>
                 <Plus size={16} /> Tambah User
               </button>
@@ -2470,7 +2402,7 @@ export function PengaturanPage() {
                 <button onClick={() => openEdit(u)} className="btn btn-outline py-1.5 px-2.5 text-xs flex-shrink-0">
                   <Edit2 size={13} />
                 </button>
-                {(isAdmin || isSuperAdmin) && u._id !== currentUser?._id && (
+                {isAdmin && u._id !== currentUser?._id && (
                   <button onClick={() => { setResetTarget(u); setResetPw(''); }}
                     className="btn btn-outline py-1.5 px-2.5 text-xs flex-shrink-0 text-amber-600 border-amber-300 hover:bg-amber-50"
                     title="Reset Password">
@@ -2487,7 +2419,7 @@ export function PengaturanPage() {
       )}
 
       {/* Modal Tambah User */}
-      {(isSuperAdmin || isOwner) && (
+      {isOwner && (
       <Modal open={showUserModal} onClose={() => setShowUserModal(false)} title="Tambah Pengguna" size="sm">
         <div className="space-y-3">
           <div><label className="label">Nama Lengkap *</label>
@@ -2503,8 +2435,6 @@ export function PengaturanPage() {
             <select className="input" value={userForm.role} onChange={e => setUserForm(f=>({...f,role:e.target.value}))}>
               <option value="karyawan">Karyawan</option>
               <option value="admin">Admin</option>
-              {isSuperAdmin && <option value="owner">Owner</option>}
-              {isSuperAdmin && <option value="superadmin">Super Admin</option>}
             </select>
           </div>
           <div>
@@ -2536,8 +2466,6 @@ export function PengaturanPage() {
             <select className="input" value={editForm.role} onChange={e => setEditForm(f=>({...f,role:e.target.value}))}>
               <option value="karyawan">Karyawan</option>
               <option value="admin">Admin</option>
-              {isSuperAdmin && <option value="owner">Owner</option>}
-              {isSuperAdmin && <option value="superadmin">Super Admin</option>}
             </select>
           </div>
           <div>

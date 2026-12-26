@@ -2,24 +2,22 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { katalogServisAPI } from '../services/api';
-import { ConfirmDialog, EmptyState, Loader, Modal, PageHeader } from '../components/UI';
+import { ConfirmDialog, Modal } from '../components/UI';
+import { Cari, DaftarRincian, Halaman, Hero, JudulRincian, Muat, REDUP, TEKS, TombolHero, pesanGagal, usePilihan } from '../components/Superadmin';
 
-const pesanGagal = (err) => err.response?.data?.message || 'Gagal menyimpan';
+const KERUSAKAN = 'kerusakan'; // baris pertama di daftar, berdampingan dengan merek
 
-function Daftar({ rows, awalan = '', kosong, onUbah, onHapus }) {
-  if (!rows.length) return <EmptyState message={kosong} />;
-  return (
-    <ul className="divide-y divide-slate-100 dark:divide-slate-700">
-      {rows.map(r => (
-        <li key={r._id} className="flex items-center gap-2 py-1.5">
-          <span className="flex-1 min-w-0 text-sm font-semibold text-slate-800 dark:text-slate-100 break-words">{awalan}{r.nama}</span>
-          <button className="btn btn-outline p-2.5" aria-label={`Ubah ${awalan}${r.nama}`} onClick={() => onUbah(r)}><Pencil size={14} /></button>
-          <button className="btn btn-outline p-2.5 text-red-600" aria-label={`Hapus ${awalan}${r.nama}`} onClick={() => onHapus(r)}><Trash2 size={14} /></button>
-        </li>
-      ))}
-    </ul>
-  );
-}
+const Kotak = ({ rows, onUbah, onHapus }) => (
+  <ul className="grid sm:grid-cols-2 xl:grid-cols-3 gap-2 mt-4">
+    {rows.map(r => (
+      <li key={r._id} className="flex items-center rounded-xl bg-sky-50 dark:bg-slate-700/60 pl-3.5 pr-1 py-1">
+        <span className={`flex-1 min-w-0 text-sm font-bold break-words ${TEKS}`}>{r.nama}</span>
+        <button type="button" className={`p-2.5 ${REDUP}`} aria-label={`Ubah ${r.nama}`} onClick={() => onUbah(r)}><Pencil size={15} /></button>
+        <button type="button" className="p-2.5 text-red-700 dark:text-red-400" aria-label={`Hapus ${r.nama}`} onClick={() => onHapus(r)}><Trash2 size={15} /></button>
+      </li>
+    ))}
+  </ul>
+);
 
 // Tambah banyak nama sekaligus, satu baris satu nama.
 function ModalTambah({ jenis, merekAwal, mereks, onClose, onSelesai }) {
@@ -37,7 +35,7 @@ function ModalTambah({ jenis, merekAwal, mereks, onClose, onSelesai }) {
       const { data } = await katalogServisAPI.tambah({ jenis, merek: merek.trim(), nama: daftar });
       const { ditambah, dilewati } = data.data;
       toast.success(`${ditambah} ditambahkan${dilewati ? `, ${dilewati} sudah ada` : ''}`);
-      onSelesai(merek.trim());
+      onSelesai();
     } catch (err) { toast.error(pesanGagal(err)); setProses(false); }
   };
   return (
@@ -48,13 +46,13 @@ function ModalTambah({ jenis, merekAwal, mereks, onClose, onSelesai }) {
             <label className="label" htmlFor="kat-merek">Merek</label>
             <input id="kat-merek" className="input" list="kat-mereks" maxLength={30} autoComplete="off" value={merek} onChange={e => setMerek(e.target.value)} />
             <datalist id="kat-mereks">{mereks.map(m => <option key={m} value={m} />)}</datalist>
-            <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">Ketik nama baru untuk menambah merek.</p>
+            <p className="text-xs text-slate-600 mt-1">Ketik nama baru untuk menambah merek.</p>
           </div>
         )}
         <div>
           <label className="label" htmlFor="kat-nama">{tipe ? 'Tipe HP, satu baris satu tipe' : 'Kerusakan, satu baris satu nama'}</label>
           <textarea id="kat-nama" className="input" rows={5} placeholder={tipe ? 'A12\nA16' : 'Ganti LCD\nGanti baterai'} value={nama} onChange={e => setNama(e.target.value)} />
-          {tipe && <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">Tulis tanpa nama merek.</p>}
+          {tipe && <p className="text-xs text-slate-600 mt-1">Tulis tanpa nama merek.</p>}
         </div>
         <button className="btn btn-primary w-full justify-center" disabled={proses}>{proses ? 'Menyimpan...' : 'Tambahkan'}</button>
       </form>
@@ -78,7 +76,7 @@ function ModalUbah({ item, onClose, onSelesai }) {
         <div>
           <label className="label" htmlFor="kat-ubah">Nama</label>
           <input id="kat-ubah" className="input" maxLength={60} value={nama} onChange={e => setNama(e.target.value)} />
-          <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">Harga yang sudah diisi toko tetap tersimpan dengan nama lama.</p>
+          <p className="text-xs text-slate-600 mt-1">Harga yang sudah diisi toko tetap tersimpan dengan nama lama.</p>
         </div>
         <button className="btn btn-primary w-full justify-center" disabled={proses}>{proses ? 'Menyimpan...' : 'Simpan'}</button>
       </form>
@@ -88,30 +86,35 @@ function ModalUbah({ item, onClose, onSelesai }) {
 
 // Super Admin: merek, tipe HP, dan kerusakan yang tampil di Daftar Harga semua toko.
 export default function KatalogServisPage() {
-  const [data, setData] = useState({ tipe: [], kerusakan: [] });
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState(null);
   const [gagal, setGagal] = useState(false);
-  const [merek, setMerek] = useState('');
+  const [cari, setCari] = useState('');
   const [tambah, setTambah] = useState(null);
   const [ubah, setUbah] = useState(null);
   const [hapus, setHapus] = useState(null);
   const [mengisi, setMengisi] = useState(false);
 
   const muat = useCallback(async () => {
-    try { setData((await katalogServisAPI.daftar()).data.data); setGagal(false); }
-    catch { setGagal(true); }
-    finally { setLoading(false); }
+    setGagal(false);
+    try { setData((await katalogServisAPI.daftar()).data.data); } catch { setGagal(true); }
   }, []);
   useEffect(() => { muat(); }, [muat]);
 
-  const mereks = useMemo(() => [...new Set(data.tipe.map(t => t.merek))], [data.tipe]);
-  const aktif = mereks.find(m => m.toLowerCase() === merek.toLowerCase()) || mereks[0] || '';
-  const tipe = data.tipe.filter(t => t.merek === aktif);
-  const kosong = !data.tipe.length && !data.kerusakan.length;
+  const mereks = useMemo(() => [...new Set((data?.tipe || []).map(t => t.merek))], [data]);
+  const kata = cari.trim().toLowerCase();
+  const cocok = (r) => !kata || `${r.merek || ''} ${r.nama}`.toLowerCase().includes(kata);
+  const baris = (id, judul, isi, satuan) => ({ id, judul, isi, sub: kata ? isi.slice(0, 4).map(r => r.nama).join(', ') + (isi.length > 4 ? ', ...' : '') : `${isi.length} ${satuan}` });
+  const rows = !data ? [] : [
+    baris(KERUSAKAN, 'Kerusakan', data.kerusakan.filter(cocok), 'jenis, untuk semua merek'),
+    ...mereks.map(m => baris(m, m, data.tipe.filter(t => t.merek === m && cocok(t)), 'tipe')),
+  ].filter(r => !kata || r.isi.length);
+  const pilihan = usePilihan(rows);
+  const r = pilihan.terpilih;
+  if (!data) return <Muat gagal={gagal} onUlang={muat} />;
 
   const isiAwal = async () => {
     setMengisi(true);
-    try { const r = await katalogServisAPI.isiAwal(); toast.success(`${r.data.data.ditambah} nama dimasukkan`); await muat(); }
+    try { const h = await katalogServisAPI.isiAwal(); toast.success(`${h.data.data.ditambah} nama dimasukkan`); await muat(); }
     catch (err) { toast.error(pesanGagal(err)); }
     finally { setMengisi(false); }
   };
@@ -121,52 +124,34 @@ export default function KatalogServisPage() {
   };
 
   return (
-    <div className="animate-fade-in-up pb-24 lg:pb-0">
-      <PageHeader title="Katalog Servis" subtitle="Tipe HP dan kerusakan untuk Daftar Harga semua toko" />
-      {loading ? <Loader /> : gagal ? (
-        <div className="card text-center py-8">
-          <p className="text-sm text-slate-700 dark:text-slate-200 mb-3">Katalog gagal dimuat.</p>
-          <button className="btn btn-primary mx-auto" onClick={muat}>Coba lagi</button>
-        </div>
-      ) : (
-        <>
-          {kosong && (
-            <div className="card mb-4">
-              <p className="font-bold text-slate-800 dark:text-slate-100">Katalog masih kosong</p>
-              <p className="text-sm text-slate-700 dark:text-slate-200 mt-1 mb-3">Isi dengan merek, tipe HP, dan kerusakan yang umum, lalu sesuaikan. Setelah diisi, langsung tampil di semua toko.</p>
-              <button className="btn btn-primary" onClick={isiAwal} disabled={mengisi}>{mengisi ? 'Mengisi...' : 'Isi daftar awal'}</button>
-            </div>
-          )}
-          <div className="grid lg:grid-cols-2 gap-4 items-start">
-            <section className="card min-w-0">
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <h2 className="font-bold text-slate-800 dark:text-slate-100">Tipe HP ({data.tipe.length})</h2>
-                <button className="btn btn-primary py-2 px-3 text-sm" onClick={() => setTambah('tipe')}><Plus size={14} /> Tipe HP</button>
-              </div>
-              <div className="flex gap-2 flex-wrap mb-2">
-                {mereks.map(m => (
-                  <button key={m} aria-pressed={m === aktif} onClick={() => setMerek(m)} className={`btn py-2 px-3 text-sm ${m === aktif ? 'btn-primary' : 'btn-outline'}`}>{m}</button>
-                ))}
-              </div>
-              <Daftar rows={tipe} awalan={`${aktif} `} kosong="Belum ada tipe HP" onUbah={setUbah} onHapus={setHapus} />
-            </section>
-            <section className="card min-w-0">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <h2 className="font-bold text-slate-800 dark:text-slate-100">Kerusakan ({data.kerusakan.length})</h2>
-                <button className="btn btn-primary py-2 px-3 text-sm" onClick={() => setTambah('kerusakan')}><Plus size={14} /> Kerusakan</button>
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300 mb-1">Berlaku untuk semua merek.</p>
-              <Daftar rows={data.kerusakan} kosong="Belum ada kerusakan" onUbah={setUbah} onHapus={setHapus} />
-            </section>
+    <Halaman>
+      <div className={pilihan.buka ? 'hidden lg:block' : ''}>
+        <Hero label="Katalog servis untuk semua toko" judul={`${data.tipe.length} tipe HP`} angka={[[mereks.length, 'merek'], [data.kerusakan.length, 'kerusakan']]}>
+          <TombolHero onClick={() => setTambah('tipe')}><Plus size={16} /> Tipe HP</TombolHero>
+          <TombolHero onClick={() => setTambah(KERUSAKAN)}><Plus size={16} /> Kerusakan</TombolHero>
+        </Hero>
+        {!data.tipe.length && !data.kerusakan.length && (
+          <div className="card mb-4">
+            <p className={`font-bold ${TEKS}`}>Katalog masih kosong</p>
+            <p className={`text-sm mt-1 mb-3 ${REDUP}`}>Isi dengan merek, tipe HP, dan kerusakan yang umum, lalu sesuaikan. Setelah diisi, langsung tampil di semua toko.</p>
+            <button type="button" className="btn btn-primary" onClick={isiAwal} disabled={mengisi}>{mengisi ? 'Mengisi...' : 'Isi daftar awal'}</button>
           </div>
-        </>
-      )}
-      {tambah && <ModalTambah jenis={tambah} merekAwal={aktif} mereks={mereks} onClose={() => setTambah(null)}
-        onSelesai={(m) => { if (tambah === 'tipe') setMerek(m); setTambah(null); muat(); }} />}
+        )}
+      </div>
+      <DaftarRincian rows={rows} pilihan={pilihan} kosong="Tidak ada yang cocok" atas={<Cari nilai={cari} onUbah={setCari} teks="Cari tipe HP atau kerusakan" />}>
+        {r && (
+          <>
+            <JudulRincian judul={r.judul} sub={kata ? `${r.isi.length} cocok dengan "${cari.trim()}"` : r.sub}
+              kanan={<button type="button" className="btn btn-primary" onClick={() => setTambah(r.id === KERUSAKAN ? KERUSAKAN : 'tipe')}><Plus size={15} /> Tambah</button>} />
+            <Kotak rows={r.isi} onUbah={setUbah} onHapus={setHapus} />
+          </>
+        )}
+      </DaftarRincian>
+      {tambah && <ModalTambah jenis={tambah} merekAwal={r && r.id !== KERUSAKAN ? r.id : ''} mereks={mereks} onClose={() => setTambah(null)} onSelesai={() => { setTambah(null); muat(); }} />}
       {ubah && <ModalUbah item={ubah} onClose={() => setUbah(null)} onSelesai={() => { setUbah(null); muat(); }} />}
-      <ConfirmDialog open={!!hapus} onClose={() => setHapus(null)} onConfirm={lakukanHapus} danger
+      <ConfirmDialog open={!!hapus} onClose={() => setHapus(null)} onConfirm={lakukanHapus}
         title={`Hapus ${[hapus?.merek, hapus?.nama].filter(Boolean).join(' ')}?`}
         message="Tidak akan muncul lagi sebagai pilihan di toko. Harga yang sudah diisi toko tetap ada." />
-    </div>
+    </Halaman>
   );
 }

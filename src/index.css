@@ -11,6 +11,7 @@
   .dark body { @apply bg-slate-900 text-slate-100; background: #0f172a; }
 
   html.dark { @apply bg-slate-900; }
+  html.sa:not(.dark) body { background: linear-gradient(145deg, #d3ebfb 0%, #f1f9ff 45%, #cfe8fa 100%) fixed; }
 
   /* Mencegah zoom saat tap input di iOS */
   input, select, textarea { font-size: 16px !important; }
@@ -86,6 +87,21 @@
     color: white !important;
     font-weight: 600;
   }
+
+  /* ─── Superadmin (biru muda) ─────────────────────────────── */
+  .sa { --sa-hero-teks: #0c3d5c; --sa-garis: #0284c7; }
+  .sa.dark { --sa-hero-teks: #e0f2fe; --sa-garis: #7dd3fc; }
+  .sa-hero { background: linear-gradient(130deg, #9bd5f9, #d5effe); color: var(--sa-hero-teks); }
+  .dark .sa-hero { background: linear-gradient(130deg, #0c4a6e, #075985); }
+  .sidebar-utama { background: #8b1a6b; }
+  .sa .sidebar-utama { background: linear-gradient(180deg, #7cc8f5, #b5e0fa); }
+  .sa.dark .sidebar-utama { background: #0b2f47; }
+  .sa:not(.dark) .sidebar-utama :is(.text-white, .text-violet-300, .text-amber-500):not(.badge) { color: #0c3d5c; }
+  .sa:not(.dark) .sidebar-utama .sidebar-link { color: #0c3d5c; }
+  .sa:not(.dark) .sidebar-utama .sidebar-link:hover { background: rgba(255, 255, 255, 0.4); }
+  .sa:not(.dark) .sidebar-utama .sidebar-link.active { background: #fff !important; color: #075985 !important; }
+  .sa:not(.dark) .sidebar-utama .sidebar-keluar { color: #991b1b; }
+  .sidebar-keluar { color: #fca5a5; }
 
   /* ─── Modal ─────────────────────────────────────────────── */
   .modal-backdrop { @apply fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4; }

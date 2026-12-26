@@ -98,13 +98,16 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
   }, []);
 
   useEffect(() => {
-    if (!isSuperAdmin) return;
-    api.get('/owner/subscriptions')
+    if (!isSuperAdmin) return undefined;
+    const hitung = () => api.get('/owner/subscriptions')
       .then(r => {
         const pending = (r.data.data || []).filter(s => s.status === 'nonaktif').length;
         setPendingPayment(pending);
       })
       .catch(() => {});
+    hitung();
+    window.addEventListener('langganan-berubah', hitung);
+    return () => window.removeEventListener('langganan-berubah', hitung);
   }, [isSuperAdmin]);
 
   // Kritik & Saran: Owner = balasan belum dilihat, Super Admin = pesan belum dibalas.
@@ -192,10 +195,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex flex-col w-60 fixed inset-y-0 left-0 z-30 shadow-lg"
-        style={{
-          background: '#8b1a6b'
-        }}>
+      <aside className="sidebar-utama hidden lg:flex flex-col w-60 fixed inset-y-0 left-0 z-30 shadow-lg">
         <div className="flex flex-col h-full">
           <div className="px-5 py-6 border-b border-white/10">
             <div className="flex items-center gap-3">
@@ -275,7 +275,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
                 <Lock size={18} /><span>Ganti Password</span>
               </button>
             )}
-            <button onClick={handleLogout} className="sidebar-link w-full" style={{color:'#fca5a5'}}
+            <button onClick={handleLogout} className="sidebar-link sidebar-keluar w-full"
               onMouseEnter={e=>e.currentTarget.style.background='rgba(239,68,68,0.15)'}
               onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
               <LogOut size={18} /><span>Logout</span>
@@ -294,7 +294,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
             </div>
             <span className="font-bold text-slate-800 text-sm">KonterA</span>
           </div>
-          <span className={`text-xs font-semibold uppercase tracking-wider ${isOwner ? 'text-slate-500' : 'text-violet-300/60'}`}>
+          <span className={`text-xs font-semibold uppercase tracking-wider ${isOwner ? 'text-slate-500' : isSuperAdmin ? 'text-sky-800' : 'text-violet-300/60'}`}>
             {activeNav.find(i => menuAktif(i.to, location.pathname))?.label || ''}
           </span>
           <div className="flex items-center gap-2">

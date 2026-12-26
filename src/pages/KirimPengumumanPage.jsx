@@ -2,12 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { pengumumanAPI } from '../services/api';
-import { useAuth } from '../context/AuthContext';
 import { Loader, Modal } from '../components/UI';
 import { formatDateTime } from '../utils/helpers';
 import { CARD_BG, PANEL_STYLE } from '../utils/ownerTheme';
-
-const PERAN = [['owner', 'Owner'], ['admin', 'Admin'], ['karyawan', 'Karyawan']];
 
 function Pil({ aktif, onClick, children }) {
   return (
@@ -19,20 +16,14 @@ function Pil({ aktif, onClick, children }) {
   );
 }
 
-const tujuanTeks = (p) => {
-  if (p.dari === 'owner') return p.semuaCabang ? 'Semua cabang' : p.namaCabang.join(', ') || 'Cabang sudah dihapus';
-  return p.peran.length === PERAN.length ? 'Semua pengguna' : PERAN.filter(([k]) => p.peran.includes(k)).map(([, l]) => l).join(', ');
-};
+const tujuanTeks = (p) => (p.semuaCabang ? 'Semua cabang' : p.namaCabang.join(', ') || 'Cabang sudah dihapus');
 
-// Owner → admin & karyawan tokonya. Super Admin → semua pengguna KonterA.
+// Owner → admin & karyawan tokonya. Halaman superadmin ada di PengumumanSuperadminPage.
 export default function KirimPengumumanPage() {
-  const { isOwner } = useAuth();
   const [cabangs, setCabangs] = useState([]);
   const [tujuan, setTujuan] = useState([]); // kosong = semua
   const [judul, setJudul] = useState('');
   const [isi, setIsi] = useState('');
-  const [ajakan, setAjakan] = useState(false);
-  const [versi, setVersi] = useState('');
   const [proses, setProses] = useState(false);
   const [terkirim, setTerkirim] = useState(null); // null = memuat
   const [gagal, setGagal] = useState(false);
@@ -48,20 +39,17 @@ export default function KirimPengumumanPage() {
   }, []);
   useEffect(() => { muat(); }, [muat]);
 
-  const pilihan = isOwner ? cabangs.map(c => [c._id, c.nama]) : PERAN;
+  const pilihan = cabangs.map(c => [c._id, c.nama]);
   const ubahTujuan = (k) => setTujuan(t => (t.includes(k) ? t.filter(x => x !== k) : [...t, k]));
 
   const kirim = async (e) => {
     e.preventDefault();
     if (!judul.trim() || !isi.trim()) return toast.error('Isi judul dan isi pengumuman dulu');
-    if (ajakan && !versi.trim()) return toast.error('Isi versi aplikasi terbaru dulu');
     setProses(true);
     try {
-      await pengumumanAPI.kirim({
-        judul, isi, ...(isOwner ? { cabang: tujuan } : { peran: tujuan, versiApk: ajakan ? versi : '' }),
-      });
+      await pengumumanAPI.kirim({ judul, isi, cabang: tujuan });
       toast.success('Pengumuman terkirim');
-      setJudul(''); setIsi(''); setTujuan([]); setAjakan(false); setVersi('');
+      setJudul(''); setIsi(''); setTujuan([]);
       muat();
     } catch (err) { toast.error(err.response?.data?.message || 'Pengumuman gagal terkirim'); }
     finally { setProses(false); }
@@ -82,37 +70,20 @@ export default function KirimPengumumanPage() {
     <div className="space-y-4 max-w-3xl mx-auto pb-24 lg:pb-0">
       <form style={PANEL_STYLE} onSubmit={kirim}>
         <h1 className="text-lg font-bold text-slate-800">Pengumuman</h1>
-        <p className="text-sm text-slate-600 mb-4">{isOwner ? 'Kirim ke admin dan karyawan toko Anda' : 'Kirim ke pengguna KonterA'}</p>
+        <p className="text-sm text-slate-600 mb-4">Kirim ke admin dan karyawan toko Anda</p>
 
         <span className="label" id="label-tujuan">Kirim ke</span>
         <div className="flex flex-wrap gap-2 mb-4" role="group" aria-labelledby="label-tujuan">
-          <Pil aktif={!tujuan.length} onClick={() => setTujuan([])}>{isOwner ? 'Semua cabang' : 'Semua pengguna'}</Pil>
+          <Pil aktif={!tujuan.length} onClick={() => setTujuan([])}>Semua cabang</Pil>
           {pilihan.map(([k, label]) => <Pil key={k} aktif={tujuan.includes(k)} onClick={() => ubahTujuan(k)}>{label}</Pil>)}
         </div>
 
         <label className="label" htmlFor="judul-pengumuman">Judul</label>
         <input id="judul-pengumuman" className="input mb-4" maxLength={100} value={judul} onChange={e => setJudul(e.target.value)}
-          placeholder={isOwner ? 'Misalnya: Besok buka lebih pagi' : 'Misalnya: Versi baru KonterA'} />
+          placeholder="Misalnya: Besok buka lebih pagi" />
         <label className="label" htmlFor="isi-pengumuman">Isi</label>
         <textarea id="isi-pengumuman" className="input" rows={4} maxLength={1000} value={isi} onChange={e => setIsi(e.target.value)} placeholder="Tulis pengumuman" />
 
-        {!isOwner && (
-          <div className="mt-3">
-            <label className="flex items-center gap-3 py-2 text-sm font-bold text-slate-800">
-              <input type="checkbox" className="w-5 h-5" checked={ajakan} onChange={e => setAjakan(e.target.checked)} />
-              Ajakan memperbarui aplikasi
-            </label>
-            {ajakan && (
-              <>
-                <label className="label mt-2" htmlFor="versi-apk">Versi aplikasi terbaru</label>
-                <input id="versi-apk" className="input" inputMode="decimal" value={versi} onChange={e => setVersi(e.target.value)} placeholder="Misalnya 1.2" />
-                <p className="text-sm text-slate-600 mt-1.5">
-                  Pastikan APK versi ini sudah ada di kontera.id. HP dengan versi lebih lama akan melihat pita Perbarui.
-                </p>
-              </>
-            )}
-          </div>
-        )}
         <button className="btn btn-primary w-full justify-center mt-4" disabled={proses}>{proses ? 'Memproses…' : 'Kirim pengumuman'}</button>
       </form>
 
@@ -131,7 +102,7 @@ export default function KirimPengumumanPage() {
                   <button type="button" onClick={() => setHapus(p)} aria-label={`Hapus pengumuman ${p.judul}`}
                     className="w-10 h-10 -mt-2 -mr-2 flex items-center justify-center rounded-lg text-red-700 hover:bg-red-50 flex-shrink-0"><Trash2 size={18} /></button>
                 </div>
-                <p className="text-xs text-slate-600">{tujuanTeks(p)} · {formatDateTime(p.createdAt)}{p.versiApk && ` · Versi ${p.versiApk}`}</p>
+                <p className="text-xs text-slate-600">{tujuanTeks(p)} · {formatDateTime(p.createdAt)}</p>
                 <p className="text-sm text-slate-800 mt-2 whitespace-pre-wrap break-words">{p.isi}</p>
                 <div className="mt-3 pt-3 border-t border-pink-200 text-sm text-slate-700 space-y-1">
                   <p className="font-bold text-slate-800">{p.jumlahTujuan ? `${p.jumlahBaca} dari ${p.jumlahTujuan} sudah baca` : 'Tidak ada penerima'}</p>

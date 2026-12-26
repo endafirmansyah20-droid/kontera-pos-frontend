@@ -178,6 +178,17 @@ export const reportAPI = {
 };
 
 // ─── Backup ──────────────────────────────
+export const superadminAPI = {
+  dashboard:  () => api.get('/superadmin/dashboard'),
+  pelanggan:  () => api.get('/superadmin/pelanggan'),
+  langganan:  () => api.get('/superadmin/langganan'),
+  konfirmasi: (id, d) => api.put(`/owner/subscriptions/${id}/konfirmasi`, d),
+  gratis:     (id) => api.put(`/superadmin/langganan/${id}/gratis`),
+  harga:      () => api.get('/superadmin/harga'),
+  ubahHarga:  (d) => api.put('/superadmin/harga', d),
+  kapasitas:  () => api.get('/superadmin/kapasitas'),
+  aktivitas:  () => api.get('/superadmin/aktivitas'),
+};
 export const backupAPI = {
   status:   () => api.get('/backup/status'),
   cobaLagi: () => api.post('/backup/coba-lagi'),

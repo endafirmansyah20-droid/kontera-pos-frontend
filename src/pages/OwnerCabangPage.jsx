@@ -250,6 +250,7 @@ export default function OwnerCabangPage() {
   const [saving, setSaving]     = useState(false);
   const [search, setSearch]     = useState('');
   const [sortBy, setSortBy]     = useState('nama');
+  const harga = `Rp ${(data?.hargaPerCabang || 30000).toLocaleString('id-ID')}`; // diatur superadmin
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -432,7 +433,7 @@ export default function OwnerCabangPage() {
             border: '1px solid #e2e8f0',
           }}>
           <p className="text-xs font-medium" style={{ color: '#475569' }}>
-            ✨ Cabang pertama GRATIS · Cabang ke-2 dst Rp 30.000/bulan
+            ✨ Cabang pertama GRATIS · Cabang ke-2 dst {harga}/bulan
           </p>
         </div>
       </div>
@@ -448,7 +449,7 @@ export default function OwnerCabangPage() {
               <input className={inputCls} placeholder="Alamat (opsional)" value={form.alamat} onChange={e => setForm(f => ({ ...f, alamat: e.target.value }))} />
               <input className={inputCls} placeholder="Telepon (opsional)" value={form.telepon} onChange={e => setForm(f => ({ ...f, telepon: e.target.value }))} />
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5">
-                <p className="text-amber-700 text-xs font-semibold">⚡ Biaya Rp 30.000/bulan — aktif setelah konfirmasi pembayaran</p>
+                <p className="text-amber-700 text-xs font-semibold">⚡ Biaya {harga}/bulan — aktif setelah konfirmasi pembayaran</p>
               </div>
               <div className="flex gap-2 pt-1">
                 <button onClick={() => setShowAdd(false)} className="flex-1 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50">Batal</button>
@@ -473,7 +474,7 @@ export default function OwnerCabangPage() {
               {showPay?.cabang?.nama && <p className="text-xs text-slate-400 mt-1">Untuk cabang: <strong>{showPay.cabang.nama}</strong></p>}
             </div>
             <div className="bg-gradient-to-r from-blue-500 to-blue-700 rounded-2xl p-4 text-center text-white mb-4">
-              <p className="text-3xl font-black">Rp 30.000</p>
+              <p className="text-3xl font-black">{harga}</p>
               <p className="text-blue-200 text-xs mt-0.5">untuk 1 bulan aktif</p>
             </div>
             <div className="space-y-2.5 mb-4">

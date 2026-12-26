@@ -46,6 +46,7 @@ import KritikSaranPage from './pages/KritikSaranPage';
 import KatalogServisPage from './pages/KatalogServisPage';
 import DatabasePage from './pages/DatabasePage';
 import KirimPengumumanPage from './pages/KirimPengumumanPage';
+import PengumumanSuperadminPage from './pages/PengumumanSuperadminPage';
 import OnboardingPage from './pages/OnboardingPage';
 import LandingPage from './pages/LandingPage';
 
@@ -180,7 +181,7 @@ function AppRoutes() {
       <Route path="/kritik-saran"  element={<SuperAdminRoute><KritikSaranPage /></SuperAdminRoute>} />
       <Route path="/katalog-servis" element={<SuperAdminRoute><KatalogServisPage /></SuperAdminRoute>} />
       <Route path="/database" element={<SuperAdminRoute><DatabasePage /></SuperAdminRoute>} />
-      <Route path="/pengumuman"    element={<SuperAdminRoute><KirimPengumumanPage /></SuperAdminRoute>} />
+      <Route path="/pengumuman"    element={<SuperAdminRoute><PengumumanSuperadminPage /></SuperAdminRoute>} />
       <Route path="/owner/pengumuman" element={<OwnerRoute><KirimPengumumanPage /></OwnerRoute>} />
       <Route path="/"  element={<LandingRoute><LandingPage /></LandingRoute>} />
       <Route path="*"  element={<DefaultRedirect />} />

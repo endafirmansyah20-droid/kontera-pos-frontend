@@ -22,6 +22,11 @@ export const AuthProvider = ({ children }) => {
     }
   }, [darkMode, isOwnerUser]);
 
+  // Superadmin berwarna biru muda, supaya jelas beda dari tampilan toko.
+  useEffect(() => {
+    document.documentElement.classList.toggle('sa', user?.role === 'superadmin');
+  }, [user?.role]);
+
   const toggleDarkMode = () => setDarkMode(v => {
     const next = !v;
     localStorage.setItem('darkMode', String(next));

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { dashboardAPI, cabangAPI, transactionAPI } from '../services/api';
+import api, { dashboardAPI, transactionAPI } from '../services/api';
 import { formatRupiah, formatNumber } from '../utils/helpers';
 import { Loader, EmptyState } from '../components/UI';
 import { useNavigate } from 'react-router-dom';
@@ -11,12 +11,11 @@ import {
   Target, Sparkles, ArrowUpRight,
   Calendar, Clock, Star, CreditCard
 } from 'lucide-react';
-import api from '../services/api';
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis,
   CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell
 } from 'recharts';
-import { PitaBackup } from '../components/BackupDatabase';
+import DashboardSuperadmin from '../components/DashboardSuperadmin';
 
 const R = (v) => formatRupiah(v || 0);
 const PALETTE = ['#6366f1','#22c55e','#f59e0b','#ec4899','#14b8a6','#f97316','#8b5cf6'];
@@ -76,215 +75,6 @@ function SectionHeader({ title, subtitle, icon: Icon, iconColor = 'text-slate-50
         </div>
       </div>
       {action}
-    </div>
-  );
-}
-
-// ── SuperAdmin Dashboard (Platform) ───────────────────────────────────────
-function SuperAdminDashboard({ subscriptions, cabangList, loading, onRefresh }) {
-  const navigate = useNavigate();
-  const now      = new Date();
-  const inSeven  = new Date(now.getTime() + 7 * 24 * 3600 * 1000);
-
-  const subByCabang = React.useMemo(() => {
-    const m = new Map();
-    subscriptions.forEach(s => { if (s.cabang?._id) m.set(String(s.cabang._id), s); });
-    return m;
-  }, [subscriptions]);
-
-  const totalClientAktif = subscriptions.filter(s => s.status === 'aktif' || s.status === 'gratis').length;
-  const revenuePlatform  = subscriptions
-    .filter(s => s.status === 'aktif')
-    .reduce((t, s) => t + (s.harga || 30000), 0);
-  const expiringSoon = subscriptions
-    .filter(s => s.status === 'aktif' && s.expiredAt &&
-      new Date(s.expiredAt) >= now && new Date(s.expiredAt) <= inSeven)
-    .sort((a, b) => new Date(a.expiredAt) - new Date(b.expiredAt));
-  const totalCabang = cabangList.length;
-
-  const growthData = React.useMemo(() => {
-    const months = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      months.push({
-        key: `${d.getFullYear()}-${d.getMonth()}`,
-        label: d.toLocaleDateString('id-ID', { month: 'short' }) + (i === 5 || d.getMonth() === 0 ? ` ${String(d.getFullYear()).slice(-2)}` : ''),
-        baru: 0,
-      });
-    }
-    cabangList.forEach(c => {
-      if (!c.createdAt) return;
-      const d = new Date(c.createdAt);
-      const key = `${d.getFullYear()}-${d.getMonth()}`;
-      const item = months.find(m => m.key === key);
-      if (item) item.baru++;
-    });
-    return months;
-  }, [cabangList]);
-
-  const latestClients = React.useMemo(() =>
-    [...cabangList]
-      .filter(c => c.createdAt)
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-      .slice(0, 5),
-    [cabangList]
-  );
-
-  const fmtDate = d => d
-    ? new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
-    : '-';
-
-  return (
-    <div className="animate-fade-in-up pb-24 lg:pb-0">
-      <PitaBackup />
-      {/* Header */}
-      <div className="flex items-start justify-between mb-6 flex-wrap gap-3">
-        <div>
-          <p className="text-xs text-amber-500 font-bold mb-0.5">⭐ DASHBOARD PLATFORM</p>
-          <h1 className="text-xl font-black text-slate-800">Ringkasan SuperAdmin</h1>
-          <p className="text-sm text-slate-400 mt-0.5">Monitor pertumbuhan & subscription seluruh client</p>
-        </div>
-        <button onClick={onRefresh} disabled={loading}
-          className="flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-blue-600 bg-white border border-slate-200 hover:border-blue-200 px-3 py-2 rounded-xl transition-all">
-          <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> Refresh
-        </button>
-      </div>
-
-      {/* 4 Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
-        <SoftStatCard title="Client Aktif" value={`${totalClientAktif}`} subtitle="Aktif + Gratis"
-          icon={Users} gradient="bg-gradient-to-br from-blue-400 to-blue-600"
-          iconBg="bg-white/20" iconColor="text-white" />
-        <SoftStatCard title="Revenue Aktif" value={R(revenuePlatform)} subtitle="MRR bulan ini"
-          icon={CreditCard} gradient="bg-gradient-to-br from-emerald-400 to-emerald-600"
-          iconBg="bg-white/20" iconColor="text-white" />
-        <SoftStatCard title="Akan Expired" value={`${expiringSoon.length}`} subtitle="≤ 7 hari ke depan"
-          icon={Clock}
-          gradient={`bg-gradient-to-br ${expiringSoon.length > 0 ? 'from-orange-400 to-red-500' : 'from-slate-400 to-slate-500'}`}
-          iconBg="bg-white/20" iconColor="text-white" />
-        <SoftStatCard title="Total Cabang" value={`${totalCabang}`} subtitle="Cabang terdaftar"
-          icon={Building2} gradient="bg-gradient-to-br from-violet-400 to-purple-600"
-          iconBg="bg-white/20" iconColor="text-white" />
-      </div>
-
-      {/* Grid: Growth (2/3) + Expiring (1/3) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
-        {/* Growth Chart */}
-        <div className="bg-gradient-to-br from-slate-50 to-blue-50/30 rounded-2xl border border-slate-100 p-5 lg:col-span-2">
-          <SectionHeader title="Pertumbuhan Client" subtitle="6 bulan terakhir"
-            icon={ArrowUpRight} iconColor="text-blue-500" />
-          <ResponsiveContainer width="100%" height={220}>
-            <AreaChart data={growthData} margin={{top:5,right:10,left:0,bottom:0}}>
-              <defs>
-                <linearGradient id="gGrowth" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%"  stopColor="#3b82f6" stopOpacity={0.3}/>
-                  <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="label" tick={{fontSize:11,fill:'#94a3b8'}} axisLine={false} tickLine={false} />
-              <YAxis tick={{fontSize:10,fill:'#94a3b8'}} axisLine={false} tickLine={false} allowDecimals={false} />
-              <Tooltip content={<CustomTooltip />} />
-              <Area type="monotone" dataKey="baru" name="Cabang Baru"
-                stroke="#3b82f6" strokeWidth={2.5} fill="url(#gGrowth)"
-                dot={{r:4, fill:'#3b82f6'}} activeDot={{r:5}} />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Expiring Soon */}
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-          <SectionHeader title="Akan Expired" subtitle="≤ 7 hari ke depan"
-            icon={Clock} iconColor="text-orange-500"
-            action={expiringSoon.length > 0 && (
-              <span className="text-xs font-bold bg-orange-100 text-orange-600 px-2.5 py-1 rounded-lg">
-                {expiringSoon.length}
-              </span>
-            )} />
-          {expiringSoon.length === 0 ? (
-            <div className="text-center py-6">
-              <p className="text-2xl mb-1">✅</p>
-              <p className="text-sm text-slate-400">Tidak ada yang segera expired</p>
-            </div>
-          ) : (
-            <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-              {expiringSoon.map(sub => {
-                const days = Math.max(0, Math.ceil((new Date(sub.expiredAt) - now) / (1000 * 3600 * 24)));
-                const urgency = days <= 1 ? 'bg-red-100 text-red-600'
-                  : days <= 3 ? 'bg-orange-100 text-orange-600'
-                  : 'bg-amber-100 text-amber-700';
-                return (
-                  <div key={sub._id} className="flex items-center justify-between gap-2 p-3 bg-gradient-to-r from-orange-50/60 to-amber-50/30 rounded-xl">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-slate-700 truncate">{sub.cabang?.nama || '-'}</p>
-                      <p className="text-xs text-slate-400 truncate">
-                        @{sub.owner?.username || '-'} · {fmtDate(sub.expiredAt)}
-                      </p>
-                    </div>
-                    <div className="flex flex-col items-end shrink-0 gap-1">
-                      <span className={`text-xs font-bold px-2 py-0.5 rounded-md ${urgency}`}>
-                        {days === 0 ? 'Hari ini' : `${days}h lagi`}
-                      </span>
-                      <button onClick={() => navigate('/subscriptions')}
-                        className="text-xs font-bold text-white bg-primary-600 hover:bg-primary-500 px-2.5 py-1 rounded-lg transition">
-                        Konfirmasi
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* 5 Client Terbaru */}
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-50">
-          <SectionHeader title="Client Terbaru" subtitle="5 pendaftaran terakhir"
-            icon={Sparkles} iconColor="text-amber-500"
-            action={
-              <button onClick={() => navigate('/client')}
-                className="text-xs font-semibold text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-lg transition">
-                Lihat Semua →
-              </button>
-            } />
-        </div>
-        {latestClients.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-400">Belum ada client terdaftar</div>
-        ) : (
-          <div className="divide-y divide-slate-50">
-            {latestClients.map(c => {
-              const sub = subByCabang.get(String(c._id));
-              const badgeClass = !sub ? 'bg-slate-100 text-slate-500'
-                : sub.status === 'aktif'    ? 'bg-blue-100 text-blue-600'
-                : sub.status === 'gratis'   ? 'bg-green-100 text-green-600'
-                : sub.status === 'nonaktif' ? 'bg-red-100 text-red-600'
-                : 'bg-amber-100 text-amber-700';
-              const badgeLabel = !sub ? '—'
-                : sub.status === 'nonaktif' ? 'Belum Bayar'
-                : sub.status?.toUpperCase();
-              return (
-                <div key={c._id} className="flex items-center gap-3 px-5 py-3.5 hover:bg-slate-50/60 transition-colors">
-                  <div className="w-10 h-10 rounded-xl bg-primary-100 flex items-center justify-center shrink-0">
-                    <Building2 size={18} className="text-primary-600" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-bold text-slate-700 text-sm truncate">{c.nama}</p>
-                    <p className="text-xs text-slate-400">
-                      <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-500 mr-1.5">{c.kode}</code>
-                      Daftar {fmtDate(c.createdAt)}
-                    </p>
-                  </div>
-                  <span className={`text-xs font-bold px-2.5 py-1 rounded-lg shrink-0 ${badgeClass}`}>
-                    {badgeLabel}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
     </div>
   );
 }
@@ -839,39 +629,24 @@ function NormalDashboard({ data, onRefresh, loading }) {
 // ── Main ──────────────────────────────────────────────────────────────────
 export default function DashboardPage() {
   const { isSuperAdmin } = useAuth();
-  const [data, setData]                 = useState(null);
-  const [cabangList, setCabangList]     = useState([]);
-  const [subscriptions, setSubscriptions] = useState([]);
-  const [loading, setLoading]           = useState(true);
+  return isSuperAdmin ? <DashboardSuperadmin /> : <DashboardToko />;
+}
+
+function DashboardToko() {
+  const [data, setData]       = useState(null);
+  const [loading, setLoading] = useState(true);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      if (isSuperAdmin) {
-        const [cab, subs] = await Promise.all([
-          cabangAPI.getAll(),
-          api.get('/owner/subscriptions'),
-        ]);
-        setCabangList(cab.data.data || []);
-        setSubscriptions(subs.data.data || []);
-      } else {
-        const r = await dashboardAPI.get();
-        setData(r.data.data);
-      }
+      const r = await dashboardAPI.get();
+      setData(r.data.data);
     } catch {}
     finally { setLoading(false); }
-  }, [isSuperAdmin]);
+  }, []);
 
   useEffect(() => { loadData(); }, [loadData]);
 
   if (loading) return <Loader />;
-  if (isSuperAdmin) return (
-    <SuperAdminDashboard
-      subscriptions={subscriptions}
-      cabangList={cabangList}
-      loading={loading}
-      onRefresh={loadData}
-    />
-  );
   return <NormalDashboard data={data} onRefresh={loadData} loading={loading} />;
 }
