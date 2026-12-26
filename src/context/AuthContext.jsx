@@ -87,6 +87,8 @@ export const AuthProvider = ({ children }) => {
     toast.success('Berhasil logout');
   };
 
+  const perbaruiUser = useCallback((ubah) => setUser(u => (u ? { ...u, ...ubah } : u)), []);
+
   const isAdmin      = user?.role === 'admin' || user?.role === 'superadmin';
   const isSuperAdmin = user?.role === 'superadmin';
   const isOwner      = user?.role === 'owner';
@@ -95,7 +97,7 @@ export const AuthProvider = ({ children }) => {
   return (
     <AuthContext.Provider value={{
       user, login, loginWithGoogle, logout, loading,
-      isAdmin, isSuperAdmin, isOwner, cabang, fetchMe, segarkanFitur,
+      isAdmin, isSuperAdmin, isOwner, cabang, fetchMe, segarkanFitur, perbaruiUser,
       darkMode, toggleDarkMode
     }}>
       {children}

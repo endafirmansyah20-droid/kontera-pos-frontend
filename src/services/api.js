@@ -52,6 +52,8 @@ export const authAPI = {
   deleteUser: (id) => api.delete(`/auth/users/${id}`),
   resetPassword:    (id, newPassword)          => api.put(`/auth/users/${id}/reset-password`, { newPassword }),
   changeMyPassword: (oldPassword, newPassword) => api.put('/auth/change-my-password', { oldPassword, newPassword }),
+  mintaGantiEmail:  (email, password)          => api.post('/auth/ganti-email', { email, password }),
+  simpanGantiEmail: (kode)                     => api.post('/auth/ganti-email/simpan', { kode }),
 };
 
 // ─── Owner (owner-scoped user management + laporan) ────────

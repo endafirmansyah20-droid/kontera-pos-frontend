@@ -10,6 +10,7 @@ import {
 import api from '../services/api';
 import { authAPI, kritikSaranAPI, backupAPI } from '../services/api';
 import { backupBermasalah } from './BackupDatabase';
+import ProfilOwner from './ProfilOwner';
 import toast from 'react-hot-toast';
 
 // Nav untuk superadmin
@@ -70,6 +71,11 @@ const menuAktif = (to, pathname) =>
 
 const BOTTOM_NAV_KEYS = ['/dashboard', '/transaksi', '/stok', '/saldo', '/absensi', '/owner'];
 
+// Hanya profil Owner yang bisa diklik (onClick terisi); peran lain tetap tampilan biasa.
+const Profil = ({ onClick, className, children, ...sisa }) => (onClick
+  ? <button type="button" onClick={onClick} aria-label="Akun saya" className={`${className} text-left`} {...sisa}>{children}</button>
+  : <div className={className} {...sisa}>{children}</div>);
+
 export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSamping = null }) {
   const { user, logout, isAdmin, isSuperAdmin, isOwner, cabang, darkMode, toggleDarkMode, segarkanFitur } = useAuth();
   const { fitur, sisa } = useFitur();
@@ -85,6 +91,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
   useEffect(() => {
     setDrawerOpen(false);
     setShowChangePw(false);
+    setBukaProfil(false);
     segarkanFitur();
   }, [location.pathname, segarkanFitur]);
 
@@ -131,6 +138,11 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
   }, [isSuperAdmin]);
 
   const handleLogout = () => { logout(); navigate('/login'); };
+
+  // Profil Owner bisa diklik: email dan password akun.
+  const [bukaProfil, setBukaProfil] = useState(false);
+  const tanpaEmail = isOwner && !user?.email;
+  const lihatProfil = isOwner ? () => { setDrawerOpen(false); setBukaProfil(true); } : undefined;
 
   // Ganti password sendiri — bisa diakses semua role dari sidebar
   const [showChangePw, setShowChangePw] = useState(false);
@@ -242,15 +254,18 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
             })}
           </nav>
           <div className="px-3 py-4 border-t border-white/10">
-            <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl mb-2" style={{background:'rgba(255,255,255,0.10)'}}>
+            <Profil onClick={lihatProfil} className="flex items-center gap-3 px-3 py-2.5 rounded-xl mb-2 w-full" style={{background:'rgba(255,255,255,0.10)'}}>
               <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold">
                 {user?.name?.[0]?.toUpperCase()}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-white truncate">{user?.name}</p>
-                <p className="text-xs text-violet-300 capitalize">{user?.role}</p>
+                {tanpaEmail
+                  ? <p className="text-xs font-semibold text-amber-300">Email belum diisi</p>
+                  : <p className={`text-xs capitalize ${isOwner ? 'text-white/80' : 'text-violet-300'}`}>{user?.role}</p>}
               </div>
-            </div>
+              {isOwner && <ChevronRight size={16} className="text-white/80 flex-shrink-0" aria-hidden="true" />}
+            </Profil>
             {isOwner && (
               <div className="border-t border-white/10 mt-3 pt-3 mb-2 px-3">
                 <div className="flex items-center gap-2">
@@ -301,7 +316,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
           </span>
           <div className="flex items-center gap-2">
           {notifBell}
-          <div className="relative">
+          <Profil onClick={lihatProfil} className="relative">
             <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center text-white text-xs font-bold">
               {user?.name?.[0]?.toUpperCase()}
             </div>
@@ -311,7 +326,8 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
                 {lowStockCount + pendingPayment > 9 ? '9+' : lowStockCount + pendingPayment}
               </span>
             )}
-          </div>
+            {tanpaEmail && <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-amber-500 border-2 border-white" />}
+          </Profil>
           </div>
         </div>
       </div>
@@ -355,27 +371,31 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
       {drawerOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end">
           <div className="absolute inset-0 bg-black/40" onClick={() => setDrawerOpen(false)} />
-          <div className="relative bg-white rounded-t-2xl shadow-2xl animate-slide-up"
-               style={{ paddingBottom: 'calc(1rem + var(--safe-bottom))' }}>
-            <div className="flex justify-center pt-3 pb-1">
+          {/* Tidak boleh lebih tinggi dari layar: kepala dan Logout tetap terlihat, daftar menunya yang digeser. */}
+          <div className="relative bg-white rounded-t-2xl shadow-2xl animate-slide-up flex flex-col"
+               style={{ maxHeight: 'calc(100% - 1.5rem - var(--safe-top))', paddingBottom: 'calc(0.5rem + var(--safe-bottom))' }}>
+            <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
               <div className="w-10 h-1 rounded-full bg-slate-200" />
             </div>
-            <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100">
-              <div className="flex items-center gap-3">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100 flex-shrink-0">
+              <Profil onClick={lihatProfil} className="flex items-center gap-3 min-w-0 flex-1 py-1">
                 <div className="w-9 h-9 rounded-full bg-primary-600 flex items-center justify-center text-white text-sm font-bold">
                   {user?.name?.[0]?.toUpperCase()}
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-slate-800">{user?.name}</p>
-                  <p className="text-xs text-slate-400 capitalize">{user?.role}</p>
+                  {tanpaEmail
+                    ? <p className="text-xs font-semibold text-amber-700">Email belum diisi</p>
+                    : <p className={`text-xs ${isOwner ? 'text-slate-500' : 'text-slate-400 capitalize'}`}>{isOwner ? 'Owner, lihat akun' : user?.role}</p>}
                 </div>
-              </div>
+                {isOwner && <ChevronRight size={16} className="text-slate-500" aria-hidden="true" />}
+              </Profil>
               <button onClick={() => setDrawerOpen(false)}
                 className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
                 <X size={16} />
               </button>
             </div>
-            <div className="px-3 py-3 space-y-0.5">
+            <div className="px-3 py-3 space-y-0.5 flex-1 min-h-0 overflow-y-auto overscroll-contain">
               {moreItems.map(({ to, icon: Icon, label, badge }) => {
                 const isActive = menuAktif(to, location.pathname);
                 const count = badge ? getBadgeCount(badge) : 0;
@@ -394,7 +414,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
                 );
               })}
             </div>
-            <div className="px-3 pb-2 pt-1 border-t border-slate-100 mx-3 mt-1">
+            <div className="px-3 pt-1 border-t border-slate-100 mx-3 flex-shrink-0">
               {!isOwner && (
                 <button onClick={toggleDarkMode}
                   className="flex items-center gap-4 w-full px-4 py-3.5 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all">
@@ -417,6 +437,11 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
             </div>
           </div>
         </div>
+      )}
+
+      {bukaProfil && isOwner && (
+        <ProfilOwner onClose={() => setBukaProfil(false)}
+          gantiPassword={() => { setBukaProfil(false); setShowChangePw(true); }} />
       )}
 
       {/* Modal Ganti Password — semua role */}

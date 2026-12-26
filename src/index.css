@@ -123,7 +123,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   .bottom-nav-item.active { @apply text-blue-600 dark:text-blue-400; }
-  .bottom-nav-item span { @apply text-[10px] font-semibold leading-none truncate; }
+  .bottom-nav-item span { @apply text-[10px] font-semibold leading-tight truncate; }
   .bottom-nav-item .active-dot { @apply absolute top-1 w-1 h-1 rounded-full bg-blue-600 dark:bg-blue-400; }
 
   /* ─── Card mobile lebih compact ───────────────────────── */
