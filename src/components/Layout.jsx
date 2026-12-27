@@ -529,16 +529,24 @@ export default function Layout({ children }) {
     sessionStorage.setItem('lowStockDismissed', '1');
   };
 
+  // Sidebar komputer yang dikecilkan jadi ikon; pilihannya diingat di komputer itu.
+  const [sidebarKecil, setSidebarKecil] = useState(() => localStorage.getItem('sidebarKecil') === '1');
+  const ubahSidebar = () => {
+    localStorage.setItem('sidebarKecil', sidebarKecil ? '0' : '1');
+    setSidebarKecil(!sidebarKecil);
+  };
+
   return (
     <div className="min-h-screen dark:bg-slate-900 flex transition-colors duration-200">
       <Sidebar
+        kecil={sidebarKecil} onUbahLebar={ubahSidebar}
         lowStockCount={lowStockCount + hargaRugi.length}
         notifBell={isOwner && !isDesktop ? <NotifBell mobile />
           : adaLonceng ? <TombolLonceng jumlah={belumDibaca} onClick={() => setBukaDaftar(true)} /> : null}
         loncengSamping={adaLonceng ? <TombolLonceng terang jumlah={belumDibaca} onClick={() => setBukaDaftar(true)} /> : null}
       />
       <main
-        className="flex-1 lg:ml-60 min-h-screen min-w-0 max-w-full overflow-x-hidden mobile-pt lg:pt-0"
+        className={`flex-1 ${sidebarKecil ? 'lg:ml-[72px]' : 'lg:ml-60'} min-h-screen min-w-0 max-w-full overflow-x-hidden mobile-pt lg:pt-0`}
       >
         {isOwner && <OwnerTopBar user={user} showBell={isDesktop} />}
         <PitaPerbarui daftar={pengumuman} baca={baca} />

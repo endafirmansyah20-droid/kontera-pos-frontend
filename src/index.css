@@ -96,12 +96,25 @@
   .sidebar-utama { background: #8b1a6b; }
   .sa .sidebar-utama { background: linear-gradient(180deg, #7cc8f5, #b5e0fa); }
   .sa.dark .sidebar-utama { background: #0b2f47; }
-  .sa:not(.dark) .sidebar-utama :is(.text-white, .text-violet-300, .text-amber-500):not(.badge) { color: #0c3d5c; }
+  .sa:not(.dark) .sidebar-utama :is(.text-white, .text-white\/80, .text-violet-300, .text-amber-500):not(.badge) { color: #0c3d5c; }
   .sa:not(.dark) .sidebar-utama .sidebar-link { color: #0c3d5c; }
   .sa:not(.dark) .sidebar-utama .sidebar-link:hover { background: rgba(255, 255, 255, 0.4); }
   .sa:not(.dark) .sidebar-utama .sidebar-link.active { background: #fff !important; color: #075985 !important; }
   .sa:not(.dark) .sidebar-utama .sidebar-keluar { color: #991b1b; }
   .sidebar-keluar { color: #fca5a5; }
+
+  /* Sidebar komputer yang dikecilkan jadi ikon; nama menu muncul saat ditunjuk. */
+  .sidebar-kecil .hanya-lebar { display: none; }
+  .sidebar-kecil nav { padding-top: 10px; padding-bottom: 10px; }
+  .sidebar-kecil .sidebar-link { position: relative; justify-content: center; padding: 8px 0; }
+  .sidebar-kecil .sidebar-link > span:not(.badge) {
+    position: fixed; left: 80px; top: var(--nama-y, 0); transform: translateY(-50%); z-index: 40;
+    padding: 7px 11px; border-radius: 8px; background: #1e293b; color: #fff; font-size: 13px; font-weight: 600;
+    white-space: nowrap; pointer-events: none; opacity: 0;
+  }
+  .sidebar-kecil .sidebar-link:hover > span:not(.badge),
+  .sidebar-kecil .sidebar-link:focus-visible > span:not(.badge) { opacity: 1; }
+  .sidebar-kecil .sidebar-link > .badge { position: absolute; top: 0; right: 0; padding: 1px 6px; font-size: 11px; }
 
   /* ─── Modal ─────────────────────────────────────────────── */
   .modal-backdrop { @apply fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4; }

@@ -5,7 +5,7 @@ import {
   LayoutDashboard, ShoppingCart, Package, Wallet, Wallet2,
   BarChart3, Users, FileText, Settings, LogOut, Smartphone, Menu, X,
   Calculator, Wrench, Building2, ChevronRight, Store, CreditCard,
-  Moon, Sun, Lock, Bell, HelpCircle, Fingerprint, Landmark, MessageSquare, Megaphone, Database, ToggleRight
+  Moon, Sun, Lock, Bell, HelpCircle, Fingerprint, Landmark, MessageSquare, Megaphone, Database, ToggleRight, PanelLeftClose, PanelLeftOpen
 } from 'lucide-react';
 import api from '../services/api';
 import { authAPI, kritikSaranAPI, backupAPI } from '../services/api';
@@ -77,7 +77,17 @@ const Profil = ({ onClick, className, children, ...sisa }) => (onClick
   ? <button type="button" onClick={onClick} aria-label="Akun saya" className={`${className} text-left`} {...sisa}>{children}</button>
   : <div className={className} {...sisa}>{children}</div>);
 
-export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSamping = null }) {
+// Nama menu di sidebar kecil melayang di luar daftar yang bisa digeser, jadi letaknya
+// diambil dari menu yang sedang ditunjuk.
+const letakkanNama = (e) => {
+  const link = e.target.closest?.('.sidebar-link');
+  if (!link) return;
+  const r = link.getBoundingClientRect();
+  link.style.setProperty('--nama-y', `${r.top + r.height / 2}px`);
+};
+
+// kecil: sidebar komputer tinggal ikon. Tampilan HP tidak terpengaruh.
+export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSamping = null, kecil = false, onUbahLebar }) {
   const { user, logout, isAdmin, isSuperAdmin, isOwner, cabang, darkMode, toggleDarkMode, segarkanFitur } = useAuth();
   const { fitur, sisa } = useFitur();
   const navigate  = useNavigate();
@@ -207,17 +217,27 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
       ? 'text-green-500'
       : 'text-primary-500';
 
+  // Tepat di bawah logo, di tempat yang sama saat menu lebar maupun kecil.
+  const tombolLebar = (
+    <button type="button" onClick={onUbahLebar} aria-expanded={!kecil} title={kecil ? 'Lebarkan menu' : undefined}
+      aria-label={kecil ? 'Lebarkan menu' : 'Kecilkan menu'}
+      className={`h-9 rounded-lg flex items-center gap-2 text-xs font-semibold text-white hover:bg-white/15 ${kecil ? 'w-10 justify-center' : 'mt-1.5 pl-2.5 pr-3'}`}>
+      {kecil ? <PanelLeftOpen size={20} aria-hidden="true" /> : <><PanelLeftClose size={20} aria-hidden="true" /> Kecilkan menu</>}
+    </button>
+  );
+
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className="sidebar-utama hidden lg:flex flex-col w-60 fixed inset-y-0 left-0 z-30 shadow-lg">
+      <aside className={`sidebar-utama hidden lg:flex flex-col ${kecil ? 'sidebar-kecil w-[72px]' : 'w-60'} fixed inset-y-0 left-0 z-30 shadow-lg`}
+        onMouseOver={kecil ? letakkanNama : undefined} onFocus={kecil ? letakkanNama : undefined}>
         <div className="flex flex-col h-full">
-          <div className="px-5 py-6 border-b border-white/10">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl overflow-hidden shadow-glow">
+          <div className={`px-4 pt-4 pb-2 border-b border-white/10`}>
+            <div className={`flex items-center ${kecil ? 'flex-col gap-1.5' : 'gap-2.5'}`}>
+              <div className="w-10 h-10 flex-shrink-0 rounded-xl overflow-hidden shadow-glow">
                 <img src="/logo-kontera.png" alt="KonterA" className="w-full h-full object-contain" />
               </div>
-              <div>
+              <div className="hanya-lebar flex-1 min-w-0">
                 <p className="font-bold text-white text-sm leading-tight">KonterA</p>
                 {isOwner ? (
                   <div className="inline-flex items-center gap-1 mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide"
@@ -228,15 +248,18 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
                   <p className={`text-xs font-semibold ${roleColor}`}>{roleLabel}</p>
                 )}
               </div>
-              {loncengSamping && <div className="ml-auto">{loncengSamping}</div>}
+              {kecil && tombolLebar}
+              {loncengSamping}
             </div>
+            {!kecil && tombolLebar}
           </div>
           <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
             {activeNav.map(({ to, icon: Icon, label, badge, grup }, i) => {
               const count = badge ? getBadgeCount(badge) : 0;
               return (
                 <React.Fragment key={to}>
-                  {grup && (
+                  {grup && kecil && i > 0 && <div className="border-t border-white/20 mx-2 my-2" />}
+                  {grup && !kecil && (
                     <p className={`text-xs font-semibold text-white/75 px-4 mb-1 ${i > 0 ? 'pt-3' : ''}`}>{grup}</p>
                   )}
                   <NavLink to={to} end={to === '/owner'}
@@ -255,19 +278,22 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
             })}
           </nav>
           <div className="px-3 py-4 border-t border-white/10">
-            <Profil onClick={lihatProfil} className="flex items-center gap-3 px-3 py-2.5 rounded-xl mb-2 w-full" style={{background:'rgba(255,255,255,0.10)'}}>
-              <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold">
+            {/* Saat kecil hanya profil Owner yang tetap ada, karena bisa diklik */}
+            {(!kecil || isOwner) && <Profil onClick={lihatProfil} title={kecil ? user?.name : undefined}
+              className={`flex items-center gap-3 py-2.5 rounded-xl mb-2 w-full ${kecil ? 'justify-center' : 'px-3'}`} style={{background:'rgba(255,255,255,0.10)'}}>
+              <div className="relative w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-bold">
                 {user?.name?.[0]?.toUpperCase()}
+                {kecil && tanpaEmail && <span className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-amber-400" aria-hidden="true" />}
               </div>
-              <div className="flex-1 min-w-0">
+              <div className="hanya-lebar flex-1 min-w-0">
                 <p className="text-xs font-semibold text-white truncate">{user?.name}</p>
                 {tanpaEmail
                   ? <p className="text-xs font-semibold text-amber-300">Email belum diisi</p>
                   : <p className={`text-xs capitalize ${isOwner ? 'text-white/80' : 'text-violet-300'}`}>{user?.role}</p>}
               </div>
-              {isOwner && <ChevronRight size={16} className="text-white/80 flex-shrink-0" aria-hidden="true" />}
-            </Profil>
-            {isOwner && (
+              {isOwner && !kecil && <ChevronRight size={16} className="text-white/80 flex-shrink-0" aria-hidden="true" />}
+            </Profil>}
+            {isOwner && !kecil && (
               <div className="border-t border-white/10 mt-3 pt-3 mb-2 px-3">
                 <div className="flex items-center gap-2">
                   <div className="w-6 h-6 rounded-md overflow-hidden shrink-0">
@@ -292,7 +318,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
                 <Lock size={18} /><span>Ganti Password</span>
               </button>
             )}
-            <p className="text-[11px] text-white/80 px-3 pb-2">© 2026 KonterA · v{VERSI}</p>
+            <p className={`text-[11px] text-white/80 pb-2 ${kecil ? 'text-center' : 'px-3'}`}>{kecil ? '' : '© 2026 KonterA · '}v{VERSI}</p>
             <button onClick={handleLogout} className="sidebar-link sidebar-keluar w-full"
               onMouseEnter={e=>e.currentTarget.style.background='rgba(239,68,68,0.15)'}
               onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
