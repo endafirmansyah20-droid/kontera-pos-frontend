@@ -11,6 +11,7 @@ import api from '../services/api';
 import { authAPI, kritikSaranAPI, backupAPI } from '../services/api';
 import { backupBermasalah } from './BackupDatabase';
 import ProfilOwner from './ProfilOwner';
+import { NAMA_VERSI, VERSI } from '../utils/versi';
 import toast from 'react-hot-toast';
 
 // Nav untuk superadmin
@@ -277,7 +278,6 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
                     <p className="text-[9px] text-white/70 leading-tight">Sistem Manajemen Konter</p>
                   </div>
                 </div>
-                <p className="text-[9px] text-white/70 mt-1.5">© 2026 KonterA · v2.0.0</p>
               </div>
             )}
             {/* Tampilan Owner selalu terang — toggle disembunyikan */}
@@ -292,6 +292,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
                 <Lock size={18} /><span>Ganti Password</span>
               </button>
             )}
+            <p className="text-[11px] text-white/80 px-3 pb-2">© 2026 KonterA · v{VERSI}</p>
             <button onClick={handleLogout} className="sidebar-link sidebar-keluar w-full"
               onMouseEnter={e=>e.currentTarget.style.background='rgba(239,68,68,0.15)'}
               onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
@@ -434,6 +435,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
                 <LogOut size={20} />
                 <span className="text-sm font-semibold">Logout</span>
               </button>
+              <p className="text-xs text-slate-500 dark:text-slate-400 text-center py-2">{NAMA_VERSI}</p>
             </div>
           </div>
         </div>

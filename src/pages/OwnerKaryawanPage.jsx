@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { RefreshCw, Users, Search, Shield, UserCheck, UserX } from 'lucide-react';
+import { RefreshCw, Users, Search, Shield, UserCheck, UserX, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import useCabangTerpilih from '../hooks/useCabangTerpilih';
 import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
+import VersiKaryawan, { perluPerbarui } from '../components/VersiKaryawan';
 
 
 const AVATAR_COLORS = [
@@ -76,6 +77,7 @@ export default function OwnerKaryawanPage() {
   const [loading, setLoading]       = useState(true);
   const [cabangId, setCabangId] = useCabangTerpilih();
   const [search, setSearch]         = useState('');
+  const [hanyaLama, setHanyaLama]   = useState(false);
 
   const loadCabangs = useCallback(async () => {
     try {
@@ -109,12 +111,14 @@ export default function OwnerKaryawanPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter(u =>
+    const dasar = hanyaLama ? users.filter(perluPerbarui) : users;
+    if (!q) return dasar;
+    return dasar.filter(u =>
       (u.name || '').toLowerCase().includes(q) ||
       (u.username || '').toLowerCase().includes(q)
     );
-  }, [users, search]);
+  }, [users, search, hanyaLama]);
+  const jumlahLama = users.filter(perluPerbarui).length;
 
   return (
     <div className="p-4 lg:p-6 max-w-6xl mx-auto pb-24 lg:pb-6">
@@ -170,6 +174,19 @@ export default function OwnerKaryawanPage() {
         </button>
       </div>
 
+      {!loading && (jumlahLama > 0 || hanyaLama) && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 mb-4">
+          <AlertTriangle size={20} className="text-amber-700 flex-shrink-0" aria-hidden="true" />
+          <p className="flex-1 min-w-[180px] text-sm font-semibold text-amber-900">
+            {jumlahLama} karyawan belum memperbarui aplikasi
+          </p>
+          <button type="button" aria-pressed={hanyaLama} onClick={() => setHanyaLama(v => !v)}
+            className="rounded-lg bg-white border border-amber-300 px-3 py-2.5 text-sm font-bold text-amber-900">
+            {hanyaLama ? 'Tampilkan semua' : 'Lihat siapa saja'}
+          </button>
+        </div>
+      )}
+
       {/* List */}
       <div style={{
         ...PANEL_STYLE, padding: 16,
@@ -224,6 +241,7 @@ export default function OwnerKaryawanPage() {
                       <ActiveBadge active={isActive} />
                     </div>
                   </div>
+                  <VersiKaryawan daftar={u.versiAplikasi} />
                 </div>
               );
             })}

@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { Capacitor } from '@capacitor/core';
+import { HEADER_VERSI } from '../utils/versi';
 
 // Di dev browser (npm start): baseURL '/api' → CRA proxy ke localhost:5000.
 // Di web production: tetap '/api' → same-origin ke backend (Nginx proxy /api).
@@ -11,6 +12,7 @@ const api = axios.create({ baseURL: `${API_ORIGIN}/api`, timeout: 15000 });
 api.interceptors.request.use(config => {
   const token = localStorage.getItem('token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  config.headers['X-Versi'] = HEADER_VERSI; // supaya Owner tahu siapa yang belum memperbarui
   return config;
 });
 
