@@ -26,12 +26,6 @@ const CATEGORIES = [
   ['closing_selisih',     'Closing',      Calculator],
 ];
 
-// Rank severity untuk sorting: danger > warning > info
-const SEV_RANK = { danger: 0, warning: 1, info: 2 };
-function severityRank(s) {
-  return s in SEV_RANK ? SEV_RANK[s] : 3;
-}
-
 function GradientPanel({ children, style = {}, className = '' }) {
   return (
     <div className={className} style={{
@@ -204,10 +198,8 @@ export default function OwnerNotifikasiPage() {
 
   const visible = useMemo(() => {
     const filtered = filter ? items.filter(n => n.type === filter) : items;
-    // Urut by severity dulu, lalu createdAt DESC
+    // Terbaru di atas, supaya yang baru muncul di jendela HP langsung terlihat.
     return [...filtered].sort((a, b) => {
-      const s = severityRank(a.severity) - severityRank(b.severity);
-      if (s !== 0) return s;
       const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
       const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
       return tb - ta;
@@ -237,7 +229,7 @@ export default function OwnerNotifikasiPage() {
                   color: '#475569', fontSize: 12,
                   margin: '2px 0 0',
                 }}>
-                  {items.length} notifikasi · diurutkan berdasarkan tingkat kepentingan
+                  {items.length} notifikasi · terbaru di atas
                 </p>
               </div>
             </div>
