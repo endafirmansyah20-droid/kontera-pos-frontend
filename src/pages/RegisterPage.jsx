@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Loader2, Check, User, Mail, Lock, Store, MapPin, Phone, AtSign } from 'lucide-react';
 import toast from 'react-hot-toast';
-import api from '../services/api';
+import api, { API_ORIGIN } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Kanopi, Etalase } from '../components/TokoKontera';
 import './LoginPage.css';
@@ -113,6 +113,7 @@ export default function RegisterPage() {
               <button type="submit" className="masuk" disabled={loading}>
                 {loading?<><Loader2 size={18} className="putar"/>Mendaftar...</>:'Daftar'}
               </button>
+              <p className="setuju">Dengan mendaftar, Anda menyetujui <a href={`${API_ORIGIN}/syarat-ketentuan`} target="_blank" rel="noopener noreferrer">Syarat dan ketentuan</a> serta <a href={`${API_ORIGIN}/kebijakan-privasi`} target="_blank" rel="noopener noreferrer">Kebijakan privasi</a>.</p>
               <button type="button" className="pasang" onClick={()=>setStep(1)} disabled={loading}>Kembali</button>
             </form>
           )}

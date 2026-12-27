@@ -111,6 +111,7 @@ export default function LoginPage() {
             />}
           </div>
           <p className="daftar">Belum punya akun? <a href="/daftar">Daftar gratis</a></p>
+          <p className="setuju"><Link to="/kebijakan-privasi">Kebijakan privasi</Link> · <Link to="/syarat-ketentuan">Syarat dan ketentuan</Link></p>
           {showInstallBtn && (
             <button type="button" className="pasang" onClick={ios ? () => setIosModalOpen(true) : promptInstall}>
               <Download size={16}/> Pasang aplikasi

@@ -372,6 +372,16 @@ export default function OwnerBantuanPage() {
           {PANDUAN.map(p => <PanduanCard key={p.title} item={p} />)}
         </div>
       </GradientPanel>
+
+      <GradientPanel>
+        <h3 className="font-bold text-slate-800 mb-1">Akun dan privasi</h3>
+        <p className="text-sm text-slate-600 mb-3">Baca cara KonterA menjaga data toko Anda, atau minta akun dihapus.</p>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/kebijakan-privasi" className="btn btn-outline">Kebijakan privasi</Link>
+          <Link to="/syarat-ketentuan" className="btn btn-outline">Syarat dan ketentuan</Link>
+          <Link to="/hapus-akun" className="btn btn-outline">Hapus akun</Link>
+        </div>
+      </GradientPanel>
     </div>
   );
 }

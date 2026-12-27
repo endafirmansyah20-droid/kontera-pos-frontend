@@ -1,0 +1,24 @@
+/* Kebijakan Privasi, Syarat Ketentuan, Hapus Akun. Warna dan huruf ikut .landing-kontera. */
+.dok-kontera { min-height:100vh; background:linear-gradient(var(--muda),#fff 420px); }
+.dok-kontera .lembar { max-width:760px; margin:auto; padding:0 20px 72px; }
+.dok-kontera .kepala { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 0 26px; }
+.dok-kontera .kepala img { height:54px; width:112px; object-fit:cover; mix-blend-mode:multiply; display:block; }
+.dok-kontera .kembali { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 16px; border-radius:12px; background:#fff; border:2px solid var(--garis); font-weight:700; font-size:15px; }
+.dok-kontera h1 { font-size:clamp(34px,7vw,52px); }
+.dok-kontera .tgl { color:var(--redup); font-size:15px; margin:12px 0 22px; }
+.dok-kontera .pilih { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:30px; }
+.dok-kontera .pilih a { display:inline-flex; align-items:center; min-height:44px; padding:0 15px; border-radius:12px; background:#fff; border:1.5px solid var(--garis); font-size:15px; font-weight:600; text-decoration:none; }
+.dok-kontera .pilih a[aria-current] { background:var(--biru); border-color:var(--biru); color:#fff; }
+.dok-kontera h2 { font-size:24px; line-height:1.2; margin:36px 0 10px; }
+.dok-kontera p, .dok-kontera li { font-size:16.5px; line-height:1.7; }
+.dok-kontera p + p { margin-top:10px; }
+.dok-kontera ul, .dok-kontera ol { padding-left:22px; margin:10px 0; }
+.dok-kontera ul { list-style:disc; }
+.dok-kontera ol { list-style:decimal; }
+.dok-kontera li { margin:7px 0; }
+.dok-kontera .naskah a { color:var(--biru); font-weight:600; text-decoration:underline; text-underline-offset:3px; }
+.dok-kontera .aksi { display:flex; flex-wrap:wrap; gap:12px; margin:22px 0 8px; }
+.dok-kontera .naskah .aksi a { text-decoration:none; font-weight:700; }
+.dok-kontera .naskah .aksi .k { color:#2a1c00; }
+.dok-kontera .naskah .aksi .o { color:var(--tinta); }
+@media(max-width:480px) { .dok-kontera .aksi a { width:100%; } }

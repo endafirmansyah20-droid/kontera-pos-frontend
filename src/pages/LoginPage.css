@@ -93,3 +93,5 @@ body:has(.masuk-kontera) { background: #eaf1ff !important; }
 @media (prefers-reduced-motion: reduce) {
   .masuk-kontera .kanopi { animation: none; }
 }
+.masuk-kontera .setuju { text-align: center; font-size: 14px; line-height: 1.6; color: var(--redup); margin-top: 14px; }
+.masuk-kontera .setuju a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

@@ -51,6 +51,7 @@ import KirimPengumumanPage from './pages/KirimPengumumanPage';
 import PengumumanSuperadminPage from './pages/PengumumanSuperadminPage';
 import OnboardingPage from './pages/OnboardingPage';
 import LandingPage from './pages/LandingPage';
+import DokumenPage from './pages/DokumenPage';
 import MasukGooglePage from './pages/MasukGooglePage';
 
 function OwnerRoute({ children }) {
@@ -151,6 +152,9 @@ function AppRoutes() {
       <Route path="/login"         element={<PublicRoute><LoginPage /></PublicRoute>} />
       <Route path="/lupa-password"         element={<PublicRoute><LupaPasswordPage /></PublicRoute>} />
       <Route path="/masuk-google"  element={<MasukGooglePage />} />
+      <Route path="/kebijakan-privasi" element={<DokumenPage jenis="privasi" />} />
+      <Route path="/syarat-ketentuan"  element={<DokumenPage jenis="syarat" />} />
+      <Route path="/hapus-akun"        element={<DokumenPage jenis="hapus" />} />
       <Route path="/daftar"        element={<PublicRoute><RegisterPage /></PublicRoute>} />
       <Route path="/onboarding"    element={<OnboardingPage />} />
       <Route path="/owner"         element={<OwnerRoute><OwnerDashboardPage /></OwnerRoute>} />
