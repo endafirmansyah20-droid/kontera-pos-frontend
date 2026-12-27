@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { BluetoothPrinter } from '@kduma-autoid/capacitor-bluetooth-printer';
 import ReceiptPrinterEncoder from '@point-of-sale/receipt-printer-encoder';
+import { barisBayar } from './helpers';
 
 // Custom plugin di android/app/src/main/java/.../BluetoothPermissionsPlugin.java.
 // Diperlukan karena @kduma-autoid/capacitor-bluetooth-printer tidak declare permissions
@@ -279,8 +280,10 @@ const buildStrukData = (transaksi, settings, printerType = 'unknown') => {
   encoder.bold(true).line(rowLeftRight('TOTAL', formatRupiahAscii(transaksi?.total))).bold(false);
   if (needsExtraSpacing) encoder.newline();
 
-  const payLabel = PAYMENT_LABEL[transaksi?.paymentMethod] || (transaksi?.paymentMethod || '-').toUpperCase();
-  encoder.line(rowLeftRight(`Bayar(${payLabel})`, formatRupiahAscii(transaksi?.amountPaid ?? transaksi?.total)));
+  barisBayar(transaksi).forEach(b => {
+    const payLabel = PAYMENT_LABEL[b.metode] || (b.metode || '-').toUpperCase();
+    encoder.line(rowLeftRight(`Bayar(${payLabel})`, formatRupiahAscii(b.nominal)));
+  });
   if ((transaksi?.change || 0) > 0) {
     encoder.line(rowLeftRight('Kembali', formatRupiahAscii(transaksi.change)));
   }

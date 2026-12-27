@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo, memo } from 'react';
 import ReactDOM from 'react-dom';
 import * as apiBiasa from '../services/api';
-import { formatRupiah, formatNumber, formatDateTime, PAYMENT_LABELS, PAYMENT_COLORS } from '../utils/helpers';
+import { formatRupiah, formatNumber, formatDateTime, PAYMENT_LABELS, PAYMENT_COLORS, barisBayar } from '../utils/helpers';
 import { Modal, EmptyState, ReceiptView, PageHeader, Loader, SearchInput } from '../components/UI';
 import { useAuth, useFitur } from '../context/AuthContext';
 import PilihAkun, { iconSrc } from '../components/PilihAkun';
@@ -56,7 +56,9 @@ const resolveAllowedMenuIds = (allowedMenus, menuOrder) => {
     .filter(Boolean);
 };
 
-const PAYMENT_METHODS = ['cash', 'qris', 'transfer', 'hutang'];
+const PAYMENT_METHODS = ['cash', 'qris', 'transfer', 'hutang', 'campuran'];
+const KUNCI_AKUN_CAMPURAN = 'akunCampuran'; // akun terakhir per metode, supaya kasir tidak memilih ulang
+const bacaAkunCampuran = () => { try { return JSON.parse(localStorage.getItem(KUNCI_AKUN_CAMPURAN)) || {}; } catch { return {}; } };
 
 // ─── Rupiah Input ─────────────────────────────────────────────
 const RupiahInput = memo(({ value, onChange, placeholder = '0' }) => {
@@ -548,6 +550,9 @@ export default function TransaksiPage({ cabang = null }) {
   const [daftarLoading, setDaftarLoading] = useState(false);
   const [akunTransfer, setAkunTransfer] = useState('');
   const [akunQris, setAkunQris] = useState('');
+  const [campurTunai, setCampurTunai] = useState('');
+  const [campurMetode, setCampurMetode] = useState('qris');
+  const [campurAkun, setCampurAkun] = useState(bacaAkunCampuran); // { qris, transfer }
   const [kasTunai, setKasTunai] = useState(0);
 
   // Mobile bottom sheet keranjang
@@ -626,7 +631,7 @@ export default function TransaksiPage({ cabang = null }) {
       ``,
       tx.discount > 0 ? `Diskon: -Rp ${fmt(tx.discount)}` : '',
       `*TOTAL: Rp ${fmt(tx.total)}*`,
-      `Bayar (${PAYMENT_LABEL[tx.paymentMethod] || tx.paymentMethod}): Rp ${fmt(tx.amountPaid || tx.total)}`,
+      ...barisBayar(tx).map(b => `Bayar (${PAYMENT_LABEL[b.metode] || b.metode}): Rp ${fmt(b.nominal)}`),
       tx.change > 0 ? `Kembalian: Rp ${fmt(tx.change)}` : '',
       ``,
       settings?.receiptFooter || 'Terima kasih sudah berbelanja!',
@@ -823,6 +828,11 @@ export default function TransaksiPage({ cabang = null }) {
   const subtotal = cart.reduce((s, i) => s + i.subtotal, 0);
   const discountAmt = parseInt(discount) || 0;
   const total = subtotal - discountAmt;
+  // Bayar campuran: tunai diketik kasir, sisanya otomatis ke QRIS/transfer.
+  const saldosCampuran = saldos.filter(s => !String(s.akunId).startsWith('tunai'));
+  const tunaiCampuran  = parseInt(campurTunai) || 0;
+  const sisaCampuran   = Math.max(0, total - tunaiCampuran);
+  const akunCampuran   = saldosCampuran.some(s => s.akunId === campurAkun[campurMetode]) ? campurAkun[campurMetode] : '';
   const change = paymentMethod === 'cash' ? (parseInt(amountPaid) || 0) - total : 0;
 
   const formatDisp = (v) => {
@@ -836,6 +846,11 @@ export default function TransaksiPage({ cabang = null }) {
     if (cart.length === 0) return toast.error('Keranjang kosong!');
     if (paymentMethod === 'transfer' && !akunTransfer) return toast.error('Pilih akun tujuan transfer!');
     if (paymentMethod === 'qris' && !akunQris) return toast.error('Pilih akun tujuan QRIS!');
+    if (paymentMethod === 'campuran') {
+      if (!tunaiCampuran) return toast.error('Isi jumlah yang dibayar tunai!');
+      if (tunaiCampuran >= total) return toast.error('Tunai sudah cukup, pilih Tunai saja');
+      if (!akunCampuran) return toast.error(`Pilih akun tujuan ${campurMetode === 'qris' ? 'QRIS' : 'transfer'}!`);
+    }
     // Kalau cash dan field diisi, validasi harus >= total
     // Kalau kosong = otomatis Pas (bayar exact), tidak perlu error
     const paidAmount = parseInt(amountPaid) || 0;
@@ -846,7 +861,9 @@ export default function TransaksiPage({ cabang = null }) {
         items: cart.map(({ modalStok, batasRugi, ...item }) => ({ ...item, purchasePrice: item.purchasePrice || item.sellPrice })),
         customerName: customerName || 'Umum',
         customerId: selectedMember?._id || null,
-        paymentMethod, amountPaid: parseInt(amountPaid) || total, discount: discountAmt,
+        paymentMethod, amountPaid: paymentMethod === 'campuran' ? total : parseInt(amountPaid) || total, discount: discountAmt,
+        // Saldo kedua bagiannya dicatat server, jadi tidak ada topUp untuk campuran di bawah.
+        campuran: paymentMethod === 'campuran' ? { tunai: tunaiCampuran, metode: campurMetode, akunId: akunCampuran } : undefined,
         isGrosir: modeGrosir,
         transferData: paymentMethod === 'transfer' && akunTransfer ? { akunId: akunTransfer } :
                       paymentMethod === 'qris' && akunQris ? { akunId: akunQris } : undefined,
@@ -889,6 +906,8 @@ export default function TransaksiPage({ cabang = null }) {
       setSelectedMember(null); setMemberSearch(''); setMemberResults([]);
       setRedeemDiskon(0); setRedeemPoints(''); setShowRedeemInput(false);
       setAkunTransfer(''); setAkunQris('');
+      if (paymentMethod === 'campuran') localStorage.setItem(KUNCI_AKUN_CAMPURAN, JSON.stringify(campurAkun));
+      setCampurTunai(''); setCampurMetode('qris');
       setPaymentMethod('cash'); // balik ke Tunai supaya transaksi berikutnya tidak ikut tercatat hutang
       toast.success(`✅ ${data.data.invoiceNumber} berhasil!`);
       if (data.earnedPoints > 0) {
@@ -1270,11 +1289,12 @@ export default function TransaksiPage({ cabang = null }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-1.5">
+        {/* Sejajar satu baris; di keranjang desktop yang sempit pindah ke baris kedua. */}
+        <div className="flex flex-nowrap lg:flex-wrap gap-1">
           {PAYMENT_METHODS.filter(k => k !== 'hutang' || fitur.hutang).map(k => (
-            <button key={k} onClick={() => setPaymentMethod(k)}
-              className={`py-2.5 sm:py-2 rounded-lg text-xs font-semibold transition border ${paymentMethod === k ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-600 border-slate-200'}`}>
-              {PAYMENT_LABELS[k]}
+            <button key={k} type="button" aria-pressed={paymentMethod === k} onClick={() => setPaymentMethod(k)}
+              className={`flex-auto lg:min-w-[30%] whitespace-nowrap px-1 py-3 lg:py-2 rounded-lg text-xs font-semibold transition border ${paymentMethod === k ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-600 border-slate-200'}`}>
+              {k === 'transfer' ? 'Transfer' : PAYMENT_LABELS[k]}
             </button>
           ))}
         </div>
@@ -1286,6 +1306,38 @@ export default function TransaksiPage({ cabang = null }) {
               urutanGrup={['Bank', 'E-Wallet', 'Server Pulsa', 'Tunai']}
               value={paymentMethod === 'transfer' ? akunTransfer : akunQris}
               onChange={paymentMethod === 'transfer' ? setAkunTransfer : setAkunQris} />
+          </div>
+        )}
+
+        {paymentMethod === 'campuran' && (
+          <div className="rounded-xl border border-amber-300 dark:border-amber-600 bg-amber-50 dark:bg-slate-700 p-3 space-y-2.5">
+            <div>
+              <span className="label">Dibayar tunai</span>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-300 text-sm font-semibold select-none pointer-events-none">Rp</span>
+                <input aria-label="Dibayar tunai" className="input pl-10 text-sm font-bold" placeholder="0" inputMode="numeric" autoFocus
+                  value={formatDisp(campurTunai)} onChange={e => setCampurTunai(e.target.value.replace(/\D/g, ''))} />
+              </div>
+              {tunaiCampuran >= total && total > 0 && (
+                <p className="text-xs font-semibold text-red-600 dark:text-red-400 mt-1">Tunai sudah cukup, pilih Tunai saja</p>
+              )}
+            </div>
+            <div>
+              <div className="flex justify-between items-baseline gap-2 text-sm font-bold text-slate-700 dark:text-slate-100 mb-1.5">
+                <span>Sisanya lewat</span><span className="text-blue-600 dark:text-blue-300">{formatRupiah(sisaCampuran)}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {['qris', 'transfer'].map(m => (
+                  <button key={m} type="button" aria-pressed={campurMetode === m} onClick={() => setCampurMetode(m)}
+                    className={`py-2.5 rounded-lg text-xs font-semibold transition border ${campurMetode === m ? 'bg-blue-600 text-white border-blue-600' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-200 border-slate-200 dark:border-slate-600'}`}>
+                    {m === 'qris' ? 'QRIS' : 'Transfer'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <PilihAkun key={`campuran-${campurMetode}`} akun={saldosCampuran} tampilSaldo={false} label="Masuk ke"
+              urutanGrup={['Bank', 'E-Wallet', 'Server Pulsa']} value={akunCampuran}
+              onChange={v => setCampurAkun(a => ({ ...a, [campurMetode]: v }))} />
           </div>
         )}
 
@@ -1911,6 +1963,16 @@ export default function TransaksiPage({ cabang = null }) {
               <div><p className="text-xs text-slate-400">Kasir</p><p className="font-medium">{selectedTx.cashierName}</p></div>
               <div><p className="text-xs text-slate-400">Pelanggan</p><p className="font-medium">{selectedTx.customerName}</p></div>
               <div><p className="text-xs text-slate-400">Pembayaran</p><span className={`badge ${PAYMENT_COLORS[selectedTx.paymentMethod]}`}>{PAYMENT_LABELS[selectedTx.paymentMethod]}</span></div>
+              {selectedTx.paymentMethod === 'campuran' && selectedTx.campuran && (
+                <div className="col-span-2 rounded-xl bg-slate-50 p-3 space-y-1">
+                  {barisBayar(selectedTx).map(b => (
+                    <div key={b.metode} className="flex justify-between gap-2">
+                      <span className="text-slate-600">{b.metode === 'cash' ? 'Tunai' : `${b.metode === 'qris' ? 'QRIS' : 'Transfer'} ke ${selectedTx.campuran.namaAkun || selectedTx.campuran.akunId}`}</span>
+                      <span className="font-bold text-slate-800">{formatRupiah(b.nominal)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
               {/* Sumber dana untuk transaksi Transfer/QRIS */}
               {['transfer','qris'].includes(selectedTx.paymentMethod) && selectedTx.transferData?.akunId && (
                 <div className="col-span-2">

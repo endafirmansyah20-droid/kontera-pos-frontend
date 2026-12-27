@@ -43,7 +43,16 @@ jasa_lainnya: 'Jasa Lainnya'
 };
 
 export const PAYMENT_LABELS = {
-  cash: 'Tunai', qris: 'QRIS', transfer: 'Transfer Bank', hutang: 'Hutang'
+  cash: 'Tunai', qris: 'QRIS', transfer: 'Transfer Bank', hutang: 'Hutang', campuran: 'Campuran'
+};
+
+// Baris pembayaran di struk: satu baris, atau dua untuk bayar campuran.
+export const barisBayar = (tx) => {
+  if (tx?.paymentMethod === 'campuran' && tx.campuran) {
+    return [{ metode: 'cash', nominal: tx.campuran.tunai }, { metode: tx.campuran.metode, nominal: tx.campuran.sisa }]
+      .filter(b => b.nominal > 0);
+  }
+  return [{ metode: tx?.paymentMethod, nominal: tx?.amountPaid || tx?.total }];
 };
 
 export const FINANCE_TYPE_LABELS = {
@@ -60,7 +69,7 @@ export const CATEGORY_COLORS = {
 
 // Payment badge colors
 export const PAYMENT_COLORS = {
-  cash: 'badge-green', qris: 'badge-blue', transfer: 'badge-purple', hutang: 'badge-red'
+  cash: 'badge-green', qris: 'badge-blue', transfer: 'badge-purple', hutang: 'badge-red', campuran: 'badge-yellow'
 };
 
 // Truncate string

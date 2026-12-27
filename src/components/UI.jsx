@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Inbox, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import ReactDOM from 'react-dom';
+import { barisBayar } from '../utils/helpers';
 
 // ─── Modal ────────────────────────────────────────────────────────────────
 // Nama cabang yang sedang dikelola owner; tampil di judul setiap Modal supaya
@@ -356,7 +357,9 @@ export function ReceiptView({ transaction, settings }) {
         <div className="print-total" style={{ fontWeight: 'bold' }}>
           {row('TOTAL', `Rp ${fmt(transaction.total)}`)}
         </div>
-        <div>{row(`Bayar(${PAYMENT_LABEL[transaction.paymentMethod] || transaction.paymentMethod?.toUpperCase() || '-'})`, `Rp ${fmt(transaction.amountPaid || transaction.total)}`)}</div>
+        {barisBayar(transaction).map(b => (
+          <div key={b.metode || '-'}>{row(`Bayar(${PAYMENT_LABEL[b.metode] || b.metode?.toUpperCase() || '-'})`, `Rp ${fmt(b.nominal)}`)}</div>
+        ))}
         {(transaction.change || 0) > 0 && (
           <div>{row('Kembali', `Rp ${fmt(transaction.change)}`)}</div>
         )}
