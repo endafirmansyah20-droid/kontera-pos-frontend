@@ -12,6 +12,10 @@ import './LandingPage.css';
 
 const APK_URL = '/downloads/konterapos.apk';
 const MAKS_CABANG = 12;
+// Harga di halaman ini saja. Tagihan di aplikasi diatur superadmin.
+const HARGA_AWAL = 35000;
+const HARGA_TAMBAH = 10000;
+const rp = (x) => `Rp${x.toLocaleString('id-ID')}`;
 
 const PRODUK = [
   { nama: 'Pulsa Telkomsel 10rb', harga: 12000, laba: 1500,  warna: '#e0261b' },
@@ -43,8 +47,8 @@ const LANGKAH = [
 const TANYA = [
   { q: 'Bisa dipakai di HP Android biasa?',      a: 'Bisa, lewat browser atau aplikasi Android. Cetak struk Bluetooth memakai aplikasi Android.' },
   { q: 'Harus punya karyawan dulu?',             a: 'Tidak. Anda bisa berjualan langsung dari akun pemilik. Menerima servis HP dan tutup kas juga bisa. Akun karyawan dibuat kalau ada yang membantu, lengkap dengan absensinya.' },
-  { q: 'Punya beberapa cabang, bayarnya berapa?', a: 'Tetap Rp49.000 sebulan untuk semua cabang.' },
-  { q: 'Setelah 30 hari gratis bagaimana?',      a: 'Lanjut dengan Rp49.000 sebulan bila cocok. Tidak ada kartu yang ditagih otomatis.' },
+  { q: 'Punya beberapa cabang, bayarnya berapa?', a: `${rp(HARGA_AWAL)} sebulan untuk satu cabang. Setiap tambah cabang, tambah ${rp(HARGA_TAMBAH)} sebulan. Jadi 2 cabang ${rp(HARGA_AWAL + HARGA_TAMBAH)} dan 3 cabang ${rp(HARGA_AWAL + 2 * HARGA_TAMBAH)}.` },
+  { q: 'Setelah 30 hari gratis bagaimana?',      a: `Lanjut mulai ${rp(HARGA_AWAL)} sebulan bila cocok. Tidak ada kartu yang ditagih otomatis.` },
   { q: 'Kalau bingung, tanya ke siapa?',         a: 'Hubungi kami lewat WhatsApp di 0882-1015-2625.' },
 ];
 
@@ -131,7 +135,7 @@ function HargaCabang() {
       <div className="toko" aria-hidden="true">
         {Array.from({ length: cabang }, (_, i) => <Store key={i} size={34} />)}
       </div>
-      <div className="rp">Rp49.000<small> /bulan</small></div>
+      <div className="rp" aria-live="polite">{rp(HARGA_AWAL + (cabang - 1) * HARGA_TAMBAH)}<small> /bulan</small></div>
       <p className="kecil" style={{ margin: '10px 0 22px' }}>30 hari pertama gratis, semua fitur terbuka.</p>
       <Link className="tombol k" style={{ width: '100%' }} to="/daftar">Coba gratis 30 hari</Link>
     </div>
@@ -162,7 +166,7 @@ export default function LandingPage() {
                 <Link className="tombol k" to="/daftar">Coba gratis 30 hari</Link>
                 <a className="tombol o" href={APK_URL} download><Download size={19} aria-hidden="true" />Unduh untuk Android</a>
               </div>
-              <p className="kecil">Setelah itu Rp49.000 sebulan untuk semua cabang. Tanpa kartu kredit.</p>
+              <p className="kecil">Setelah itu mulai {rp(HARGA_AWAL)} sebulan. Tanpa kartu kredit.</p>
             </div>
             <KasirContoh />
           </div>
@@ -242,8 +246,8 @@ export default function LandingPage() {
         <section id="harga" className="harga">
           <div className="w hh">
             <div>
-              <h2>Tambah cabang, harganya tetap</h2>
-              <p className="pd">Satu harga untuk semua fitur, semua cabang, dan semua karyawan Anda. Coba tambah cabangnya di sini.</p>
+              <h2>Tambah cabang, cukup tambah {rp(HARGA_TAMBAH)}</h2>
+              <p className="pd">Mulai {rp(HARGA_AWAL)} sebulan untuk satu cabang, sudah termasuk semua fitur dan semua karyawan Anda. Coba tambah cabangnya di sini.</p>
             </div>
             <HargaCabang />
           </div>
@@ -272,7 +276,7 @@ export default function LandingPage() {
         <div className="w">
           <b>© 2026 KonterA</b>
           <a href="https://wa.me/6288210152625" target="_blank" rel="noreferrer">WhatsApp 0882-1015-2625</a>
-          <a href="mailto:kontera204@gmail.com">kontera204@gmail.com</a>
+          <a href="mailto:konterapos@gmail.com">konterapos@gmail.com</a>
         </div>
       </footer>
     </div>

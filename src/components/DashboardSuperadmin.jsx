@@ -122,7 +122,7 @@ export default function DashboardSuperadmin() {
 
         <section className="card lg:col-span-7">
           <Judul>Langganan yang segera habis</Judul>
-          {data.segeraHabis.length === 0 && <p className={`text-sm py-4 ${REDUP}`}>Tidak ada langganan berbayar yang akan habis.</p>}
+          {data.segeraHabis.length === 0 && <p className={`text-sm py-4 ${REDUP}`}>Tidak ada langganan yang akan habis.</p>}
           <ul className="divide-y divide-slate-100 dark:divide-slate-700 mt-1">
             {data.segeraHabis.map(l => {
               const n = selisihHari(l.berlakuSampai);

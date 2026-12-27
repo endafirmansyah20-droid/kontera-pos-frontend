@@ -11,12 +11,14 @@ import {
 const PERLU = ['menunggu', 'lewat', 'hampir'];
 const angka = (v) => Number(String(v).replace(/\D/g, '')) || 0;
 
+const selamanya = (l) => l.keadaan === 'gratis' && !l.masaCoba;
+
 function pesanWA(l, harga) {
   const halo = `Halo ${l.pemilik || l.nama}, saya dari KonterA. `;
   if (l.keadaan === 'menunggu') return `${halo}Cabang ${l.nama} aktif setelah pembayaran ${formatRupiah(harga)} per bulan. Kalau sudah transfer, mohon kirim buktinya di sini. Terima kasih.`;
-  if (!l.berlakuSampai || l.keadaan === 'gratis') return halo;
+  if (!l.berlakuSampai || selamanya(l)) return halo;
   const n = selisihHari(l.berlakuSampai);
-  return `${halo}Langganan ${l.nama} ${n < 0 ? 'sudah habis pada' : 'berlaku sampai'} ${tgl(l.berlakuSampai)}. Untuk memperpanjang, biayanya ${formatRupiah(harga)} per bulan. Terima kasih.`;
+  return `${halo}${l.masaCoba ? 'Masa gratis' : 'Langganan'} ${l.nama} ${n < 0 ? 'sudah habis pada' : 'berlaku sampai'} ${tgl(l.berlakuSampai)}. Untuk ${l.masaCoba ? 'lanjut' : 'memperpanjang'}, biayanya ${formatRupiah(harga)} per bulan. Terima kasih.`;
 }
 
 export default function SubscriptionPage() {
@@ -45,6 +47,7 @@ export default function SubscriptionPage() {
   if (!data) return <Muat gagal={gagal} onUlang={muat} />;
 
   const n = (...k) => semua.filter(x => k.includes(x.keadaan)).length;
+  const harga = l?.harga ?? data.hargaPerBulan;
   const riwayat = l ? data.pembayaran.filter(b => b.subscription === l._id) : [];
   const selesai = () => { muat(); window.dispatchEvent(new Event('langganan-berubah')); };
   const konfirmasi = async (f) => {
@@ -72,13 +75,13 @@ export default function SubscriptionPage() {
         {l && (
           <>
             <JudulRincian judul={l.nama} sub={l.pemilik ? `Pemilik ${l.pemilik}` : ''} kanan={<LencanaKeadaan keadaan={l.keadaan} sampai={l.berlakuSampai} />} />
-            <Angka data={[['Harga', l.keadaan === 'gratis' ? 'Gratis' : `${formatRupiah(data.hargaPerBulan)} / bulan`], ['Berlaku sampai', l.keadaan === 'gratis' ? 'Tanpa batas' : tgl(l.berlakuSampai)], ['Terdaftar', tgl(l.dibuat)]]} />
+            <Angka data={[['Harga', selamanya(l) ? 'Gratis' : `${formatRupiah(harga)} / bulan`], ['Berlaku sampai', selamanya(l) ? 'Tanpa batas' : tgl(l.berlakuSampai)], ['Terdaftar', tgl(l.dibuat)]]} />
             <div className="flex flex-col sm:flex-row flex-wrap gap-2">
               <button type="button" className="btn btn-primary justify-center" onClick={() => setBayar(l)}>
-                {['aktif', 'hampir'].includes(l.keadaan) ? 'Perpanjang' : l.keadaan === 'gratis' ? 'Jadikan berbayar' : 'Konfirmasi pembayaran'}
+                {l.masaCoba ? 'Konfirmasi pembayaran' : ['aktif', 'hampir'].includes(l.keadaan) ? 'Perpanjang' : l.keadaan === 'gratis' ? 'Jadikan berbayar' : 'Konfirmasi pembayaran'}
               </button>
-              <TombolWA telepon={l.telepon} pesan={pesanWA(l, data.hargaPerBulan)} teks={PERLU.includes(l.keadaan) ? 'Ingatkan lewat WA' : 'Hubungi lewat WA'} />
-              {l.keadaan !== 'gratis' && <button type="button" className="btn btn-outline justify-center" onClick={() => setGratis(l)}>Jadikan gratis</button>}
+              <TombolWA telepon={l.telepon} pesan={pesanWA(l, harga)} teks={PERLU.includes(l.keadaan) ? 'Ingatkan lewat WA' : 'Hubungi lewat WA'} />
+              {!selamanya(l) && <button type="button" className="btn btn-outline justify-center" onClick={() => setGratis(l)}>Jadikan gratis</button>}
             </div>
             <h3 className={`font-extrabold mt-5 ${TEKS}`}>Riwayat pembayaran</h3>
             {riwayat.length === 0 && <p className={`text-sm py-2 ${REDUP}`}>Belum ada pembayaran tercatat.</p>}
@@ -93,7 +96,7 @@ export default function SubscriptionPage() {
           </>
         )}
       </DaftarRincian>
-      {bayar && <ModalBayar toko={bayar} harga={data.hargaPerBulan} durasi={data.durasi} onSimpan={konfirmasi} onClose={() => setBayar(null)} />}
+      {bayar && <ModalBayar toko={bayar} harga={bayar.harga ?? data.hargaPerBulan} durasi={data.durasi} onSimpan={konfirmasi} onClose={() => setBayar(null)} />}
       <ConfirmDialog open={!!gratis} onClose={() => setGratis(null)} onConfirm={jadikanGratis} loading={proses}
         title={`Jadikan ${gratis?.nama} gratis?`} message="Toko ini bisa dipakai tanpa batas waktu dan tanpa pembayaran. Masa berlaku yang tersisa dihapus." />
     </Halaman>

@@ -31,7 +31,7 @@ export const Lencana = ({ warna, children }) => <span className={`inline-block r
 export function LencanaKeadaan({ keadaan, sampai }) {
   const [teks, warna] = KEADAAN[keadaan] || KEADAAN.tanpa;
   const n = keadaan === 'hampir' && sampai ? selisihHari(sampai) : null;
-  return <Lencana warna={warna}>{n === null ? teks : n <= 0 ? 'Habis hari ini' : `Habis ${n} hari lagi`}</Lencana>;
+  return <Lencana warna={warna}>{n === null ? (keadaan === 'gratis' && sampai ? 'Masa gratis' : teks) : n <= 0 ? 'Habis hari ini' : `Habis ${n} hari lagi`}</Lencana>;
 }
 
 export function Hero({ label, judul, angka = [], children }) {

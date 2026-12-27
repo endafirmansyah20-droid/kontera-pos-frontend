@@ -87,12 +87,14 @@ export default function PengaturanSuperadmin() {
       },
     }),
     harga: () => ({
-      judul: 'Ubah harga langganan', awal: { harga: formatInputRupiah(data.harga.hargaPerBulan), durasi: data.harga.durasi.join(', ') },
-      isian: [{ k: 'harga', label: 'Harga per bulan (Rp)', angka: true, maks: 12, ubah: v => formatInputRupiah(Number(v.replace(/\D/g, '')) || 0) },
-        { k: 'durasi', label: 'Pilihan lama langganan (bulan)', placeholder: '1, 2, 3, 6', ket: 'Pisahkan dengan koma. Harga baru berlaku untuk pembayaran berikutnya.' }],
+      judul: 'Ubah harga langganan', awal: { pertama: formatInputRupiah(data.harga.hargaPertama), tambahan: formatInputRupiah(data.harga.hargaTambahan), harga: formatInputRupiah(data.harga.hargaPerBulan), durasi: data.harga.durasi.join(', ') },
+      isian: [...[['pertama', 'Cabang pertama per bulan (Rp)', 'Mulai ditagih setelah 30 hari gratis.'], ['tambahan', 'Setiap tambah cabang per bulan (Rp)'], ['harga', 'Langganan lama per bulan (Rp)', 'Untuk cabang yang dibuat sebelum harga baru. Toko yang gratis tetap gratis.']]
+        .map(([k, label, ket]) => ({ k, label, ket, angka: true, maks: 12, ubah: v => formatInputRupiah(Number(v.replace(/\D/g, '')) || 0) })),
+        { k: 'durasi', label: 'Pilihan lama langganan (bulan)', placeholder: '1, 2, 3, 6', ket: 'Pisahkan dengan koma. Harga baru berlaku untuk pembayaran berikutnya. Tulisan harga di halaman depan kontera.id tidak ikut berubah.' }],
       onSimpan: async (f) => {
         const durasi = f.durasi.split(',').map(s => s.trim()).filter(Boolean).map(Number);
-        await superadminAPI.ubahHarga({ hargaPerBulan: Number(f.harga.replace(/\D/g, '')), durasi });
+        const angka = (v) => Number(v.replace(/\D/g, ''));
+        await superadminAPI.ubahHarga({ hargaPerBulan: angka(f.harga), hargaPertama: angka(f.pertama), hargaTambahan: angka(f.tambahan), durasi });
         return 'Harga langganan disimpan';
       },
     }),
@@ -108,8 +110,8 @@ export default function PengaturanSuperadmin() {
   return (
     <Halaman>
       <div className={pilihan.buka ? 'hidden lg:block' : ''}>
-        <Hero label="Harga langganan" judul={`${formatRupiah(data.harga.hargaPerBulan)} / bulan`}
-          angka={data.harga.durasi.map(b => [`${b} bulan`, formatRupiah(b * data.harga.hargaPerBulan)])}>
+        <Hero label="Harga langganan" judul={`${formatRupiah(data.harga.hargaPertama)} / bulan`}
+          angka={[[formatRupiah(data.harga.hargaTambahan), 'setiap tambah cabang'], [formatRupiah(data.harga.hargaPerBulan), 'langganan lama']]}>
           <TombolHero onClick={() => setModal({ jenis: 'harga' })}>Ubah harga</TombolHero>
         </Hero>
         <div className="flex flex-wrap gap-2 mb-4">

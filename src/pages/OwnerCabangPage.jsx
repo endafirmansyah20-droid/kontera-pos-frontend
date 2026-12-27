@@ -250,7 +250,8 @@ export default function OwnerCabangPage() {
   const [saving, setSaving]     = useState(false);
   const [search, setSearch]     = useState('');
   const [sortBy, setSortBy]     = useState('nama');
-  const harga = `Rp ${(data?.hargaPerCabang || 30000).toLocaleString('id-ID')}`; // diatur superadmin
+  const rp = (n) => `Rp\u00a0${Number(n || 0).toLocaleString('id-ID')}`;
+  const harga = rp(data?.hargaPerCabang || 10000); // harga menambah cabang, diatur superadmin
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -433,7 +434,7 @@ export default function OwnerCabangPage() {
             border: '1px solid #e2e8f0',
           }}>
           <p className="text-xs font-medium" style={{ color: '#475569' }}>
-            ✨ Cabang pertama GRATIS · Cabang ke-2 dst {harga}/bulan
+            Toko baru gratis 30 hari, lalu {rp(data?.hargaPertama || 35000)}/bulan. Setiap tambah cabang {harga}/bulan.
           </p>
         </div>
       </div>
@@ -474,7 +475,7 @@ export default function OwnerCabangPage() {
               {showPay?.cabang?.nama && <p className="text-xs text-slate-400 mt-1">Untuk cabang: <strong>{showPay.cabang.nama}</strong></p>}
             </div>
             <div className="bg-gradient-to-r from-blue-500 to-blue-700 rounded-2xl p-4 text-center text-white mb-4">
-              <p className="text-3xl font-black">{harga}</p>
+              <p className="text-3xl font-black">{showPay?.cabang?.subscription ? rp(showPay.cabang.subscription.harga) : harga}</p>
               <p className="text-blue-200 text-xs mt-0.5">untuk 1 bulan aktif</p>
             </div>
             <div className="space-y-2.5 mb-4">

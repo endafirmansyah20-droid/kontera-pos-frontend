@@ -10,7 +10,7 @@ import { PANEL_STYLE } from '../utils/ownerTheme';
 
 
 const WA_NUMBER = '6288210152625';
-const EMAIL     = 'kontera204@gmail.com';
+const EMAIL     = 'konterapos@gmail.com';
 
 const FAQ = [
   {
@@ -54,8 +54,8 @@ const FAQ = [
     a: 'Buka menu Cabang → klik cabang yang mau dinonaktifkan → tombol "Nonaktifkan" di detail cabang. Cabang non-aktif tidak bisa dipakai transaksi baru, tapi data lama tetap tersimpan dan bisa dilihat di laporan. Bisa diaktifkan kembali kapan saja.',
   },
   {
-    q: 'Berapa biaya tambahan per cabang?',
-    a: 'Setiap cabang baru dapat gratis trial 30 hari. Setelah trial berakhir, biaya langganan per cabang adalah Rp49.000/bulan. Pembayaran bisa dilakukan lewat menu Pengaturan → Langganan, dan cabang otomatis aktif setelah pembayaran dikonfirmasi admin.',
+    q: 'Berapa biaya langganannya?',
+    a: 'Toko baru gratis 30 hari. Setelah itu Rp35.000/bulan untuk cabang pertama, dan setiap tambah cabang Rp10.000/bulan. Cabang tambahan aktif setelah pembayarannya dikonfirmasi. Biaya toko Anda dan nomor rekeningnya ada di menu Cabang.',
   },
 ];
 
