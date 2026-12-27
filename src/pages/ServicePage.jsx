@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useContext, createContext } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, useContext, createContext } from 'react';
 import * as apiBiasa from '../services/api';
 import { formatRupiah, formatDate, formatDateTime } from '../utils/helpers';
 import { PageHeader, Modal, Loader, EmptyState, ConfirmDialog, RupiahInput } from '../components/UI';
@@ -17,6 +17,8 @@ import {
 // API yang dipakai semua tab di halaman ini. Di halaman Owner diganti dengan
 // API yang terkunci ke satu cabang (lihat prop `cabang` di ServicePage).
 const ApiContext = createContext(apiBiasa);
+// Cabang yang sedang dibuka Owner, supaya saklar fitur mengikuti cabang itu.
+const CabangContext = createContext(undefined);
 
 // ─── Konstanta ────────────────────────────────────────────────
 const STATUS_LIST = [
@@ -54,11 +56,12 @@ const defaultFinForm = { type: 'pengeluaran', amount: 0, description: '', catego
 function ServiceFormModal({ open, onClose, onSaved, editData }) {
   const { serviceAPI, customerAPI, authAPI } = useContext(ApiContext);
   const { user } = useAuth();
-  const { izin } = useFitur();
+  // Toko yang mematikan Poin member tidak perlu mencari member sama sekali.
+  const { izin, fitur } = useFitur(useContext(CabangContext));
   const [form, setForm]       = useState(defaultForm);
   const [saving, setSaving]   = useState(false);
   const [memberList, setMemberList]   = useState([]);
-  const [memberQuery, setMemberQuery] = useState('');
+  const cariRef = useRef({ jeda: null, nomor: 0 });
   const [showDropdown, setShowDropdown] = useState(false);
   const [searchingMember, setSearchingMember] = useState(false);
   const [selectedMember, setSelectedMember] = useState(null);
@@ -164,24 +167,31 @@ function ServiceFormModal({ open, onClose, onSaved, editData }) {
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   // Search member dari API
-  async function searchMember(q) {
-    setMemberQuery(q);
+  // Menunggu jeda mengetik; jawaban pencarian yang sudah usang diabaikan.
+  function searchMember(q) {
     set('customerName', q);
-    if (q.length < 2) { setMemberList([]); setShowDropdown(false); return; }
-    setSearchingMember(true);
-    try {
-      const res = await customerAPI.getAll({ search: q });
-      const members = (res.data.data || []).filter(c => c.isMember);
-      setMemberList(members);
-      setShowDropdown(members.length > 0);
-    } catch(e) {} finally { setSearchingMember(false); }
+    if (!fitur.poin) return;
+    const cari = cariRef.current;
+    clearTimeout(cari.jeda);
+    cari.nomor += 1;
+    const nomor = cari.nomor;
+    if (q.trim().length < 2) { setMemberList([]); setShowDropdown(false); setSearchingMember(false); return; }
+    cari.jeda = setTimeout(async () => {
+      setSearchingMember(true);
+      try {
+        const res = await customerAPI.getAll({ search: q.trim() });
+        if (nomor !== cari.nomor) return;
+        const members = (res.data.data || []).filter(c => c.isMember);
+        setMemberList(members);
+        setShowDropdown(members.length > 0);
+      } catch(e) {} finally { if (nomor === cari.nomor) setSearchingMember(false); }
+    }, 350);
   }
 
   function selectMember(m) {
     set('customerName',  m.name);
     set('customerPhone', m.phone || '');
     set('customerId',    m._id);
-    setMemberQuery(m.name);
     setShowDropdown(false);
     setMemberList([]);
     setSelectedMember(m);
@@ -249,13 +259,14 @@ function ServiceFormModal({ open, onClose, onSaved, editData }) {
             <label className="label">Nama Pelanggan *</label>
             <input
               className="input"
-              placeholder="Ketik nama member atau pelanggan..."
+              placeholder={fitur.poin ? 'Ketik nama member atau pelanggan...' : 'Nama pelanggan'}
               value={form.customerName}
               onChange={e => searchMember(e.target.value)}
               onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
               autoComplete="off"
             />
-            {searchingMember && <p className="text-xs text-slate-400 mt-1">Mencari member...</p>}
+            {/* Sejajar judul kolom, supaya formulir tidak naik turun saat mencari */}
+            {searchingMember && <span className="absolute right-0 top-0 text-xs text-slate-500 dark:text-slate-400" role="status">Mencari member...</span>}
             {showDropdown && memberList.length > 0 && (
               <div className="absolute z-50 w-full bg-white border border-slate-200 rounded-xl shadow-lg mt-1 max-h-48 overflow-y-auto">
                 {memberList.map(m => (
@@ -280,7 +291,7 @@ function ServiceFormModal({ open, onClose, onSaved, editData }) {
             <label className="label">No. HP</label>
             <input className="input" placeholder="08xx..." value={form.customerPhone} onChange={e => set('customerPhone', e.target.value)} />
           </div>
-          {selectedMember && (
+          {fitur.poin && selectedMember && (
             <div className="col-span-2 flex items-center gap-2 bg-yellow-50 border border-yellow-200 rounded-xl px-4 py-2">
               <span className="text-lg">⭐</span>
               <div>
@@ -2722,6 +2733,7 @@ export default function ServicePage({ cabang = null }) {
   const [tab, setTab] = useState('transaksi');
 
   return (
+    <CabangContext.Provider value={cabangId}>
     <ApiContext.Provider value={apis}>
     <div className="animate-fade-in-up min-w-0 pb-24 lg:pb-0">
       <PageHeader
@@ -2774,6 +2786,7 @@ export default function ServicePage({ cabang = null }) {
       {tab === 'daftarHarga' && <DaftarHargaServis key={cabangId || 'cabang-sendiri'} canEdit={canEditArsip} servicePriceAPI={apis.servicePriceAPI} />}
     </div>
     </ApiContext.Provider>
+    </CabangContext.Provider>
   );
 }
 
