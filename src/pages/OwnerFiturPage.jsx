@@ -34,6 +34,7 @@ const IZIN = {
   koreksi: ['Koreksi saldo', 'Mengubah angka saldo akun', null],
   batal:   ['Batalkan transaksi', 'Termasuk transaksi hari sebelumnya', 'Hanya transaksi hari itu'],
   edit:    ['Edit nominal transaksi', 'Termasuk transaksi hari sebelumnya', 'Hanya transaksi hari itu'],
+  transfer: ['Transfer antar cabang', 'Mengirim barang dan saldo dari cabangnya sendiri', null],
 };
 const KARTU = { background: CARD_BG, border: '1px solid #fff', borderRadius: 16, boxShadow: '0 1px 3px rgba(0,0,0,0.07)' };
 
@@ -90,7 +91,7 @@ function PratinjauKasir({ data, cabang }) {
 
 function PratinjauIzin({ peran, izin }) {
   const admin = peran === 'admin';
-  const tombol = [izin.koreksi && 'Koreksi saldo', izin.batal && 'Batalkan', izin.edit && 'Edit nominal'].filter(Boolean);
+  const tombol = [izin.koreksi && 'Koreksi saldo', izin.batal && 'Batalkan', izin.edit && 'Edit nominal', izin.transfer && 'Transfer cabang'].filter(Boolean);
   return (
     <>
       <h3 className="text-sm font-bold text-slate-800 mb-2">Yang dilihat {peran} <span className="font-medium text-slate-600">(angka contoh)</span></h3>
@@ -231,7 +232,7 @@ export default function OwnerFiturPage() {
                   </div>
                 ))}
               </section>
-              <p className="text-xs text-slate-600 mt-2.5">Berlaku di semua cabang.{peran === 'karyawan' && ' Karyawan tidak pernah bisa melihat laba atau mengoreksi saldo.'}</p>
+              <p className="text-xs text-slate-600 mt-2.5">Berlaku di semua cabang.{peran === 'karyawan' && ' Karyawan tidak pernah bisa melihat laba, mengoreksi saldo, atau mengirim ke cabang lain. Menerima barang kiriman tetap bisa.'}</p>
             </>
           )}
         </div>

@@ -114,7 +114,7 @@ export const AuthProvider = ({ children }) => {
 };
 
 const SEMUA_FITUR = { produk: true, plus: true, shift: true, grosir: true, hutang: true, poin: true, servis: true, absen: true };
-const SEMUA_IZIN = { laba: true, modal: true, koreksi: true, batal: true, edit: true };
+const SEMUA_IZIN = { laba: true, modal: true, koreksi: true, batal: true, edit: true, transfer: false };
 const TANPA_SISA = { servis: 0, hutang: 0 };
 
 // Saklar fitur dan izin yang berlaku. Owner mengisi cabangId untuk melihat saklar cabang itu;

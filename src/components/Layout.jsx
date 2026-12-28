@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import BilahGeserTabel from './BilahGeserTabel';
+import BarangDatang from './BarangDatang';
 import { productAPI, notificationAPI, pengumumanAPI, kartuSimAPI } from '../services/api';
 import useKartuSim from '../hooks/useKartuSim';
 import { perluDiingatkan } from './KartuSim';
@@ -120,6 +121,7 @@ const OWNER_TITLE_MAP = {
   '/owner/transaksi': 'Transaksi',
   '/owner/stok':      'Stok',
   '/owner/saldo':     'Saldo',
+  '/owner/transfer':  'Transfer Cabang',
   '/owner/penjualan': 'Penjualan',
   '/owner/service':   'Service HP',
   '/owner/closing':   'Closing',
@@ -554,6 +556,7 @@ export default function Layout({ children }) {
       >
         {isOwner && <OwnerTopBar user={user} showBell={isDesktop} />}
         <PitaPerbarui daftar={pengumuman} baca={baca} />
+        {adaLonceng && <BarangDatang />}
         <div className="p-4 lg:p-6 max-w-screen-2xl mx-auto mobile-pb lg:pb-6 min-w-0">
           {children}
         </div>

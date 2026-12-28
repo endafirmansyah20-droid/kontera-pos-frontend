@@ -311,6 +311,19 @@ export const fiturAPI = {
   simpanTeks: (d)                  => api.put('/fitur/teks', d),
 };
 
+// ─── Transfer antar cabang ───────────────────────
+export const transferCabangAPI = {
+  cabang:      ()             => api.get('/transfer-cabang/cabang'),
+  isi:         (dari, ke)     => api.get('/transfer-cabang/isi', { params: { dari, ke } }),
+  riwayat:     (page)         => api.get('/transfer-cabang', { params: { page } }),
+  masuk:       ()             => api.get('/transfer-cabang/masuk'),
+  kirimBarang: (d)            => api.post('/transfer-cabang/barang', d),
+  kirimSaldo:  (d)            => api.post('/transfer-cabang/saldo', d),
+  terima:      (id, items)    => api.post(`/transfer-cabang/${id}/terima`, { items }),
+  batal:       (id)           => api.post(`/transfer-cabang/${id}/batal`),
+  putuskan:    (id, putusan)  => api.post(`/transfer-cabang/${id}/putuskan`, { putusan }),
+};
+
 // ─── Kartu SIM konter ────────────────────────────
 // daftar: Owner = semua cabangnya, admin/karyawan = cabangnya sendiri.
 const buatKartuSimAPI = (http) => ({

@@ -5,7 +5,7 @@ import {
   LayoutDashboard, ShoppingCart, Package, Wallet, Wallet2,
   BarChart3, Users, FileText, Settings, LogOut, Smartphone, Menu, X,
   Calculator, Wrench, Building2, ChevronRight, Store, CreditCard,
-  Moon, Sun, Lock, Bell, HelpCircle, Fingerprint, Landmark, MessageSquare, Megaphone, Database, ToggleRight, PanelLeftClose, PanelLeftOpen
+  Moon, Sun, Lock, Bell, HelpCircle, Fingerprint, Landmark, MessageSquare, Megaphone, Database, ToggleRight, PanelLeftClose, PanelLeftOpen, ArrowLeftRight
 } from 'lucide-react';
 import api from '../services/api';
 import { authAPI, kritikSaranAPI, backupAPI } from '../services/api';
@@ -34,6 +34,7 @@ const OWNER_NAV = [
   { to: '/owner/transaksi', icon: ShoppingCart,    label: 'Transaksi',  grup: 'Operasional' },
   { to: '/owner/stok',      icon: Package,         label: 'Stok'       },
   { to: '/owner/saldo',     icon: Wallet,          label: 'Saldo'      },
+  { to: '/owner/transfer',  icon: ArrowLeftRight,  label: 'Transfer Cabang' },
   { to: '/owner/penjualan', icon: BarChart3,       label: 'Penjualan'  },
   { to: '/owner/service',   icon: Wrench,          label: 'Service HP' },
   { to: '/owner/closing',   icon: Calculator,      label: 'Closing'    },
@@ -57,6 +58,7 @@ const navItems = [
   { to: '/stok',        icon: Package,         label: 'Stok',       badge: 'low_stock' },
   { to: '/service',     icon: Wrench,          label: 'Service HP' },
   { to: '/saldo',       icon: Wallet,          label: 'Saldo'     },
+  { to: '/transfer-cabang', icon: ArrowLeftRight, label: 'Transfer Cabang', izin: 'transfer' },
   { to: '/closing-kas', icon: Calculator,      label: 'Closing'   },
   { to: '/keuangan',    icon: Wallet2,         label: 'Keuangan'  },
   { to: '/absensi',     icon: Fingerprint,     label: 'Absensi'   },
@@ -89,7 +91,7 @@ const letakkanNama = (e) => {
 // kecil: sidebar komputer tinggal ikon. Tampilan HP tidak terpengaruh.
 export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSamping = null, kecil = false, onUbahLebar }) {
   const { user, logout, isAdmin, isSuperAdmin, isOwner, cabang, darkMode, toggleDarkMode, segarkanFitur } = useAuth();
-  const { fitur, sisa } = useFitur();
+  const { fitur, sisa, izin } = useFitur();
   const navigate  = useNavigate();
   const location  = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -183,7 +185,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
   const servisTampil = fitur.servis || sisa.servis > 0;
   const activeNav = isSuperAdmin
     ? SUPER_NAV
-    : (isOwner ? OWNER_NAV : navItems.filter(item => !item.adminOnly || isAdmin))
+    : (isOwner ? OWNER_NAV : navItems.filter(item => (!item.adminOnly || isAdmin) && (!item.izin || izin[item.izin])))
       .filter(item => servisTampil || !item.to.endsWith('/service'))
       .map(item => (!fitur.absen && item.to.endsWith('/absensi') ? { ...item, label: 'Slip Gaji' } : item));
 

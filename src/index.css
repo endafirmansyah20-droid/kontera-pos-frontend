@@ -8,6 +8,8 @@
   body { @apply text-slate-800 font-sans antialiased; background: linear-gradient(145deg, #f5c0e8 0%, #fbe8f6 45%, #edb8e0 100%) fixed; min-height: 100vh; margin: 0; padding: 0; }
   /* FIXED: Reset body untuk halaman login & register agar background tidak override */
   body:has(.login-root) { background: #06010f !important; }
+  .kartu-transfer { background: linear-gradient(135deg, #ffffff 0%, #fdf2f8 50%, #fce7f3 100%); }
+  .dark .kartu-transfer { background: #1e293b; }
   .dark body { @apply bg-slate-900 text-slate-100; background: #0f172a; }
 
   html.dark { @apply bg-slate-900; }

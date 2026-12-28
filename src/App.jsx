@@ -25,6 +25,7 @@ import OwnerAbsensiPage from './pages/OwnerAbsensiPage';
 import OwnerStokPage from './pages/OwnerStokPage';
 import OwnerTransaksiPage from './pages/OwnerTransaksiPage';
 import OwnerSaldoPage from './pages/OwnerSaldoPage';
+import TransferCabangPage from './pages/TransferCabangPage';
 import OwnerPenjualanPage from './pages/OwnerPenjualanPage';
 import OwnerServicePage from './pages/OwnerServicePage';
 import OwnerClosingPage from './pages/OwnerClosingPage';
@@ -172,6 +173,7 @@ function AppRoutes() {
       <Route path="/owner/transaksi" element={<OwnerRoute><OwnerTransaksiPage /></OwnerRoute>} />
       <Route path="/owner/stok"      element={<OwnerRoute><OwnerStokPage /></OwnerRoute>} />
       <Route path="/owner/saldo"     element={<OwnerRoute><OwnerSaldoPage /></OwnerRoute>} />
+      <Route path="/owner/transfer"  element={<OwnerRoute><TransferCabangPage /></OwnerRoute>} />
       <Route path="/owner/penjualan" element={<OwnerRoute><OwnerPenjualanPage /></OwnerRoute>} />
       <Route path="/owner/service"   element={<OwnerRoute><OwnerServicePage /></OwnerRoute>} />
       <Route path="/owner/closing"   element={<OwnerRoute><OwnerClosingPage /></OwnerRoute>} />
@@ -184,6 +186,7 @@ function AppRoutes() {
       <Route path="/transaksi"     element={<ProtectedRoute><TransaksiPage /></ProtectedRoute>} />
       <Route path="/stok"          element={<ProtectedRoute><StokPage /></ProtectedRoute>} />
       <Route path="/saldo"         element={<ProtectedRoute><SaldoPage /></ProtectedRoute>} />
+      <Route path="/transfer-cabang" element={<AdminRoute><NoSuperAdmin><TransferCabangPage /></NoSuperAdmin></AdminRoute>} />
       <Route path="/keuangan"      element={<AnyAuthRoute><NoSuperAdmin><KeuanganPage /></NoSuperAdmin></AnyAuthRoute>} />
       <Route path="/laporan"       element={<AdminRoute><NoSuperAdmin><LaporanPage /></NoSuperAdmin></AdminRoute>} />
       <Route path="/service"       element={<ProtectedRoute><ServicePage /></ProtectedRoute>} />

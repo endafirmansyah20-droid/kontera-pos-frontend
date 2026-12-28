@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Bell, RefreshCw, Filter, CreditCard, Package, Ban, Wrench,
-  Coins, Calculator, Inbox, TrendingDown, Megaphone, Cpu,
+  Coins, Calculator, Inbox, TrendingDown, Megaphone, Cpu, ArrowLeftRight,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { notificationAPI, pengumumanAPI } from '../services/api';
@@ -20,6 +20,7 @@ const CATEGORIES = [
   ['subscription',        'Tagihan', CreditCard],
   ['harga_rugi',          'Harga Rugi',   TrendingDown],
   ['low_stock',           'Stok',         Package],
+  ['transfer_cabang',     'Transfer',     ArrowLeftRight],
   ['kartu_sim',           'Kartu SIM/chip', Cpu],
   ['void_besar',          'Void',         Ban],
   ['service_pending',     'Service',      Wrench],
