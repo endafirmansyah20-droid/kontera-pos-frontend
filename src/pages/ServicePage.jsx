@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, useContext, createContext } from 'react';
 import * as apiBiasa from '../services/api';
-import { formatRupiah, formatDate, formatDateTime } from '../utils/helpers';
+import { formatRupiah, formatDate, formatDateTime, tanggalLokal } from '../utils/helpers';
 import { PageHeader, Modal, Loader, EmptyState, ConfirmDialog, RupiahInput } from '../components/UI';
 import DaftarHargaServis from '../components/DaftarHargaServis';
 import { useAuth, useFitur } from '../context/AuthContext';
@@ -48,7 +48,7 @@ const defaultForm = {
   estimatedDone: '', technician: '',
 };
 
-const defaultFinForm = { type: 'pengeluaran', amount: 0, description: '', category: 'umum', date: new Date().toISOString().slice(0, 10) };
+const defaultFinForm = { type: 'pengeluaran', amount: 0, description: '', category: 'umum', date: tanggalLokal() };
 
 // ══════════════════════════════════════════════════════════════
 // Modal Form Transaksi Servis
@@ -743,7 +743,7 @@ function TabKeuangan({ isAdmin }) {
       description: f.description,
       category: f.category,
       amount: f.amount,
-      date: f.date?.slice(0, 10) || new Date().toISOString().slice(0, 10),
+      date: f.date?.slice(0, 10) || tanggalLokal(),
     });
     setModalOpen(true);
   };

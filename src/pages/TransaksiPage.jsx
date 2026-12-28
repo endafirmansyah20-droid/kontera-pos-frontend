@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom';
 import * as apiBiasa from '../services/api';
 import { formatRupiah, formatNumber, formatDateTime, PAYMENT_LABELS, PAYMENT_COLORS, barisBayar } from '../utils/helpers';
 import { Modal, EmptyState, ReceiptView, PageHeader, Loader, SearchInput } from '../components/UI';
+import TeksBerjalan from '../components/TeksBerjalan';
 import { useAuth, useFitur } from '../context/AuthContext';
 import PilihAkun, { iconSrc } from '../components/PilihAkun';
 import { useLocation } from 'react-router-dom';
@@ -576,14 +577,7 @@ export default function TransaksiPage({ cabang = null }) {
   const [txStartDate, setTxStartDate] = useState(txDateDefaults.startDate);
   const [txEndDate, setTxEndDate]     = useState(txDateDefaults.endDate);
   const [profitMinusFilter, setProfitMinusFilter] = useState(false);
-  const [marqueeSettings, setMarqueeSettings] = useState({ enabled: true, speed: 28, messages: [
-    '💪 Semangat bekerja! Kejujuran adalah aset terbaik kita',
-    '🌟 Setiap transaksi yang jujur membangun kepercayaan pelanggan',
-    '✅ Teliti sebelum input, cek kembali sebelum bayar',
-    '🤝 Pelanggan yang puas adalah kebanggaan kita bersama',
-    '💡 Input yang benar hari ini, laporan yang akurat esok hari',
-    '🏆 Kerja keras dan jujur adalah kunci kesuksesan toko kita',
-  ]});
+  const [teksBerjalan, setTeksBerjalan] = useState(null);
   const [txPages, setTxPages] = useState(1);
   const [txTotal, setTxTotal] = useState(0);
   const [txTotalItems, setTxTotalItems] = useState(0);
@@ -725,7 +719,7 @@ export default function TransaksiPage({ cabang = null }) {
   useEffect(() => {
     settingsAPI.get().then(r => {
       setSettings(r.data.data);
-      if (r.data?.data?.marqueeSettings) setMarqueeSettings(r.data.data.marqueeSettings);
+      setTeksBerjalan(r.data?.data?.marqueeSettings);
     }).catch(() => {});
     productAPI.getAll({ limit: 300 }).then(r => setProducts(r.data.data || [])).catch(() => {});
     refreshSaldos();
@@ -1385,26 +1379,7 @@ export default function TransaksiPage({ cabang = null }) {
 
   return (
     <div className={`animate-fade-in-up ${modeGrosir ? 'bg-gradient-to-br from-green-50 to-emerald-50 dark:from-slate-800 dark:to-slate-900 rounded-2xl p-2 -m-1' : ''}`}>
-      {/* Marquee motivasi — dikontrol dari Pengaturan */}
-      {marqueeSettings.enabled !== false && marqueeSettings.messages?.length > 0 && (
-        <div style={{
-          background: 'linear-gradient(135deg, #8b1a6b 0%, #c026d3 100%)',
-          borderRadius: 8, padding: '5px 12px', marginBottom: 8,
-          overflow: 'hidden', position: 'relative', height: 28,
-          display: 'flex', alignItems: 'center',
-        }}>
-          <style>{`
-            @keyframes marquee-tx { 0% { transform: translateX(100vw) } 100% { transform: translateX(-100%) } }
-            .marquee-tx-track { display: inline-block; white-space: nowrap; animation: marquee-tx ${marqueeSettings.speed || 28}s linear infinite; position: absolute; }
-            .marquee-tx-track:hover { animation-play-state: paused; }
-          `}</style>
-          <div className="marquee-tx-track" style={{ color: 'white', fontSize: 11.5, fontWeight: 600 }}>
-            {[...marqueeSettings.messages, ...marqueeSettings.messages].map((msg, i) => (
-              <span key={i} style={{ marginRight: 80 }}>✨ {msg}</span>
-            ))}
-          </div>
-        </div>
-      )}
+      <TeksBerjalan teks={teksBerjalan} className="mb-2" />
 
       <PageHeader
         title="Transaksi"

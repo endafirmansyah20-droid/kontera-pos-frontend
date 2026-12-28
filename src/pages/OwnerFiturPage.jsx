@@ -6,6 +6,7 @@ import {
 import toast from 'react-hot-toast';
 import { fiturAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import TeksKasirOwner from '../components/TeksKasirOwner';
 import { Loader, PageHeader } from '../components/UI';
 import { formatRupiah } from '../utils/helpers';
 import { CARD_BG, PANEL_STYLE } from '../utils/ownerTheme';
@@ -191,7 +192,7 @@ export default function OwnerFiturPage() {
     <div className="flex gap-1 p-1 rounded-xl bg-white/70 border border-white w-full sm:w-max mb-4">
       {daftar.map(([k, nama]) => (
         <button key={k} type="button" aria-pressed={nilai === k} onClick={() => ubah(k)}
-          className="flex-1 sm:flex-none px-4 py-2.5 rounded-lg text-sm font-bold whitespace-nowrap"
+          className="flex-1 sm:flex-none px-2 sm:px-4 py-2.5 rounded-lg text-sm font-bold whitespace-nowrap"
           style={nilai === k ? { background: '#2563eb', color: '#fff' } : { color: '#475569' }}>{nama}</button>
       ))}
     </div>
@@ -207,7 +208,8 @@ export default function OwnerFiturPage() {
   else if (data && !cabang.length) isi = <p className="text-sm text-slate-600 text-center" style={{ ...PANEL_STYLE, padding: 32 }}>Tambah cabang dulu di menu Cabang.</p>;
   else if (data) isi = (
     <>
-      {pilihTab(tab, setTab, [['fitur', 'Fitur toko'], ['izin', 'Izin karyawan']])}
+      {pilihTab(tab, setTab, [['fitur', 'Fitur toko'], ['izin', 'Izin karyawan'], ['teks', 'Teks kasir']])}
+      {tab === 'teks' ? <TeksKasirOwner kartu={KARTU} /> : (
       <div className="flex flex-col-reverse lg:flex-row gap-4 lg:items-start">
         <div className="flex-1 min-w-0">
           {tab === 'fitur' ? KELOMPOK.map(([judul, daftar]) => (
@@ -237,6 +239,7 @@ export default function OwnerFiturPage() {
           {tab === 'fitur' ? <PratinjauKasir data={data} cabang={cabang} /> : <PratinjauIzin peran={peran} izin={data.izin[peran]} />}
         </div>
       </div>
+      )}
     </>
   );
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import * as apiBiasa from '../services/api';
-import { formatRupiah, formatDate, formatDateTime, CATEGORY_LABELS, CATEGORY_COLORS, peringatanRugi } from '../utils/helpers';
+import { formatRupiah, formatDate, formatDateTime, CATEGORY_LABELS, CATEGORY_COLORS, peringatanRugi, tanggalLokal } from '../utils/helpers';
 import { Modal, PageHeader, EmptyState, Loader, SearchInput } from '../components/UI';
 import {
   Plus, Edit3, Trash2, Package, Search, History,
@@ -92,7 +92,7 @@ export default function StokPage({ cabang = null, daftarCabang = [] }) {
   const [showPembelian, setShowPembelian] = useState(false);
   const [pembelianItems, setPembelianItems] = useState([]);
   const [pembelianForm, setPembelianForm] = useState({
-  supplier: '', tanggal: new Date().toISOString().slice(0, 10), catatan: ''
+  supplier: '', tanggal: tanggalLokal(), catatan: ''
 });
   const [savingPembelian, setSavingPembelian] = useState(false);
   const [searchProdukPembelian, setSearchProdukPembelian] = useState('');
@@ -286,7 +286,7 @@ const [bataling, setBataling] = useState(false);
       toast.success(`✅ ${data.message}`);
       setShowPembelian(false);
       setPembelianItems([]);
-      setPembelianForm({ supplier: '', tanggal: new Date().toISOString().slice(0, 10), metodeBayar: 'tunai', akunBayar: '', catatan: '' });
+      setPembelianForm({ supplier: '', tanggal: tanggalLokal(), metodeBayar: 'tunai', akunBayar: '', catatan: '' });
       load(); loadRiwayatPembelian();
       saldoAPI.getAll().then(r => setSaldos(r.data.data || [])).catch(() => {});
       if (data.peringatanHarga?.length > 0) {

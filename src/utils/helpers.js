@@ -75,11 +75,14 @@ export const PAYMENT_COLORS = {
 // Truncate string
 export const truncate = (str, n = 30) => str?.length > n ? str.slice(0, n) + '...' : (str || '');
 
+// 'YYYY-MM-DD' menurut jam setempat. toISOString() memakai UTC: sebelum jam 7 pagi WIB mundur sehari.
+export const tanggalLokal = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
 // Today date range
 export const todayRange = () => {
   const s = new Date(); s.setHours(0, 0, 0, 0);
   const e = new Date(); e.setHours(23, 59, 59, 999);
-  return { startDate: s.toISOString().slice(0,10), endDate: e.toISOString().slice(0,10) };
+  return { startDate: tanggalLokal(s), endDate: tanggalLokal(e) };
 };
 
 // This month range
@@ -87,7 +90,7 @@ export const thisMonthRange = () => {
   const now = new Date();
   const s = new Date(now.getFullYear(), now.getMonth(), 1);
   const e = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  return { startDate: s.toISOString().slice(0,10), endDate: e.toISOString().slice(0,10) };
+  return { startDate: tanggalLokal(s), endDate: tanggalLokal(e) };
 };
 
 // Format angka input jadi tampilan rupiah saat mengetik

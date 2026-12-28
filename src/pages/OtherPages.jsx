@@ -2217,39 +2217,7 @@ function PengaturanToko() {
           </div>
         </div>
 
-        {/* Pengaturan Marquee Motivasi */}
-        <div className="border-t pt-5 mt-5">
-          <h3 className="font-bold text-slate-700 mb-3">📢 Teks Berjalan di Kasir</h3>
-          <div className="flex items-center gap-3 mb-3">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={settings.marqueeSettings?.enabled !== false}
-                onChange={e => setSettings(s => ({...s, marqueeSettings: {...(s.marqueeSettings||{}), enabled: e.target.checked}}))}/>
-              <span className="text-sm font-medium text-slate-600">Aktifkan teks berjalan</span>
-            </label>
-          </div>
-          <div className="mb-3">
-            <label className="label">Kecepatan (detik) — semakin besar semakin lambat</label>
-            <div className="flex items-center gap-3">
-              <input type="range" min="10" max="100" step="2"
-                value={settings.marqueeSettings?.speed || 28}
-                onChange={e => setSettings(s => ({...s, marqueeSettings: {...(s.marqueeSettings||{}), speed: Number(e.target.value)}}))}
-                className="flex-1"/>
-              <span className="text-sm font-bold text-slate-700 w-16">{settings.marqueeSettings?.speed || 28} detik</span>
-            </div>
-          </div>
-          <div>
-            <label className="label">Pesan (satu per baris)</label>
-            <textarea className="input h-36 resize-none text-sm"
-              value={(settings.marqueeSettings?.messages || [
-                '💪 Semangat bekerja! Kejujuran adalah aset terbaik kita',
-                '🌟 Setiap transaksi yang jujur membangun kepercayaan pelanggan',
-                '✅ Teliti sebelum input, cek kembali sebelum bayar',
-              ]).join('\n')}
-              onChange={e => setSettings(s => ({...s, marqueeSettings: {...(s.marqueeSettings||{}), messages: e.target.value.split('\n').filter(m => m.trim())}}))}
-              placeholder="Satu pesan per baris..."/>
-            <p className="text-xs text-slate-400 mt-1">Gunakan emoji untuk memperindah pesan 🌟</p>
-          </div>
-        </div>
+        <p className="border-t pt-4 mt-5 text-sm text-slate-600 dark:text-slate-300">Teks berjalan di kasir sekarang diatur Owner di menu Fitur & Izin.</p>
 
         <button className="btn btn-primary mt-5" onClick={handleSaveSettings} disabled={saving}>
           {saving ? 'Menyimpan...' : 'Simpan Pengaturan'}

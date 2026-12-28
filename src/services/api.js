@@ -301,6 +301,8 @@ export const fiturAPI = {
   baca:   ()                       => api.get('/fitur'),
   saklar: (fitur, nyala, cabang)   => api.put('/fitur/saklar', { fitur, nyala, ...(cabang && { cabang }) }),
   izin:   (peran, izin, nyala)     => api.put('/fitur/izin', { peran, izin, nyala }),
+  teks:       ()                   => api.get('/fitur/teks'),
+  simpanTeks: (d)                  => api.put('/fitur/teks', d),
 };
 
 // ─── Gaji ────────────────────────────────────────

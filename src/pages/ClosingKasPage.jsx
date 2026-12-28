@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import * as apiBiasa from '../services/api';
-import { formatRupiah, formatDateTime } from '../utils/helpers';
+import { formatRupiah, formatDateTime, tanggalLokal } from '../utils/helpers';
 import { ConfirmDialog, PageHeader, Modal, Loader, EmptyState } from '../components/UI';
 import { useAuth, useFitur } from '../context/AuthContext';
 import {
@@ -124,7 +124,7 @@ export default function ClosingPage({ cabang = null }) {
   // Hitungan sementara disimpan per cabang supaya tidak tercampur saat Owner pindah cabang
   const simpanan = (nama) => (cabangId ? `closing_${nama}_${cabangId}` : `closing_${nama}`);
   const [activeTab, setActiveTab] = useState('cash');
-  const [tanggal, setTanggal] = useState(new Date().toISOString().slice(0, 10));
+  const [tanggal, setTanggal] = useState(tanggalLokal());
   const [shift, setShift] = useState('full');
   const [summary, setSummary] = useState(null);
   const [summaryLoading, setSummaryLoading] = useState(false);

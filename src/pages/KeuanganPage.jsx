@@ -5,7 +5,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { financeAPI, brankasAPI, transactionAPI, saldoAPI } from '../services/api';
 import api from '../services/api';
-import { formatRupiah, formatDate, FINANCE_TYPE_LABELS } from '../utils/helpers';
+import { formatRupiah, formatDate, FINANCE_TYPE_LABELS, tanggalLokal } from '../utils/helpers';
 import { Modal, PageHeader, EmptyState, Loader, StatCard, ConfirmDialog } from '../components/UI';
 import { Plus, Trash2, Edit2, TrendingUp, TrendingDown, AlertCircle, DollarSign, Vault, RefreshCw, Building2, Wallet, Banknote, ArrowRightLeft, Lock, CreditCard, CheckCircle, Archive, FileSpreadsheet, FileText } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -444,7 +444,7 @@ const cellStyleDark = {
   whiteSpace: 'nowrap',
 };
 
-const defaultForm = { type: 'pengeluaran', category: '', description: '', amount: '', date: new Date().toISOString().slice(0,10), relatedParty: '', dueDate: '', isPaid: false, sumberDana: '', sumberDanaName: '' };
+const defaultForm = { type: 'pengeluaran', category: '', description: '', amount: '', date: tanggalLokal(), relatedParty: '', dueDate: '', isPaid: false, sumberDana: '', sumberDanaName: '' };
 
 // Range default halaman keuangan: tanggal 1 s/d akhir bulan ini, lokal.
 // Pakai komponen lokal (y/m/d), bukan toISOString().slice(0,10) — di TZ +7
