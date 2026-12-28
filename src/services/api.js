@@ -120,6 +120,7 @@ const buatProductAPI = (http) => ({
   getHargaRugi:    ()      => http.get('/products/harga-rugi'),
   create:          (d)     => http.post('/products', d),
   import:          (d)     => http.post('/products/import', d),
+  importExcel:     (d)     => http.post('/products/import-excel', d),
   update:          (id, d) => http.put(`/products/${id}`, d),
   delete:          (id)    => http.delete(`/products/${id}`),
   addStock:        (id, d) => http.post(`/products/${id}/add-stock`, d),
@@ -309,6 +310,14 @@ export const fiturAPI = {
   izin:   (peran, izin, nyala)     => api.put('/fitur/izin', { peran, izin, nyala }),
   teks:       ()                   => api.get('/fitur/teks'),
   simpanTeks: (d)                  => api.put('/fitur/teks', d),
+};
+
+// ─── Kategori produk fisik buatan owner ──────────
+export const kategoriAPI = {
+  semua:  ()         => api.get('/kategori-produk'),
+  tambah: (nama)     => api.post('/kategori-produk', { nama }),
+  ubah:   (id, nama) => api.put(`/kategori-produk/${id}`, { nama }),
+  hapus:  (id)       => api.delete(`/kategori-produk/${id}`),
 };
 
 // ─── Transfer antar cabang ───────────────────────

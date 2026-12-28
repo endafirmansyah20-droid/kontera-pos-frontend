@@ -5,13 +5,13 @@ import { Modal, PageHeader, EmptyState, Loader, SearchInput } from '../component
 import {
   Plus, Edit3, Trash2, Package, Search, History,
   AlertTriangle, BarChart2, Loader2, RefreshCw,
-  PackagePlus, Copy, X, Check, Eye, ChevronDown
+  PackagePlus, Copy, FileSpreadsheet, X, Check, Eye, ChevronDown
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ImporProdukModal from '../components/ImporProdukModal';
+import ProdukExcel from '../components/ProdukExcel';
+import KategoriProduk from '../components/KategoriProduk';
 import { useAuth, useFitur } from '../context/AuthContext';
-
-const CATEGORIES = ['semua', 'kartu_perdana', 'voucher_data', 'aksesoris', 'parfum', 'sparepart', 'lainnya'];
 
 const FISIK_CATEGORIES = [
   { value: 'kartu_perdana', label: 'Kartu Perdana' },
@@ -23,7 +23,7 @@ const FISIK_CATEGORIES = [
 ];
 
 const defaultForm = {
-  code: '', name: '', category: 'kartu_perdana', type: 'digital',
+  code: '', name: '', category: 'kartu_perdana', type: 'fisik',
   sellPrice: '', purchasePrice: '', hargaGrosir: '', stock: '', minStock: '',
   provider: '', denomination: '', unit: 'pcs', description: '',
   pointValue: 0, // poin per transaksi produk ini
@@ -63,6 +63,15 @@ export default function StokPage({ cabang = null, daftarCabang = [] }) {
   // Impor produk: hanya untuk Owner yang punya cabang lain
   const cabangLain = cabangId ? daftarCabang.filter(c => c._id !== cabangId) : [];
   const [showImpor, setShowImpor] = useState(false);
+  const [showExcel, setShowExcel] = useState(false); // hanya Owner
+  // Kategori buatan owner: semua peran bisa memilih, hanya owner yang mengatur ('baru' | 'atur')
+  const [kategoriSendiri, setKategoriSendiri] = useState([]);
+  const [aturKategori, setAturKategori] = useState(null);
+  const muatKategori = useCallback(async () => {
+    try { setKategoriSendiri((await apiBiasa.kategoriAPI.semua()).data.data || []); } catch { /* kategori bawaan tetap bisa dipakai */ }
+  }, []);
+  useEffect(() => { muatKategori(); }, [muatKategori]);
+  const pilihanKategori = [...FISIK_CATEGORIES, ...kategoriSendiri.map(k => ({ value: k.nama, label: k.nama }))];
 
   // Produk
   const [products, setProducts] = useState([]);
@@ -195,8 +204,12 @@ const [bataling, setBataling] = useState(false);
     setShowLogsModal(true);
   };
 
+  // Stok tanpa harga modal membuat laba penjualannya salah, jadi wajib diisi bersama
+  const modalKurang = !editProduct && form.type === 'fisik' && Number(form.stock) > 0 && !(Number(form.purchasePrice) > 0);
+
   const handleSave = async () => {
     if (!form.code || !form.name || !form.sellPrice) return toast.error('Lengkapi data!');
+    if (modalKurang) return toast.error('Isi harga modal dulu, karena stok awalnya diisi');
     setSaving(true);
     try {
       const payload = {
@@ -408,6 +421,11 @@ const [bataling, setBataling] = useState(false);
   // Kolom Expired hanya ditampilkan kalau ada barang yang punya tanggal expired
   const adaExpired = displayProducts.some(p => (p.stockBatches || []).some(b => b.remainingQty > 0 && b.expiryDate));
 
+  if (showExcel && cabang) {
+    return <ProdukExcel key={cabangId} cabang={cabang} productAPI={productAPI} kategoriSendiri={kategoriSendiri}
+      onKategoriBaru={muatKategori} onTutup={() => { setShowExcel(false); load(); }} />;
+  }
+
   return (
     <div className="animate-fade-in-up">
       <PageHeader title="Stok Barang" subtitle={cabang ? `Cabang: ${cabang.nama}` : 'Manajemen produk & stok'}
@@ -422,6 +440,7 @@ const [bataling, setBataling] = useState(false);
                 <Copy size={16} /> Impor<span className="hidden sm:inline"> dari Cabang</span>
               </button>
             )}
+            {cabang && <button className="btn btn-outline" onClick={() => setShowExcel(true)}><FileSpreadsheet size={16} /> Excel</button>}
             {isAdmin && <button className="btn btn-primary" onClick={openAdd}><Plus size={16} /> <span className="hidden sm:inline">Tambah </span>Produk</button>}
           </div>
         }
@@ -443,7 +462,8 @@ const [bataling, setBataling] = useState(false);
           <div className="card mb-4 flex flex-col sm:flex-row gap-2 sm:gap-3">
             <SearchInput value={search} onChange={setSearch} placeholder="Cari produk / kode..." className="flex-1" />
             <select className="input w-full sm:w-auto" value={category} onChange={e => setCategory(e.target.value)}>
-              {CATEGORIES.map(c => <option key={c} value={c}>{c === 'semua' ? 'Semua Kategori' : FISIK_CATEGORIES.find(f => f.value === c)?.label || c}</option>)}
+              <option value="semua">Semua Kategori</option>
+              {pilihanKategori.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
             </select>
             <select className="input w-full sm:w-auto" value={sortBy} onChange={e => setSortBy(e.target.value)}>
               <option value="">Urutan Default</option>
@@ -459,14 +479,17 @@ const [bataling, setBataling] = useState(false);
             </button>
           </div>
 
-          {loading ? <Loader /> : products.length === 0 && !search && category === 'semua' && cabangLain.length > 0 ? (
+          {loading ? <Loader /> : products.length === 0 && !search && category === 'semua' && cabang ? (
             <div className="card text-center py-10">
               <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-violet-100 to-purple-100 flex items-center justify-center">
                 <Package size={26} className="text-violet-600" />
               </div>
               <h3 className="text-lg font-bold text-slate-800">Belum ada produk di cabang ini</h3>
-              <p className="text-sm text-slate-600 mt-1 mb-4">Ambil daftar produk dari cabang lain, tidak perlu mengetik satu per satu.</p>
-              <button className="btn btn-primary mx-auto" onClick={() => setShowImpor(true)}><Copy size={16} /> Impor dari Cabang Lain</button>
+              <p className="text-sm text-slate-600 mt-1 mb-4">Masukkan sekaligus dari Excel{cabangLain.length > 0 && ' atau dari cabang lain'}, tidak perlu mengetik satu per satu.</p>
+              <div className="flex flex-wrap gap-2 justify-center">
+                <button className="btn btn-primary" onClick={() => setShowExcel(true)}><FileSpreadsheet size={16} /> Masukkan dari Excel</button>
+                {cabangLain.length > 0 && <button className="btn btn-outline" onClick={() => setShowImpor(true)}><Copy size={16} /> Impor dari Cabang Lain</button>}
+              </div>
             </div>
           ) : (
             <>
@@ -737,7 +760,11 @@ const [bataling, setBataling] = useState(false);
             </div>
             <div>
               <label className="label">Tipe *</label>
-              <select className="input" value={form.type} onChange={e => F('type', e.target.value)}>
+              <select className="input" value={form.type} onChange={e => {
+                const type = e.target.value;
+                // Kategori buatan sendiri hanya untuk produk fisik
+                setForm(f => ({ ...f, type, category: type !== 'fisik' && kategoriSendiri.some(k => k.nama === f.category) ? 'lainnya' : f.category }));
+              }}>
                 <option value="fisik">Fisik</option>
                 <option value="digital">Digital</option>
                 <option value="jasa">Jasa</option>
@@ -750,10 +777,15 @@ const [bataling, setBataling] = useState(false);
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="label">Kategori</label>
-              <select className="input" value={form.category} onChange={e => F('category', e.target.value)}>
-                {FISIK_CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+              <div className="flex items-baseline justify-between gap-2">
+                <label className="label" htmlFor="kategori-produk">Kategori</label>
+                {cabang && form.type === 'fisik' && <button type="button" className="text-xs font-bold text-blue-700 px-1 py-2 -my-2" onClick={() => setAturKategori('atur')}>Atur</button>}
+              </div>
+              <select id="kategori-produk" className="input" value={form.category} onChange={e => (e.target.value === '+' ? setAturKategori('baru') : F('category', e.target.value))}>
+                {(form.type === 'fisik' ? pilihanKategori : FISIK_CATEGORIES).map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+                {cabang && form.type === 'fisik' && <option value="+">+ Kategori baru</option>}
               </select>
+              {cabang && form.type !== 'fisik' && <p className="text-xs text-slate-600 mt-1">Kategori baru hanya untuk tipe Fisik.</p>}
             </div>
             <div>
               <label className="label">Provider</label>
@@ -769,11 +801,12 @@ const [bataling, setBataling] = useState(false);
               </div>
             </div>
             {(izin.modal || !editProduct) && <div>
-              <label className="label">Harga Modal (Rp)</label>
+              <label className="label">Harga Modal (Rp){modalKurang && ' *'}</label>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-semibold pointer-events-none">Rp</span>
-                <input className="input pl-10" inputMode="numeric" placeholder="0" value={formatDisp(form.purchasePrice)} onChange={e => F('purchasePrice', e.target.value.replace(/\D/g, ''))} />
+                <input className="input pl-10" inputMode="numeric" placeholder="0" value={formatDisp(form.purchasePrice)} onChange={e => F('purchasePrice', e.target.value.replace(/\D/g, ''))} aria-invalid={modalKurang} style={modalKurang ? { borderColor: '#dc2626' } : undefined} />
               </div>
+              {modalKurang && <p className="text-xs font-semibold text-red-700 dark:text-red-400 mt-1">Wajib, karena stok awal diisi.</p>}
             </div>}
           </div>
           {fitur.grosir && form.type === 'fisik' && (
@@ -788,8 +821,8 @@ const [bataling, setBataling] = useState(false);
           {form.type === 'fisik' && (
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="label">Stok Awal</label>
-                <input className="input" type="number" min="0" placeholder="0" value={form.stock} onChange={e => F('stock', e.target.value)} />
+                <label className="label">{editProduct ? 'Stok' : 'Stok Awal'}</label>
+                <input className="input" type="number" min="0" placeholder="0" value={form.stock} disabled={!!editProduct} onChange={e => F('stock', e.target.value)} />
               </div>
               <div>
                 <label className="label">Min. Stok</label>
@@ -806,6 +839,7 @@ const [bataling, setBataling] = useState(false);
               </div>
             </div>
           )}
+          {editProduct && form.type === 'fisik' && <p className="text-xs text-slate-600 dark:text-slate-300 -mt-1">Stok tidak diubah di sini. Pakai Input Pembelian atau tombol Tambah Stok di daftar barang.</p>}
           {/* Poin per transaksi */}
           {fitur.poin && <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3">
             <label className="label">⭐ Poin per Transaksi</label>
@@ -831,6 +865,16 @@ const [bataling, setBataling] = useState(false);
           </button>
         </div>
       </Modal>
+
+      {aturKategori && (
+        <KategoriProduk awal={aturKategori} daftar={kategoriSendiri} onClose={() => setAturKategori(null)}
+          onDibuat={async (k) => { await muatKategori(); F('category', k.nama); setAturKategori(null); }}
+          onBerubah={async (lama, baru) => {
+            await muatKategori();
+            setForm(f => (f.category === lama ? { ...f, category: baru || 'lainnya' } : f));
+            if (category === lama) setCategory(baru || 'semua'); else load();
+          }} />
+      )}
 
       {/* ── Modal: Tambah Stok ── */}
       <Modal open={showStockModal} onClose={() => setShowStockModal(false)} title={`Tambah Stok: ${selectedProduct?.name}`} size="sm">
