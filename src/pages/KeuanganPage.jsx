@@ -1241,8 +1241,9 @@ export default function KeuanganPage() {
       return toast.error('Pilih akun tujuan pembayaran!');
     setBayarLoading(bayarTx._id);
     try {
-      await transactionAPI.bayarHutang(bayarTx._id, { metode: bayarMetode, akunId: bayarAkunId });
-      toast.success(`Hutang ${bayarTx.invoiceNumber} berhasil dilunasi! ✅`);
+      const { data } = await transactionAPI.bayarHutang(bayarTx._id, { metode: bayarMetode, akunId: bayarAkunId });
+      if (data.sudahLunas) toast(data.message, { icon: 'ℹ️', duration: 6000 });
+      else toast.success(`Hutang ${bayarTx.invoiceNumber} berhasil dilunasi! ✅`);
       setShowBayarModal(false);
       setBayarTx(null);
       loadHutang();

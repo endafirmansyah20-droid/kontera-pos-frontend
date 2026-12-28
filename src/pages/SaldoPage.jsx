@@ -532,8 +532,8 @@ export default function SaldoPage({ cabang = null }) {
                             Fee/Jasa: {formatRupiah(item.sellPrice * (item.quantity || 1) + (item.cashback || 0))}
                           </p>
                         ) : izin.laba && (
-                          <p className={`text-xs font-bold mt-1 ${((item.sellPrice * (item.quantity||1) - (item.modalAmount || item.purchasePrice || 0) * (item.quantity||1)) + (item.cashback || 0)) >= 0 ? 'text-green-600' : 'text-red-500'}`}>
-                            Laba: {formatRupiah((item.sellPrice * (item.quantity||1) - (item.modalAmount || item.purchasePrice || 0) * (item.quantity||1)) + (item.cashback || 0))}
+                          <p className={`text-xs font-bold mt-1 ${((item.sellPrice - (item.modalAmount || item.purchasePrice || 0) + (item.cashback || 0)) * (item.quantity || 1)) >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+                            Laba: {formatRupiah((item.sellPrice - (item.modalAmount || item.purchasePrice || 0) + (item.cashback || 0)) * (item.quantity || 1))}
                           </p>
                         )}
                       </div>
