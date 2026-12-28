@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Mail, MessageCircle } from 'lucide-react';
 import { Kanopi } from '../components/TokoKontera';
+import { HARGA_AWAL, HARGA_TAMBAH, rpHarga } from '../utils/harga';
 import './LandingPage.css';
 import './DokumenPage.css';
 
@@ -9,6 +10,10 @@ import './DokumenPage.css';
 // kalau data yang disimpan atau layanan yang dipakai berubah, perbarui juga di sini berikut TANGGAL.
 const TANGGAL = { privasi: '27 Desember 2026', syarat: '28 Desember 2026', refund: '28 Desember 2026' };
 const EMAIL = 'konterapos@gmail.com';
+// Halaman Kontak: iPaymu mencocokkan alamat dan nomor ini dengan yang terdaftar di akunnya.
+// Kalau salah satunya berubah, samakan juga di iPaymu.
+const ALAMAT = 'Jl. Suka Jaya, RT 008/RW 003, Desa Anggadita, Kec. Klari, Kab. Karawang';
+const TELEPON = { teks: '0812-8813-2147', wa: '6281288132147' };
 const PESAN_REFUND = 'Halo KonterA, saya ingin mengajukan pengembalian uang langganan.\n\nNama toko:\nUsername:\nTanggal dan jumlah bayar:\nAlasan:\n\nBukti bayar saya lampirkan.';
 const PESAN_HAPUS = 'Halo KonterA, saya ingin menghapus akun.\n\nNama toko:\nUsername:\nEmail yang terdaftar:';
 const surel = <a href={`mailto:${EMAIL}`}>{EMAIL}</a>;
@@ -187,11 +192,85 @@ function Hapus() {
   </>;
 }
 
+function Tanya() {
+  return <>
+    <p>Jawaban untuk hal yang sering ditanyakan pemilik konter sebelum dan sesudah memakai KonterA. Belum ketemu jawabannya? Buka halaman <Link to="/kontak">Kontak</Link>.</p>
+
+    <h2>Tentang KonterA</h2>
+    <h3>KonterA itu apa?</h3>
+    <p>Aplikasi kasir dan pencatatan untuk konter pulsa dan servis HP. Di dalamnya ada kasir, stok, saldo, servis HP, kas, laporan, dan absensi karyawan. KonterA tidak menjual pulsa dan tidak menyimpan uang Anda.</p>
+    <h3>Bisa dipakai di perangkat apa?</h3>
+    <p>Di HP, laptop, dan komputer lewat browser, atau lewat aplikasi Android. Cetak struk Bluetooth memakai aplikasi Android.</p>
+
+    <h2>Mendaftar dan berlangganan</h2>
+    <h3>Bagaimana cara mulai memakai?</h3>
+    <ol>
+      <li>Buka halaman <Link to="/daftar">Daftar</Link>, lalu isi nama toko dan akun Anda.</li>
+      <li>Masuk, lalu tambahkan barang, harga, dan saldo awal.</li>
+      <li>Mulai berjualan. Semua fitur gratis selama 30 hari.</li>
+    </ol>
+    <h3>Berapa harganya?</h3>
+    <p>{rpHarga(HARGA_AWAL)} sebulan untuk satu cabang, sudah termasuk semua fitur dan karyawan. Setiap tambah cabang, tambah {rpHarga(HARGA_TAMBAH)} sebulan. Jadi 2 cabang {rpHarga(HARGA_AWAL + HARGA_TAMBAH)}, dalam satu tagihan.</p>
+    <h3>Apakah ada barang yang dikirim?</h3>
+    <p>Tidak ada. KonterA adalah layanan online, jadi tidak ada barang yang dikirim dan tidak ada ongkos kirim. Setelah langganan aktif, toko Anda langsung bisa dipakai.</p>
+
+    <h2>Pembayaran</h2>
+    <h3>Bagaimana cara membayar langganan?</h3>
+    <p>Masuk sebagai pemilik toko, buka menu Cabang, lalu buka tagihannya. Pembayaran dilakukan lewat transfer bank, atau QRIS bila tersedia.</p>
+    <h3>Kapan langganan aktif setelah dibayar?</h3>
+    <p>Pembayaran QRIS berlaku otomatis begitu uangnya masuk. Transfer bank berlaku setelah kami konfirmasi.</p>
+    <h3>Apakah ada tagihan otomatis?</h3>
+    <p>Tidak. Kami tidak meminta data kartu dan tidak memotong uang Anda. Anda membayar sendiri setiap kali memperpanjang.</p>
+    <h3>Kalau salah bayar, apakah uangnya kembali?</h3>
+    <p>Bisa, misalnya kalau terbayar dua kali atau jumlahnya kelebihan. Syarat, cara, dan lamanya ada di halaman <Link to="/pengembalian-uang">Pengembalian uang</Link>.</p>
+
+    <h2>Berhenti dan data toko</h2>
+    <h3>Bagaimana cara berhenti berlangganan?</h3>
+    <p>Cukup tidak memperpanjang. Toko tetap bisa dipakai sampai masa aktifnya habis.</p>
+    <h3>Apakah data toko saya aman?</h3>
+    <p>Data dikirim lewat sambungan terenkripsi, tiap akun dibatasi sesuai perannya, dan data dicadangkan setiap hari. Penjelasan lengkapnya ada di <Link to="/kebijakan-privasi">Kebijakan Privasi</Link>.</p>
+    <h3>Bisa minta akun dihapus?</h3>
+    <p>Bisa, lewat halaman <Link to="/hapus-akun">Hapus akun</Link>.</p>
+  </>;
+}
+
+function Kontak() {
+  return <>
+    <p>Hubungi kami untuk pertanyaan soal pendaftaran, langganan, pembayaran, atau kendala saat memakai aplikasi.</p>
+    <dl className="kontak">
+      <div><dt>Nama usaha</dt><dd>KonterA, aplikasi kasir untuk konter pulsa dan servis HP</dd></div>
+      <div><dt>Alamat</dt><dd>{ALAMAT}</dd></div>
+      <div><dt>Telepon dan WhatsApp</dt><dd><a href={`tel:+${TELEPON.wa}`}>{TELEPON.teks}</a></dd></div>
+      <div><dt>Email</dt><dd>{surel}</dd></div>
+      <div><dt>Website</dt><dd><a href="https://kontera.id">kontera.id</a></dd></div>
+    </dl>
+    <div className="aksi">
+      <a className="tombol k" href={`https://wa.me/${TELEPON.wa}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={19} aria-hidden="true" />Tanya lewat WhatsApp</a>
+      <a className="tombol o" href={`mailto:${EMAIL}`}><Mail size={19} aria-hidden="true" />Kirim email</a>
+    </div>
+
+    <h2>Sebelum menghubungi</h2>
+    <ul>
+      <li>Untuk soal akun atau pembayaran, sebutkan nama toko dan username Anda.</li>
+      <li>Jangan pernah mengirim password, PIN, atau kode OTP. Kami tidak pernah memintanya.</li>
+      <li>Banyak jawaban sudah ada di halaman <Link to="/tanya-jawab">Tanya jawab</Link>.</li>
+    </ul>
+  </>;
+}
+
+const KETERANGAN = {
+  hapus:  'Untuk pemilik toko yang memakai aplikasi KonterA',
+  tanya:  'Seputar aplikasi, langganan, dan pembayaran KonterA',
+  kontak: 'Kami siap membantu pemilik konter',
+};
+
 const DOKUMEN = {
   privasi: ['Kebijakan Privasi', '/kebijakan-privasi', Privasi],
   syarat:  ['Syarat dan Ketentuan', '/syarat-ketentuan', Syarat],
   refund:  ['Pengembalian uang', '/pengembalian-uang', Refund],
   hapus:   ['Hapus akun', '/hapus-akun', Hapus],
+  tanya:   ['Tanya jawab', '/tanya-jawab', Tanya],
+  kontak:  ['Kontak', '/kontak', Kontak],
 };
 
 export default function DokumenPage({ jenis }) {
@@ -215,7 +294,7 @@ export default function DokumenPage({ jenis }) {
           <button type="button" className="kembali" onClick={kembali}><ArrowLeft size={18} aria-hidden="true" />Kembali</button>
         </div>
         <h1>{judul}</h1>
-        <p className="tgl">{jenis === 'hapus' ? 'Untuk pemilik toko yang memakai aplikasi KonterA' : `Berlaku sejak ${TANGGAL[jenis]}`}</p>
+        <p className="tgl">{KETERANGAN[jenis] || `Berlaku sejak ${TANGGAL[jenis]}`}</p>
         <nav className="pilih" aria-label="Dokumen KonterA">
           {Object.entries(DOKUMEN).map(([k, [teks, ke]]) => <Link key={k} to={ke} replace aria-current={k === jenis ? 'page' : undefined}>{teks}</Link>)}
         </nav>

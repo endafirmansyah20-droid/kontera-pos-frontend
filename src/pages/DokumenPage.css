@@ -10,6 +10,12 @@
 .dok-kontera .pilih a { display:inline-flex; align-items:center; min-height:44px; padding:0 15px; border-radius:12px; background:#fff; border:1.5px solid var(--garis); font-size:15px; font-weight:600; text-decoration:none; }
 .dok-kontera .pilih a[aria-current] { background:var(--biru); border-color:var(--biru); color:#fff; }
 .dok-kontera h2 { font-size:24px; line-height:1.2; margin:36px 0 10px; }
+.dok-kontera h3 { font-size:18px; line-height:1.35; font-weight:700; margin:22px 0 4px; }
+.dok-kontera .kontak { margin:22px 0; border:1.5px solid var(--garis); border-radius:16px; background:#fff; overflow:hidden; }
+.dok-kontera .kontak div { padding:14px 18px; }
+.dok-kontera .kontak div + div { border-top:1.5px solid var(--garis); }
+.dok-kontera .kontak dt { font-size:14px; color:var(--redup); }
+.dok-kontera .kontak dd { margin:2px 0 0; font-size:17px; line-height:1.5; font-weight:600; overflow-wrap:anywhere; }
 .dok-kontera p, .dok-kontera li { font-size:16.5px; line-height:1.7; }
 .dok-kontera p + p { margin-top:10px; }
 .dok-kontera ul, .dok-kontera ol { padding-left:22px; margin:10px 0; }

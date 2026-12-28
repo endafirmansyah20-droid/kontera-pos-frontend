@@ -5,6 +5,7 @@ import {
   BarChart3, Award, Printer, Download, Pointer, Store,
 } from 'lucide-react';
 import { Kanopi } from '../components/TokoKontera';
+import { HARGA_AWAL, HARGA_TAMBAH, rpHarga as rp } from '../utils/harga';
 import './LandingPage.css';
 
 /* Halaman depan kontera.id untuk pengunjung yang belum login.
@@ -12,10 +13,6 @@ import './LandingPage.css';
 
 const APK_URL = '/downloads/konterapos.apk';
 const MAKS_CABANG = 12;
-// Harga di halaman ini saja. Tagihan di aplikasi diatur superadmin.
-const HARGA_AWAL = 35000;
-const HARGA_TAMBAH = 10000;
-const rp = (x) => `Rp${x.toLocaleString('id-ID')}`;
 
 const PRODUK = [
   { nama: 'Pulsa Telkomsel 10rb', harga: 12000, laba: 1500,  warna: '#e0261b' },
@@ -278,6 +275,8 @@ export default function LandingPage() {
           <Link to="/kebijakan-privasi">Kebijakan privasi</Link>
           <Link to="/syarat-ketentuan">Syarat dan ketentuan</Link>
           <Link to="/pengembalian-uang">Pengembalian uang</Link>
+          <Link to="/tanya-jawab">Tanya jawab</Link>
+          <Link to="/kontak">Kontak</Link>
           <a href="https://wa.me/6288210152625" target="_blank" rel="noreferrer">WhatsApp 0882-1015-2625</a>
           <a href="mailto:konterapos@gmail.com">konterapos@gmail.com</a>
         </div>

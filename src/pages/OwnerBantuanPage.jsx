@@ -380,6 +380,8 @@ export default function OwnerBantuanPage() {
           <Link to="/kebijakan-privasi" className="btn btn-outline">Kebijakan privasi</Link>
           <Link to="/syarat-ketentuan" className="btn btn-outline">Syarat dan ketentuan</Link>
           <Link to="/pengembalian-uang" className="btn btn-outline">Pengembalian uang</Link>
+          <Link to="/tanya-jawab" className="btn btn-outline">Tanya jawab</Link>
+          <Link to="/kontak" className="btn btn-outline">Kontak</Link>
           <Link to="/hapus-akun" className="btn btn-outline">Hapus akun</Link>
         </div>
       </GradientPanel>

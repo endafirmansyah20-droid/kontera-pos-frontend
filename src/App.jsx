@@ -157,6 +157,8 @@ function AppRoutes() {
       <Route path="/syarat-ketentuan"  element={<DokumenPage jenis="syarat" />} />
       <Route path="/pengembalian-uang" element={<DokumenPage jenis="refund" />} />
       <Route path="/hapus-akun"        element={<DokumenPage jenis="hapus" />} />
+      <Route path="/tanya-jawab"       element={<DokumenPage jenis="tanya" />} />
+      <Route path="/kontak"            element={<DokumenPage jenis="kontak" />} />
       <Route path="/daftar"        element={<PublicRoute><RegisterPage /></PublicRoute>} />
       <Route path="/onboarding"    element={<OnboardingPage />} />
       <Route path="/owner"         element={<OwnerRoute><OwnerDashboardPage /></OwnerRoute>} />
