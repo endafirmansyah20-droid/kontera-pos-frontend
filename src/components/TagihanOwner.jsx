@@ -1,7 +1,5 @@
 import React from 'react';
-import { Copy, Receipt } from 'lucide-react';
-import toast from 'react-hot-toast';
-import { Modal } from './UI';
+import { Receipt } from 'lucide-react';
 
 // Satu tagihan untuk semua cabang owner. Hitungannya dari server (backend: utils/tagihan.js).
 export const rp = (n) => `Rp\u00a0${Number(n || 0).toLocaleString('id-ID')}`;
@@ -20,25 +18,26 @@ function keterangan(t) {
   return `Jatuh tempo ${tglPanjang(t.tanggal)}.`;
 }
 
+export const tagihanMendesak = (t) => ['menunggu', 'lewat', 'hampir'].includes(t.keadaan);
+export const barisTagihan = (t) => ditagih(t).map(c => ({ c, kali: c.bulanKurang + t.minBulan })).filter(r => r.kali > 0)
+  .map(({ c, kali }) => ({ nama: c.nama + (kali > 1 ? ` (${kali} bulan)` : ''), jumlah: c.harga * kali }));
+
 function Rincian({ t }) {
   return (
     <ul className="text-sm text-slate-700 space-y-1.5">
-      {ditagih(t).filter(c => !susulan(t) || c.bulanKurang > 0).map(c => {
-        const kali = c.bulanKurang + t.minBulan;
-        return (
-          <li key={c.cabang} className="flex justify-between gap-3">
-            <span className="min-w-0 break-words">{c.nama}{kali > 1 && ` (${kali} bulan)`}</span>
-            <b className="whitespace-nowrap text-slate-800">{rp(c.harga * kali)}</b>
-          </li>
-        );
-      })}
+      {barisTagihan(t).map((r, i) => (
+        <li key={i} className="flex justify-between gap-3">
+          <span className="min-w-0 break-words">{r.nama}</span>
+          <b className="whitespace-nowrap text-slate-800">{rp(r.jumlah)}</b>
+        </li>
+      ))}
     </ul>
   );
 }
 
 export function KartuTagihan({ tagihan: t, onBayar }) {
   if (!t || !ditagih(t).length) return null;
-  const mendesak = ['menunggu', 'lewat', 'hampir'].includes(t.keadaan);
+  const mendesak = tagihanMendesak(t);
   return (
     <section className="rounded-2xl bg-white shadow-md p-4 sm:p-5 mb-4 grid gap-4 sm:grid-cols-2">
       <div className="flex flex-col items-start">
@@ -52,33 +51,6 @@ export function KartuTagihan({ tagihan: t, onBayar }) {
         <Rincian t={t} />
       </div>
     </section>
-  );
-}
-
-export function ModalBayarTagihan({ tagihan: t, rekening, onClose }) {
-  const salin = (no) => navigator.clipboard.writeText(no).then(() => toast.success('Nomor rekening disalin'), () => toast.error('Gagal menyalin'));
-  return (
-    <Modal open onClose={onClose} title="Cara bayar">
-      <div className="rounded-2xl bg-blue-600 text-white text-center p-4 mb-4">
-        <p className="text-3xl font-black">{rp(t.jumlah)}</p>
-        <p className="text-sm mt-0.5">{susulan(t) ? 'Susulan sampai tanggal tagihan berikutnya' : `1 bulan untuk ${t.jumlahCabang} cabang`}</p>
-      </div>
-      <Rincian t={t} />
-      <p className="text-sm text-slate-600 my-4">Transfer ke salah satu rekening ini, lalu kirim buktinya lewat WhatsApp. Kami konfirmasi dalam 1x24 jam.</p>
-      <div className="space-y-2.5 mb-4">
-        {(rekening || []).map(r => (
-          <div key={r.bank} className="flex items-center justify-between gap-3 border border-slate-200 rounded-xl p-3">
-            <div className="min-w-0">
-              <p className="font-bold text-slate-700 text-sm">{r.bank}</p>
-              <p className="text-lg font-mono font-black text-blue-700 break-all">{r.no}</p>
-              <p className="text-xs text-slate-600">a.n. {r.nama}</p>
-            </div>
-            <button type="button" onClick={() => salin(r.no)} aria-label={`Salin nomor ${r.bank}`} className="p-3 bg-slate-100 hover:bg-slate-200 rounded-xl"><Copy size={16} className="text-slate-600" /></button>
-          </div>
-        ))}
-      </div>
-      <button type="button" onClick={onClose} className="btn btn-primary w-full justify-center">Mengerti</button>
-    </Modal>
   );
 }
 

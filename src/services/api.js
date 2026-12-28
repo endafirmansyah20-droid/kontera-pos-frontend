@@ -187,12 +187,18 @@ export const reportAPI = {
 };
 
 // ─── Backup ──────────────────────────────
+// ─── Bayar langganan KonterA (owner) ─────
+export const pembayaranAPI = {
+  buatQris:  () => api.post('/pembayaran/qris'),
+  lihatQris: (nomor) => api.get(`/pembayaran/qris/${encodeURIComponent(nomor)}`),
+};
 export const superadminAPI = {
   dashboard:  () => api.get('/superadmin/dashboard'),
   pelanggan:  () => api.get('/superadmin/pelanggan'),
   langganan:  () => api.get('/superadmin/langganan'),
   konfirmasi: (id, d) => api.put(`/owner/subscriptions/${id}/konfirmasi`, d),
   gratis:     (id) => api.put(`/superadmin/langganan/${id}/gratis`),
+  qrisDitangani: (id) => api.put(`/superadmin/qris/${id}/ditangani`),
   harga:      () => api.get('/superadmin/harga'),
   ubahHarga:  (d) => api.put('/superadmin/harga', d),
   kapasitas:  () => api.get('/superadmin/kapasitas'),

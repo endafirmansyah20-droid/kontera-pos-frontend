@@ -55,7 +55,7 @@ const FAQ = [
   },
   {
     q: 'Berapa biaya langganannya?',
-    a: 'Toko baru gratis 30 hari. Setelah itu Rp35.000/bulan untuk cabang pertama, dan setiap tambah cabang Rp10.000/bulan. Semua cabang ditagih jadi satu di tanggal yang sama. Cabang yang ditambah di tengah bulan langsung bisa dipakai, biayanya ikut tagihan berikutnya. Selama masa gratis Anda bisa punya 2 cabang; kalau mau lebih, bayar dulu dan sisa hari gratisnya tidak hangus. Tagihan dan nomor rekeningnya ada di menu Cabang.',
+    a: 'Toko baru gratis 30 hari. Setelah itu Rp35.000/bulan untuk cabang pertama, dan setiap tambah cabang Rp10.000/bulan. Semua cabang ditagih jadi satu di tanggal yang sama. Cabang yang ditambah di tengah bulan langsung bisa dipakai, biayanya ikut tagihan berikutnya. Selama masa gratis Anda bisa punya 2 cabang; kalau mau lebih, bayar dulu dan sisa hari gratisnya tidak hangus. Untuk membayar, buka menu Cabang lalu tekan tombol bayar di kartu tagihan. QRIS (bila tersedia) langsung aktif setelah lunas, transfer bank dikonfirmasi dalam 1x24 jam.',
   },
 ];
 
@@ -379,6 +379,7 @@ export default function OwnerBantuanPage() {
         <div className="flex flex-wrap gap-2">
           <Link to="/kebijakan-privasi" className="btn btn-outline">Kebijakan privasi</Link>
           <Link to="/syarat-ketentuan" className="btn btn-outline">Syarat dan ketentuan</Link>
+          <Link to="/pengembalian-uang" className="btn btn-outline">Pengembalian uang</Link>
           <Link to="/hapus-akun" className="btn btn-outline">Hapus akun</Link>
         </div>
       </GradientPanel>

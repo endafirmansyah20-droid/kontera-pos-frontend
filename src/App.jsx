@@ -17,6 +17,7 @@ import LupaPasswordPage from './pages/LupaPasswordPage';
 import RegisterPage from './pages/RegisterPage';
 import OwnerDashboardPage from './pages/OwnerDashboardPage';
 import OwnerCabangPage from './pages/OwnerCabangPage';
+import OwnerBayarPage from './pages/OwnerBayarPage';
 import OwnerCabangDetailPage from './pages/OwnerCabangDetailPage';
 import OwnerKaryawanPage from './pages/OwnerKaryawanPage';
 import OwnerKaryawanDetailPage from './pages/OwnerKaryawanDetailPage';
@@ -154,12 +155,14 @@ function AppRoutes() {
       <Route path="/masuk-google"  element={<MasukGooglePage />} />
       <Route path="/kebijakan-privasi" element={<DokumenPage jenis="privasi" />} />
       <Route path="/syarat-ketentuan"  element={<DokumenPage jenis="syarat" />} />
+      <Route path="/pengembalian-uang" element={<DokumenPage jenis="refund" />} />
       <Route path="/hapus-akun"        element={<DokumenPage jenis="hapus" />} />
       <Route path="/daftar"        element={<PublicRoute><RegisterPage /></PublicRoute>} />
       <Route path="/onboarding"    element={<OnboardingPage />} />
       <Route path="/owner"         element={<OwnerRoute><OwnerDashboardPage /></OwnerRoute>} />
       <Route path="/owner/modal-harian" element={<OwnerRoute><OwnerModalHarianPage /></OwnerRoute>} />
       <Route path="/owner/cabang"  element={<OwnerRoute><OwnerCabangPage /></OwnerRoute>} />
+      <Route path="/owner/cabang/bayar" element={<OwnerRoute><OwnerBayarPage /></OwnerRoute>} />
       <Route path="/owner/cabang/:id" element={<OwnerRoute><OwnerCabangDetailPage /></OwnerRoute>} />
       <Route path="/owner/karyawan" element={<OwnerRoute><OwnerKaryawanPage /></OwnerRoute>} />
       <Route path="/owner/karyawan/:cashierId" element={<OwnerRoute><OwnerKaryawanDetailPage /></OwnerRoute>} />

@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { ConfirmDialog, Modal } from '../components/UI';
 import KartuCabang from '../components/KartuCabang';
 import useKartuSim from '../hooks/useKartuSim';
-import { BiayaCabangBaru, KartuTagihan, ModalBayarTagihan, rp } from '../components/TagihanOwner';
+import { BiayaCabangBaru, KartuTagihan, rp } from '../components/TagihanOwner';
 
 // Class untuk input di modal (light) — biarkan konsisten dengan modal existing.
 const inputCls = "w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition";
@@ -23,12 +23,12 @@ export default function OwnerCabangPage() {
   const [loading, setLoading]   = useState(true);
   const kartuSim = useKartuSim(kartuSimAPI);
   const [showAdd, setShowAdd]   = useState(false);
-  const [showPay, setShowPay]   = useState(false);
   const [matikan, setMatikan]   = useState(null);
   const [form, setForm]         = useState({ namaCabang: '', alamat: '', telepon: '' });
   const [saving, setSaving]     = useState(false);
   const [search, setSearch]     = useState('');
   const [sortBy, setSortBy]     = useState('nama');
+  const keBayar = () => navigate('/owner/cabang/bayar');
   const harga = data?.hargaPerCabang || 10000; // harga menambah cabang, diatur superadmin
 
   const refresh = useCallback(async () => {
@@ -88,7 +88,7 @@ export default function OwnerCabangPage() {
       setShowAdd(false);
       setForm({ namaCabang: '', alamat: '', telepon: '' });
       await refresh();
-      if (res.data?.cara === 'bayar') setShowPay(true);
+      if (res.data?.cara === 'bayar') keBayar();
     } catch (err) { toast.error(err.response?.data?.message || 'Gagal'); }
     finally { setSaving(false); }
   };
@@ -102,7 +102,7 @@ export default function OwnerCabangPage() {
       await refresh();
     } catch (err) {
       const d = err.response?.data;
-      if (!currentlyActive && d?.kode === 'PERLU_BAYAR') { await refresh(); setShowPay(true); }
+      if (!currentlyActive && d?.kode === 'PERLU_BAYAR') { await refresh(); keBayar(); }
       else toast.error(d?.message || 'Gagal mengubah cabang');
     } finally { setSaving(false); }
   };
@@ -138,7 +138,7 @@ export default function OwnerCabangPage() {
         {sisaSlot > 0 && <button type="button" onClick={() => setShowAdd(true)} className="btn btn-primary shrink-0"><Plus size={16} /> Tambah Cabang</button>}
       </div>
 
-      <KartuTagihan tagihan={data?.tagihan} onBayar={() => setShowPay(true)} />
+      <KartuTagihan tagihan={data?.tagihan} onBayar={() => keBayar()} />
 
       {/* ── Search + Sort ── */}
       <div className="flex gap-2 mb-4 flex-wrap">
@@ -183,7 +183,7 @@ export default function OwnerCabangPage() {
             <KartuCabang key={c._id} c={c} proses={saving} kartuSim={kartuSim?.filter(k => k.cabang === c._id)}
               onOpen={() => navigate(`/owner/cabang/${c._id}`)}
               onToggle={(cab, menyala) => (menyala ? setMatikan(cab) : handleToggle(cab, false))}
-              onBayar={() => setShowPay(true)}
+              onBayar={() => keBayar()}
               onBatal={batalkan} />
           ))}
         </div>
@@ -204,13 +204,12 @@ export default function OwnerCabangPage() {
           <div className="flex gap-2 pt-1">
             <button type="button" onClick={() => setShowAdd(false)} className="btn btn-outline flex-1 justify-center">Batal</button>
             {data?.tambah?.cara === 'tolak'
-              ? <button type="button" onClick={() => { setShowAdd(false); setShowPay(true); }} className="btn btn-primary flex-1 justify-center">Lihat cara bayar</button>
+              ? <button type="button" onClick={() => { setShowAdd(false); keBayar(); }} className="btn btn-primary flex-1 justify-center">Lihat cara bayar</button>
               : <button type="button" onClick={handleTambahCabang} disabled={saving} className="btn btn-primary flex-1 justify-center">{saving ? 'Memproses...' : 'Buat cabang'}</button>}
           </div>
         </div>
       </Modal>
 
-      {showPay && data?.tagihan && <ModalBayarTagihan tagihan={data.tagihan} rekening={data.rekening} onClose={() => setShowPay(false)} />}
       <ConfirmDialog open={!!matikan} onClose={() => setMatikan(null)} onConfirm={() => handleToggle(matikan, true)} loading={saving}
         title={`Nonaktifkan ${matikan?.nama}?`} message="Cabang tidak ikut dihitung di tagihan berikutnya. Kalau dinyalakan lagi setelah masanya lewat, cabang ini perlu dibayar dulu." />
     </div>

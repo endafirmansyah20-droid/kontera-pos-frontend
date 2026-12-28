@@ -114,6 +114,7 @@ const OWNER_TITLE_MAP = {
   '/owner':           'Dashboard Owner',
   '/owner/modal-harian': 'Modal Harian',
   '/owner/cabang':    'Cabang',
+  '/owner/cabang/bayar': 'Bayar Langganan',
   '/owner/karyawan':  'Karyawan',
   '/owner/absensi':   'Absensi Karyawan',
   '/owner/transaksi': 'Transaksi',

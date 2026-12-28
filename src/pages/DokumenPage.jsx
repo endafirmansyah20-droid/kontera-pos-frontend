@@ -7,8 +7,9 @@ import './DokumenPage.css';
 
 // Halaman publik yang diminta Google Play. Isinya harus sesuai dengan yang benar-benar dilakukan aplikasi:
 // kalau data yang disimpan atau layanan yang dipakai berubah, perbarui juga di sini berikut TANGGAL.
-const TANGGAL = '27 Desember 2026';
+const TANGGAL = { privasi: '27 Desember 2026', syarat: '28 Desember 2026', refund: '28 Desember 2026' };
 const EMAIL = 'konterapos@gmail.com';
+const PESAN_REFUND = 'Halo KonterA, saya ingin mengajukan pengembalian uang langganan.\n\nNama toko:\nUsername:\nTanggal dan jumlah bayar:\nAlasan:\n\nBukti bayar saya lampirkan.';
 const PESAN_HAPUS = 'Halo KonterA, saya ingin menghapus akun.\n\nNama toko:\nUsername:\nEmail yang terdaftar:';
 const surel = <a href={`mailto:${EMAIL}`}>{EMAIL}</a>;
 const wa = <a href="https://wa.me/6288210152625" target="_blank" rel="noopener noreferrer">0882-1015-2625</a>;
@@ -89,10 +90,11 @@ function Syarat() {
       <li>Semua cabang ditagih jadi satu setiap bulan. Cabang yang ditambah di tengah masa langganan langsung bisa dipakai, dan biayanya mulai dihitung di bulan langganan berikutnya.</li>
       <li>Selama masa gratis, satu akun bisa memakai paling banyak 2 cabang. Cabang berikutnya aktif setelah pembayaran, dan sisa hari gratis tidak hangus.</li>
       <li>Cabang yang dinonaktifkan tidak ikut ditagih. Untuk memakainya lagi setelah masanya lewat, biaya cabang itu dibayar dulu.</li>
-      <li>Pembayaran dilakukan lewat transfer. Masa langganan mulai berlaku setelah pembayaran kami konfirmasi.</li>
+      <li>Pembayaran dilakukan lewat transfer bank, atau QRIS bila tersedia. Pembayaran QRIS berlaku otomatis begitu uangnya masuk, sedangkan transfer berlaku setelah kami konfirmasi.</li>
       <li>Harga dapat berubah. Harga baru berlaku untuk pembayaran berikutnya, bukan untuk masa yang sudah dibayar.</li>
       <li>Kalau langganan tidak diperpanjang, toko dapat dinonaktifkan setelah kami beri tahu.</li>
       <li>Anda bisa berhenti kapan saja dengan tidak memperpanjang.</li>
+      <li>Kapan uang langganan bisa dikembalikan dijelaskan di halaman <Link to="/pengembalian-uang">Pengembalian uang</Link>.</li>
     </ul>
 
     <h2>Tanggung jawab Anda</h2>
@@ -116,6 +118,40 @@ function Syarat() {
 
     <h2>Perubahan, hukum, dan kontak</h2>
     <p>Kalau ketentuan ini berubah, tanggal di atas kami perbarui, dan perubahan penting kami umumkan di aplikasi. Ketentuan ini mengikuti hukum Indonesia, dan perselisihan diselesaikan lebih dulu dengan musyawarah. Hubungi kami di {surel} atau WhatsApp {wa}.</p>
+  </>;
+}
+
+function Refund() {
+  const teks = encodeURIComponent(PESAN_REFUND);
+  return <>
+    <p>Halaman ini berlaku untuk biaya langganan KonterA yang dibayar pemilik toko (kebijakan refund). Jual beli antara toko dan pelanggannya menjadi urusan toko itu sendiri.</p>
+
+    <h2>Uang dikembalikan kalau</h2>
+    <ul>
+      <li><b>Terbayar dua kali</b> untuk tagihan yang sama. Pembayaran yang dobel kami kembalikan.</li>
+      <li><b>Jumlahnya kelebihan.</b> Selisihnya kami kembalikan.</li>
+      <li><b>Langganan tidak bisa kami aktifkan</b> padahal pembayarannya sudah kami terima.</li>
+    </ul>
+
+    <h2>Uang tidak dikembalikan kalau</h2>
+    <ul>
+      <li>Langganan sudah aktif dan berjalan normal. Masa gratis 30 hari disediakan supaya Anda bisa mencoba dulu sebelum membayar.</li>
+      <li>Anda berhenti di tengah masa langganan. Toko tetap bisa dipakai sampai masa aktifnya habis, dan sisa harinya tidak diuangkan.</li>
+    </ul>
+
+    <h2>Cara mengajukan</h2>
+    <ol>
+      <li>Kirim permintaan paling lambat 7 hari setelah membayar, lengkap dengan bukti bayarnya.</li>
+      <li>Kami mencocokkan pembayaran Anda, lalu memberi tahu hasilnya.</li>
+      <li>Kalau disetujui, uang kami kirim lewat transfer bank paling lama 7 hari kerja. Kami akan menanyakan nomor rekeningnya. Jangan pernah mengirim password, PIN, atau kode OTP.</li>
+    </ol>
+    <div className="aksi">
+      <a className="tombol k" href={`mailto:${EMAIL}?subject=${encodeURIComponent('Pengembalian uang langganan KonterA')}&body=${teks}`}><Mail size={19} aria-hidden="true" />Ajukan lewat email</a>
+      <a className="tombol o" href={`https://wa.me/6288210152625?text=${teks}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={19} aria-hidden="true" />Ajukan lewat WhatsApp</a>
+    </div>
+
+    <h2>Kontak</h2>
+    <p>Ada pertanyaan soal pembayaran? Hubungi kami di {surel} atau WhatsApp {wa}. Aturan langganan selengkapnya ada di <Link to="/syarat-ketentuan">Syarat dan Ketentuan</Link>.</p>
   </>;
 }
 
@@ -154,6 +190,7 @@ function Hapus() {
 const DOKUMEN = {
   privasi: ['Kebijakan Privasi', '/kebijakan-privasi', Privasi],
   syarat:  ['Syarat dan Ketentuan', '/syarat-ketentuan', Syarat],
+  refund:  ['Pengembalian uang', '/pengembalian-uang', Refund],
   hapus:   ['Hapus akun', '/hapus-akun', Hapus],
 };
 
@@ -178,7 +215,7 @@ export default function DokumenPage({ jenis }) {
           <button type="button" className="kembali" onClick={kembali}><ArrowLeft size={18} aria-hidden="true" />Kembali</button>
         </div>
         <h1>{judul}</h1>
-        <p className="tgl">{jenis === 'hapus' ? 'Untuk pemilik toko yang memakai aplikasi KonterA' : `Berlaku sejak ${TANGGAL}`}</p>
+        <p className="tgl">{jenis === 'hapus' ? 'Untuk pemilik toko yang memakai aplikasi KonterA' : `Berlaku sejak ${TANGGAL[jenis]}`}</p>
         <nav className="pilih" aria-label="Dokumen KonterA">
           {Object.entries(DOKUMEN).map(([k, [teks, ke]]) => <Link key={k} to={ke} replace aria-current={k === jenis ? 'page' : undefined}>{teks}</Link>)}
         </nav>

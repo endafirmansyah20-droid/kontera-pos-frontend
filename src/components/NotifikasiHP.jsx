@@ -23,6 +23,7 @@ export default function NotifikasiHP() {
       const cabang = notification?.data?.cabang;
       if (role === 'superadmin') {
         if (['backup_gagal', 'database_penuh'].includes(notification?.data?.jenis)) navigate('/database');
+        if (notification?.data?.jenis === 'langganan') navigate('/subscriptions');
       } else if (notification?.data?.jenis === 'pengumuman') {
         if (role === 'owner') navigate('/owner/notifikasi');
         else bukaPengumuman();

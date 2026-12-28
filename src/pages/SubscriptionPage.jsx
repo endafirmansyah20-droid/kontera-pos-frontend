@@ -35,6 +35,7 @@ export default function SubscriptionPage() {
   const [saring, setSaring] = useState('');
   const [bayar, setBayar] = useState(null);
   const [gratis, setGratis] = useState(null);
+  const [tangani, setTangani] = useState(null);
   const [proses, setProses] = useState(false);
 
   const muat = useCallback(async () => {
@@ -67,6 +68,12 @@ export default function SubscriptionPage() {
     selesai();
     return r.data.message;
   };
+  const sudahDitangani = async () => {
+    setProses(true);
+    try { const r = await superadminAPI.qrisDitangani(tangani._id); toast.success(r.data.message); setTangani(null); selesai(); }
+    catch (err) { toast.error(pesanGagal(err)); }
+    finally { setProses(false); }
+  };
   const jadikanGratis = async () => {
     setProses(true);
     try { const r = await superadminAPI.gratis(gratis.langganan); toast.success(r.data.message); setGratis(null); selesai(); }
@@ -79,6 +86,20 @@ export default function SubscriptionPage() {
       <div className={pilihan.buka ? 'hidden lg:block' : ''}>
         <Hero label="Menunggu konfirmasi Anda" judul={`${n('menunggu')} pembayaran`}
           angka={[[n('aktif', 'hampir'), 'aktif'], [n('hampir'), 'hampir habis'], [n('lewat'), 'masa habis'], [n('gratis'), 'gratis']]} />
+        {data.qrisPeriksa?.length > 0 && (
+          <section className="my-4 rounded-2xl border border-amber-300 bg-amber-50 dark:bg-amber-950 dark:border-amber-700 p-4 text-sm text-amber-950 dark:text-amber-100">
+            <h2 className="font-extrabold">Uang QRIS masuk, perlu diperiksa</h2>
+            <p>Langganannya belum diperpanjang otomatis. Buka tokonya, sesuaikan lewat Konfirmasi pembayaran, lalu tandai di sini.</p>
+            <ul className="divide-y divide-amber-200 dark:divide-amber-800">
+              {data.qrisPeriksa.map(p => (
+                <li key={p._id} className="pt-3 mt-3 first:border-0 flex flex-wrap items-center justify-between gap-2">
+                  <span className="min-w-0"><b className="block break-words">{p.namaOwner}, {formatRupiah(p.jumlah)}</b>{p.alasan}, {tgl(p.dibayarPada)}<span className="block break-all">{p.orderId}</span></span>
+                  <button type="button" className="btn btn-outline py-2" onClick={() => setTangani(p)}>Sudah ditangani</button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
       <DaftarRincian rows={rows} pilihan={pilihan} kosong={kata || saring ? 'Tidak ada yang cocok' : 'Belum ada langganan'}
         atas={<><Cari nilai={cari} onUbah={setCari} teks="Cari toko" />
@@ -114,7 +135,7 @@ export default function SubscriptionPage() {
             <ul className="divide-y divide-slate-100 dark:divide-slate-700">
               {riwayat.map(b => (
                 <li key={b._id} className="py-3 flex justify-between gap-3 text-sm">
-                  <span className="min-w-0"><b className={`block ${TEKS}`}>{tgl(b.createdAt)}</b><span className={REDUP}>{b.bulan ? `${b.bulan} bulan` : 'Susulan'}{b.rincian?.length > 1 && `, ${b.rincian.length} cabang`}, sampai {tgl(b.berlakuSampai)}</span></span>
+                  <span className="min-w-0"><b className={`block ${TEKS}`}>{tgl(b.createdAt)}</b><span className={REDUP}>{b.bulan ? `${b.bulan} bulan` : 'Susulan'}{b.rincian?.length > 1 && `, ${b.rincian.length} cabang`}, sampai {tgl(b.berlakuSampai)}{b.cara === 'qris' && ', QRIS otomatis'}</span></span>
                   <b className={`whitespace-nowrap ${TEKS}`}>{formatRupiah(b.jumlah)}</b>
                 </li>
               ))}
@@ -123,6 +144,8 @@ export default function SubscriptionPage() {
         )}
       </DaftarRincian>
       {bayar && <ModalBayar toko={bayar} durasi={data.durasi} onSimpan={konfirmasi} onClose={() => setBayar(null)} />}
+      <ConfirmDialog open={!!tangani} onClose={() => setTangani(null)} onConfirm={sudahDitangani} loading={proses}
+        title="Tandai sudah ditangani?" message={`Pembayaran ${tangani?.namaOwner} ${formatRupiah(tangani?.jumlah)} hilang dari daftar ini. Pastikan langganannya sudah diperpanjang atau uangnya sudah dikembalikan.`} />
       <ConfirmDialog open={!!gratis} onClose={() => setGratis(null)} onConfirm={jadikanGratis} loading={proses}
         title={`Jadikan ${gratis?.nama} gratis?`} message="Cabang ini bisa dipakai tanpa batas waktu dan tidak ikut ditagih lagi. Cabang lain milik toko ini tidak berubah." />
     </Halaman>

@@ -277,6 +277,7 @@ export default function LandingPage() {
           <b>© 2026 KonterA</b>
           <Link to="/kebijakan-privasi">Kebijakan privasi</Link>
           <Link to="/syarat-ketentuan">Syarat dan ketentuan</Link>
+          <Link to="/pengembalian-uang">Pengembalian uang</Link>
           <a href="https://wa.me/6288210152625" target="_blank" rel="noreferrer">WhatsApp 0882-1015-2625</a>
           <a href="mailto:konterapos@gmail.com">konterapos@gmail.com</a>
         </div>
