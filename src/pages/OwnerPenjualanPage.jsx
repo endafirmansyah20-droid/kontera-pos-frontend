@@ -1,529 +1,318 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  TrendingUp, RefreshCw, BarChart3, Package, CreditCard, Clock, Ban,
-  ArrowUp, ArrowDown, Minus, ChevronDown, ChevronRight, Printer,
-} from 'lucide-react';
+import { RefreshCw, Printer, ChevronDown } from 'lucide-react';
 import toast from 'react-hot-toast';
-import {
-  LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, Legend, Cell,
-} from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import api from '../services/api';
+import { Loader } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
 import useCabangTerpilih from '../hooks/useCabangTerpilih';
-import { formatRupiah, PAYMENT_LABELS } from '../utils/helpers';
-import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
+import { formatRupiah, CATEGORY_LABELS, PAYMENT_LABELS } from '../utils/helpers';
+import { HERO_STYLE, PANEL_STYLE } from '../utils/ownerTheme';
 
-const PALETTE = ['#2563eb','#047857','#b45309','#7c3aed','#c026d3','#0d9488','#ea580c'];
+// Warna mengikuti urutan cabang. Cabang ke-9 dan seterusnya abu-abu, namanya tetap tertulis.
+const WARNA = ['#2563eb', '#d97706', '#0d9488', '#c026d3', '#65a30d', '#7c3aed', '#ea580c', '#0891b2'];
+const warnaCabang = (i) => WARNA[i] || '#64748b';
+const WARNA_BAYAR = { cash: '#16a34a', qris: '#2563eb', transfer: '#d97706', hutang: '#c026d3' };
 
-const PERIODS = [
-  ['today', 'Hari Ini'],
-  ['7',     '7 Hari'],
-  ['30',    '30 Hari'],
-];
-
-const fmtRp = v => formatRupiah(v || 0);
-const fmtCompact = v => v >= 1e6 ? `${(v/1e6).toFixed(1)}jt` : v >= 1e3 ? `${(v/1e3).toFixed(0)}k` : v;
-
-// Delta % between curr/prev (null = no baseline to compare)
-const pctDelta = (curr, prev) => {
-  if (!prev || prev === 0) return (!curr || curr === 0) ? 0 : null;
-  return ((curr - prev) / prev) * 100;
+const PERIODE = {
+  today: { tombol: 'Hari Ini', judul: 'hari ini',         banding: 'dari kemarin sampai jam yang sama' },
+  7:     { tombol: '7 Hari',   judul: '7 hari terakhir',  banding: 'dari 7 hari sebelumnya' },
+  30:    { tombol: '30 Hari',  judul: '30 hari terakhir', banding: 'dari 30 hari sebelumnya' },
 };
+const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
-// ── UI primitives ───────────────────────────────────────────────
-function GradientPanel({ children, style = {}, className = '', ...rest }) {
-  return (
-    <div {...rest} className={`report-panel ${className}`.trim()} style={{
-      ...PANEL_STYLE, padding: 16,
-      ...style,
-    }}>{children}</div>
-  );
-}
-
-function DarkCard({ children, style = {} }) {
-  return (
-    <div className="report-card" style={{
-      background: CARD_BG,
-      border: '1px solid #e2e8f0',
-      borderRadius: 10, padding: 12,
-      ...style,
-    }}>{children}</div>
-  );
-}
-
-function PeriodSel({ value, onChange }) {
-  return (
-    <div className="flex gap-1 rounded-lg p-1"
-      style={{
-        background: '#fff',
-        border: '1px solid #e2e8f0',
-      }}>
-      {PERIODS.map(([k, l]) => (
-        <button key={k} type="button" onClick={() => onChange(k)}
-          style={{
-            padding: '4px 10px', borderRadius: 6,
-            fontSize: 11, fontWeight: 600, border: 'none', cursor: 'pointer',
-            background: value === k ? '#2563eb' : 'transparent',
-            color: value === k ? '#fff' : '#475569',
-            transition: 'background 0.15s',
-          }}>{l}</button>
-      ))}
-    </div>
-  );
-}
-
-function InlineTabs({ tabs, value, onChange }) {
-  return (
-    <div className="flex gap-1 mb-3 p-1 rounded-lg report-hide-print"
-      style={{ background: '#fff', border: '1px solid #e2e8f0' }}>
-      {tabs.map(([k, l]) => (
-        <button key={k} type="button" onClick={() => onChange(k)}
-          style={{
-            flex: 1, padding: '4px 8px', borderRadius: 6,
-            fontSize: 11, fontWeight: 600, border: 'none', cursor: 'pointer',
-            background: value === k ? '#2563eb' : 'transparent',
-            color: value === k ? '#fff' : '#475569',
-          }}>{l}</button>
-      ))}
-    </div>
-  );
-}
-
-const CustomTooltip = ({ active, payload, label }) => {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="bg-white/95 backdrop-blur border border-slate-100 rounded-2xl shadow-xl p-3 text-xs min-w-[140px]">
-      <p className="font-bold text-slate-500 mb-1.5 pb-1.5 border-b border-slate-50">{label}</p>
-      {payload.map((p, i) => (
-        <div key={i} className="flex justify-between gap-4 mt-1.5">
-          <div className="flex items-center gap-1.5">
-            <div className="w-2 h-2 rounded-full" style={{ background: p.color }} />
-            <span className="text-slate-500">{p.name}</span>
-          </div>
-          <span className="font-bold text-slate-700">
-            {['Tx','Transaksi'].includes(p.name) ? p.value : fmtRp(p.value)}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
+const rp = (v) => formatRupiah(v || 0);
+const angka = (v) => (v || 0).toLocaleString('id-ID');
+const persen = (v, semua) => {
+  const p = (v / semua) * 100;
+  if (p > 0 && p < 1) return '<1%';
+  return `${p > 99 && p < 100 ? 99 : Math.round(p)}%`;
 };
+// 'tarik_tunai' -> 'Tarik Tunai'
+const namaKategori = (k) => CATEGORY_LABELS[k] || String(k || '—').replace(/_/g, ' ').replace(/^./, h => h.toUpperCase()).replace(/ ./g, h => h.toUpperCase());
+const jam2 = (j) => String(j).padStart(2, '0');
+const ringkas = (v) => (v >= 1e6 ? `${(v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })}\u00a0jt`
+  : v >= 1e3 ? `${Math.round(v / 1e3)}\u00a0rb` : v);
+const total = (arr, f) => arr.reduce((t, x) => t + (f(x) || 0), 0);
 
-function DeltaBadge({ pct }) {
-  if (pct == null) return null;
-  const isFlat = pct === 0;
-  const isUp = pct > 0;
-  const Icon = isFlat ? Minus : (isUp ? ArrowUp : ArrowDown);
-  const color = isFlat ? '#475569' : (isUp ? '#047857' : '#dc2626');
-  const bg    = isFlat ? 'rgba(148,163,184,0.15)'
-              : (isUp ? 'rgba(110,231,183,0.15)' : 'rgba(248,113,113,0.15)');
+function Panel({ judul, children, className = '' }) {
   return (
-    <span className="inline-flex items-center gap-1"
-      style={{
-        padding: '2px 6px', borderRadius: 6, background: bg, color,
-        fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap',
-      }}>
-      <Icon size={10} />
-      {Math.abs(pct).toFixed(1)}%
+    <section className={`report-panel min-w-0 ${className}`} style={PANEL_STYLE}>
+      {judul && <h2 className="text-[15px] font-bold text-slate-800 mb-2">{judul}</h2>}
+      {children}
+    </section>
+  );
+}
+
+const Kosong = ({ children = 'Belum ada penjualan di periode ini' }) => (
+  <p className="py-8 text-center text-sm text-slate-600">{children}</p>
+);
+
+function Naik({ kini, lalu }) {
+  if (!lalu) return <span className="inline-block rounded-md px-1.5 py-0.5 text-xs font-bold bg-slate-100 text-slate-700">belum ada pembanding</span>;
+  const beda = Math.round(((kini - lalu) / Math.abs(lalu)) * 1000) / 10;
+  const gaya = beda > 0 ? 'bg-green-100 text-green-800' : beda < 0 ? 'bg-red-100 text-red-800' : 'bg-slate-100 text-slate-700';
+  return (
+    <span className={`inline-block rounded-md px-1.5 py-0.5 text-xs font-bold whitespace-nowrap ${gaya}`}>
+      {beda > 0 ? '▲ naik ' : beda < 0 ? '▼ turun ' : 'sama'}{beda !== 0 && `${Math.abs(beda).toLocaleString('id-ID')}%`}
     </span>
   );
 }
 
-// ── Section: Perbandingan Minggu ─────────────────────────────────
-function PerbandinganPanel({ data }) {
-  const now  = data?.thisWeek || {};
-  const prev = data?.lastWeek || {};
-  const delta = data?.delta || {
-    omset: pctDelta(now.omset, prev.omset),
-    laba:  pctDelta(now.laba,  prev.laba),
-    count: pctDelta(now.count, prev.count),
-  };
-
-  const Row = ({ label, curr, prev, kind }) => (
-    <div className="grid grid-cols-2 gap-4">
-      <div>
-        <p className="text-xs" style={{ color: '#64748b' }}>Minggu ini · {label}</p>
-        <div className="flex items-center gap-2 mt-1 flex-wrap">
-          <span className="text-base font-bold" style={{ color: '#1e293b' }}>
-            {kind === 'count' ? `${curr || 0} tx` : fmtRp(curr)}
-          </span>
-          <DeltaBadge pct={delta?.[kind]} />
+function Ringkasan({ periode, range }) {
+  const { sekarang: k, sebelumnya: l } = periode;
+  const p = PERIODE[range];
+  return (
+    <section className="report-panel rounded-2xl p-5 text-white flex flex-wrap items-center gap-x-9 gap-y-3" style={HERO_STYLE}>
+      <div className="min-w-0 basis-full sm:basis-60 sm:flex-1">
+        <p className="text-sm font-semibold">Omset {p.judul}</p>
+        <p className="text-3xl font-black tabular-nums break-words">{rp(k.omset)}</p>
+        <p className="text-[13px] font-medium mt-1"><Naik kini={k.omset} lalu={l.omset} /> {l.omset > 0 && p.banding}</p>
+      </div>
+      {[['Laba', rp(k.laba), k.laba, l.laba], ['Transaksi', angka(k.count), k.count, l.count]].map(([nama, teks, kini, lalu]) => (
+        <div key={nama}>
+          <p className="text-sm font-semibold">{nama}</p>
+          <p className="text-lg font-extrabold tabular-nums whitespace-nowrap">{teks}</p>
+          {l.count > 0 && <Naik kini={kini} lalu={lalu} />}
         </div>
-      </div>
-      <div>
-        <p className="text-xs" style={{ color: '#64748b' }}>Minggu lalu</p>
-        <p className="text-sm mt-1" style={{ color: '#475569' }}>
-          {kind === 'count' ? `${prev || 0} tx` : fmtRp(prev)}
+      ))}
+    </section>
+  );
+}
+
+function IsiTooltip({ active, payload }) {
+  if (!active || !payload?.length) return null;
+  const baris = payload.filter(p => p.value > 0);
+  return (
+    <div className="bg-white border border-slate-200 rounded-xl shadow-lg p-3 text-xs text-slate-700 min-w-[150px]">
+      <p className="font-bold text-slate-800 mb-1">{payload[0].payload.lengkap}</p>
+      {baris.map(p => (
+        <p key={p.dataKey} className="flex justify-between gap-4">
+          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: p.color }} />{p.name}</span>
+          <b className="tabular-nums whitespace-nowrap">{rp(p.value)}</b>
         </p>
-      </div>
+      ))}
+      {baris.length !== 1 && <p className="flex justify-between gap-4 mt-1 pt-1 border-t border-slate-100"><span>Total</span><b className="tabular-nums">{rp(total(baris, p => p.value))}</b></p>}
     </div>
   );
-
-  return (
-    <GradientPanel>
-      <div className="flex items-center gap-2 mb-3">
-        <TrendingUp size={14} style={{ color: '#7c3aed' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>
-          Perbandingan Minggu Ini vs Minggu Lalu
-        </h4>
-      </div>
-      <div className="space-y-3">
-        <Row label="Omset"     kind="omset" curr={now.omset} prev={prev.omset} />
-        <Row label="Laba"      kind="laba"  curr={now.laba}  prev={prev.laba} />
-        <Row label="Transaksi" kind="count" curr={now.count} prev={prev.count} />
-      </div>
-    </GradientPanel>
-  );
 }
 
-// ── Section: Trend Harian ────────────────────────────────────────
-function TrendPanel({ data }) {
-  const labels = data?.labels || [];
-  const series = data?.series || [];
-  const rows = labels.map((label, i) => {
-    const row = { label };
-    series.forEach((s, idx) => { row[`s${idx}`] = s?.omset?.[i] ?? 0; });
-    return row;
-  });
+// Label server: 'YYYY-MM-DD' (7/30 hari) atau 'HH:00' (hari ini)
+const bacaLabel = (label, range) => {
+  if (range === 'today') return { label: label.slice(0, 2), lengkap: `Jam ${label.slice(0, 2)}.00` };
+  const d = new Date(`${label}T00:00:00`);
+  return {
+    label: range === '7' ? `${HARI[d.getDay()]} ${d.getDate()}` : String(d.getDate()),
+    lengkap: d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }),
+  };
+};
+
+function GrafikOmset({ trend, range }) {
+  const series = trend?.series || [];
+  let baris = (trend?.labels || []).map((label, i) => ({
+    ...bacaLabel(label, range),
+    ...Object.fromEntries(series.map((s, c) => [`c${c}`, s.omset?.[i] || 0])),
+    total: total(series, s => s.omset?.[i]),
+  }));
+  const ada = baris.some(b => b.total > 0);
+  // Jam tutup toko tidak perlu tampil, kecuali memang ada penjualan.
+  if (range === 'today') baris = baris.filter((b, j) => (j >= 8 && j <= 21) || (baris.slice(0, j + 1).some(x => x.total) && baris.slice(j).some(x => x.total)));
 
   return (
-    <GradientPanel style={{ padding: 20 }}>
-      <div className="flex items-center justify-between mb-4">
-        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Trend Omset Harian</h4>
-        <BarChart3 size={14} style={{ color: '#7c3aed' }} />
-      </div>
-      {rows.length === 0 || series.length === 0 ? (
-        <div className="h-[200px] flex items-center justify-center">
-          <p className="text-xs" style={{ color: '#64748b' }}>Belum ada data trend</p>
-        </div>
-      ) : (
-        <ResponsiveContainer width="100%" height={220}>
-          <LineChart data={rows} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-            <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#475569' }}
-              axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={12} />
-            <YAxis tick={{ fontSize: 10, fill: '#475569' }}
-              axisLine={false} tickLine={false} tickFormatter={fmtCompact} />
-            <Tooltip content={<CustomTooltip />} />
-            <Legend iconType="circle" iconSize={8}
-              wrapperStyle={{ fontSize: 11, paddingTop: 4, color: '#334155' }} />
-            {series.map((s, i) => (
-              <Line key={`s${i}`} type="monotone" dataKey={`s${i}`}
-                name={s.nama || s.kode || `Cabang ${i+1}`}
-                stroke={PALETTE[i % PALETTE.length]} strokeWidth={2}
-                dot={{ r: 2 }} activeDot={{ r: 5 }} isAnimationActive={false} />
+    <Panel judul={range === 'today' ? 'Omset per jam' : 'Omset per hari'}>
+      {!ada ? <Kosong /> : (
+        <ResponsiveContainer width="100%" height={270}>
+          <BarChart data={baris} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="18%">
+            <CartesianGrid stroke="#e2e8f0" vertical={false} />
+            <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#475569' }} axisLine={{ stroke: '#cbd5e1' }} tickLine={false} interval="preserveStartEnd" minTickGap={6} />
+            <YAxis width={46} tick={{ fontSize: 11, fill: '#475569' }} axisLine={false} tickLine={false} tickFormatter={ringkas} tickCount={4} />
+            <Tooltip content={<IsiTooltip />} cursor={{ fill: '#8b1a6b12' }} />
+            {series.map((s, c) => (
+              <Bar key={c} dataKey={`c${c}`} name={s.nama} stackId="omset" fill={warnaCabang(c)} stroke="#fff" strokeWidth={1} maxBarSize={28} isAnimationActive={false} />
             ))}
-          </LineChart>
+          </BarChart>
         </ResponsiveContainer>
       )}
-    </GradientPanel>
+    </Panel>
   );
 }
 
-// ── Widget: Produk Terlaris ─────────────────────────────────────
-const PRODUK_TABS = [
-  ['fisik',    'Fisik'],
-  ['digital',  'Digital'],
-  ['kategori', 'Kategori'],
-];
-
-function ProdukTerlarisPanel({ data }) {
-  const [tab, setTab] = useState('fisik');
-  const rows = (tab === 'fisik'   ? data?.produkFisik
-              : tab === 'digital' ? data?.produkDigital
-              :                     data?.kategori) || [];
-
+function Baris({ nama, kanan, ket, persen, warna = '#2563eb' }) {
   return (
-    <GradientPanel>
-      <div className="flex items-center gap-2 mb-3">
-        <Package size={14} style={{ color: '#7c3aed' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Produk Terlaris</h4>
+    <>
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="font-semibold text-slate-700 min-w-0 break-words">{nama}</span>
+        <b className="text-slate-800 whitespace-nowrap tabular-nums">{kanan}</b>
       </div>
-      <InlineTabs tabs={PRODUK_TABS} value={tab} onChange={setTab} />
-      {rows.length === 0 ? (
-        <div className="py-6 text-center">
-          <p className="text-xs" style={{ color: '#64748b' }}>Belum ada data</p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {rows.slice(0, 5).map((r, i) => {
-            const name = r.nama || r.kategori || '—';
+      <p className="text-xs text-slate-500">{ket}</p>
+      <div className="h-2 rounded-full overflow-hidden bg-slate-200/70 mt-1">
+        <div className="h-full rounded-full" style={{ width: `${persen}%`, background: warna }} />
+      </div>
+    </>
+  );
+}
+
+function UrutanCabang({ trend, idDari, onPilih }) {
+  const daftar = (trend?.series || [])
+    .map((s, i) => ({ nama: s.nama, id: idDari(i), warna: warnaCabang(i), omset: total(s.omset || [], v => v) }))
+    .sort((a, b) => b.omset - a.omset);
+  const semua = total(daftar, d => d.omset);
+  const terbesar = daftar[0]?.omset || 0;
+  return (
+    <Panel judul="Urutan cabang">
+      <div className="divide-y divide-pink-100">
+        {daftar.map((d, i) => (
+          <button key={d.id || i} type="button" className="block w-full text-left py-2" onClick={() => onPilih(d.id)}
+            aria-label={`Lihat penjualan ${d.nama}`}>
+            <Baris kanan={rp(d.omset)} warna={d.warna} persen={terbesar ? (d.omset / terbesar) * 100 : 0}
+              ket={d.omset ? `${persen(d.omset, semua)} dari omset` : 'Belum ada penjualan'}
+              nama={<><span className="inline-block w-2.5 h-2.5 rounded-sm mr-1.5" style={{ background: d.warna }} />{d.nama}</>} />
+          </button>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+const TAB_BARANG = [['produkFisik', 'Fisik'], ['produkDigital', 'Digital'], ['kategori', 'Kategori']];
+
+function BarangTerlaris({ data }) {
+  const [tab, setTab] = useState('produkFisik');
+  const kategori = tab === 'kategori';
+  const isi = data?.[tab] || [];
+  const nilai = (r) => (kategori ? r.omset : r.terjual) || 0;
+  const terbesar = Math.max(1, ...isi.map(nilai));
+  return (
+    <Panel judul="Barang terlaris">
+      <div className="report-hide-print flex gap-1 p-1 mb-1 rounded-xl bg-white border border-slate-200">
+        {TAB_BARANG.map(([k, l]) => <TombolPilih key={k} aktif={tab === k} onClick={() => setTab(k)}>{l}</TombolPilih>)}
+      </div>
+      {isi.length === 0 ? <Kosong /> : (
+        <div className="divide-y divide-pink-100">
+          {isi.map((r, i) => {
+            const terjual = `${angka(r.terjual)} terjual`;
             return (
-              <div key={`${name}-${i}`} className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-4 h-4 rounded flex items-center justify-center text-[9px] font-bold shrink-0"
-                    style={{ background: PALETTE[i % PALETTE.length] + '33', color: PALETTE[i % PALETTE.length] }}>
-                    {i + 1}
-                  </span>
-                  <span className="text-xs truncate" style={{ color: '#1e293b' }} title={name}>
-                    {name}
-                  </span>
-                </div>
-                <div className="text-right shrink-0">
-                  <p className="text-xs font-bold" style={{ color: '#1e293b' }}>{r.terjual || 0}x</p>
-                  <p className="text-[10px]" style={{ color: '#64748b' }}>{fmtRp(r.omset)}</p>
-                </div>
+              <div key={i} className="py-2">
+                <Baris nama={kategori ? namaKategori(r.kategori) : r.nama || '—'} kanan={kategori ? rp(r.omset) : terjual} ket={kategori ? terjual : rp(r.omset)}
+                  persen={(nilai(r) / terbesar) * 100} />
               </div>
             );
           })}
         </div>
       )}
-    </GradientPanel>
+    </Panel>
   );
 }
 
-// ── Widget: Metode Pembayaran ────────────────────────────────────
-const METODE_TABS = [['global','Global'], ['perCabang','Per Cabang']];
-
-function MetodePembayaranPanel({ data }) {
-  const [mode, setMode] = useState('global');
-  const [expanded, setExpanded] = useState({});
-
-  const global    = data?.global    || [];
-  const perCabang = data?.perCabang || [];
-  const totalGlobal = global.reduce((s, x) => s + (x.total || 0), 0);
-
+function CaraBayar({ metode = [] }) {
+  const semua = total(metode, m => m.total);
   return (
-    <GradientPanel>
-      <div className="flex items-center gap-2 mb-3">
-        <CreditCard size={14} style={{ color: '#7c3aed' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Metode Pembayaran</h4>
-      </div>
-      <InlineTabs tabs={METODE_TABS} value={mode} onChange={setMode} />
-
-      {mode === 'global' ? (
-        global.length === 0 ? (
-          <div className="py-6 text-center">
-            <p className="text-xs" style={{ color: '#64748b' }}>Belum ada data</p>
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            {global.map((m, i) => {
-              const pct = totalGlobal > 0 ? (m.total / totalGlobal) * 100 : 0;
-              const color = PALETTE[i % PALETTE.length];
-              return (
-                <div key={m.method || i}>
-                  <div className="flex items-center justify-between mb-1 text-xs">
-                    <span style={{ color: '#1e293b', fontWeight: 600 }}>
-                      {PAYMENT_LABELS[m.method] || m.method || '—'}
-                    </span>
-                    <span style={{ color: '#64748b' }}>{fmtRp(m.total)}</span>
-                  </div>
-                  <div className="h-1.5 rounded-full overflow-hidden"
-                    style={{
-                      background: '#f8fafc',
-                      border: '1px solid #e2e8f0',
-                    }}>
-                    <div className="h-full rounded-full"
-                      style={{ width: `${pct}%`, background: color, transition: 'width 0.3s' }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )
-      ) : (
-        perCabang.length === 0 ? (
-          <div className="py-6 text-center">
-            <p className="text-xs" style={{ color: '#64748b' }}>Belum ada data</p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {perCabang.map((cb, idx) => {
-              const cbId = cb.cabangId || idx;
-              const isOpen = expanded[cbId] !== false; // default open
-              const methods = cb.methods || [];
-              const totalCb = methods.reduce((s, x) => s + (x.total || 0), 0);
-              return (
-                <div key={cbId}
-                  style={{
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: 10, padding: 10,
-                  }}>
-                  <button type="button"
-                    onClick={() => setExpanded(e => ({ ...e, [cbId]: !isOpen }))}
-                    className="w-full flex items-center justify-between"
-                    style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}>
-                    <div className="flex items-center gap-1.5">
-                      {isOpen
-                        ? <ChevronDown size={12} style={{ color: '#64748b' }} />
-                        : <ChevronRight size={12} style={{ color: '#64748b' }} />}
-                      <span className="text-xs font-semibold" style={{ color: '#1e293b' }}>
-                        {cb.cabangNama || '—'}
-                      </span>
-                    </div>
-                    <span className="text-xs" style={{ color: '#475569' }}>
-                      {fmtRp(totalCb)}
-                    </span>
-                  </button>
-                  {isOpen && methods.length > 0 && (
-                    <div className="mt-2 space-y-1 pl-4">
-                      {methods.map((m, i) => (
-                        <div key={m.method || i} className="flex items-center justify-between text-[11px]">
-                          <span style={{ color: '#475569' }}>
-                            {PAYMENT_LABELS[m.method] || m.method || '—'}
-                          </span>
-                          <span style={{ color: '#334155', fontWeight: 600 }}>
-                            {fmtRp(m.total)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )
-      )}
-    </GradientPanel>
-  );
-}
-
-// ── Widget: Peak Hours ──────────────────────────────────────────
-function PeakHoursPanel({ data }) {
-  const hours = Array.isArray(data) ? data : [];
-  const bars = Array.from({ length: 24 }, (_, jam) => {
-    const found = hours.find(h => h.jam === jam);
-    return { jam, count: found?.count || 0, omset: found?.omset || 0 };
-  });
-  const hasData = bars.some(b => b.count > 0);
-  const busiestJam = hasData
-    ? bars.reduce((a, b) => (b.count > a.count ? b : a), bars[0]).jam
-    : null;
-
-  return (
-    <GradientPanel>
-      <div className="flex items-center gap-2 mb-3">
-        <Clock size={14} style={{ color: '#7c3aed' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Peak Hours</h4>
-      </div>
-      {!hasData ? (
-        <div className="py-6 text-center">
-          <p className="text-xs" style={{ color: '#64748b' }}>Belum ada data jam</p>
-        </div>
-      ) : (
+    <Panel judul="Cara bayar">
+      {!semua ? <Kosong /> : (
         <>
-          <p className="text-[10px] mb-2" style={{ color: '#64748b' }}>
-            Tersibuk: <span style={{ color: '#b45309', fontWeight: 700 }}>
-              {String(busiestJam).padStart(2,'0')}:00
-            </span>
-          </p>
-          <ResponsiveContainer width="100%" height={140}>
-            <BarChart data={bars} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-              <XAxis dataKey="jam" tick={{ fontSize: 9, fill: '#64748b' }}
-                axisLine={false} tickLine={false} interval={3}
-                tickFormatter={v => String(v).padStart(2,'0')} />
-              <YAxis hide />
-              <Tooltip content={<CustomTooltip />} />
-              <Bar dataKey="count" name="Tx" radius={[3,3,0,0]}>
-                {bars.map((b, i) => (
-                  <Cell key={i} fill={b.jam === busiestJam ? '#f59e0b' : '#2563eb'} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <div className="flex gap-0.5 h-3.5 rounded-full overflow-hidden mb-1" aria-hidden="true">
+            {metode.filter(m => m.total > 0).map(m => <span key={m.method} style={{ width: `${(m.total / semua) * 100}%`, background: WARNA_BAYAR[m.method] || '#64748b' }} />)}
+          </div>
+          <div className="divide-y divide-pink-100">
+            {metode.map(m => (
+              <div key={m.method} className="flex items-baseline justify-between gap-3 py-2 text-sm">
+                <span className="font-semibold text-slate-700">
+                  <span className="inline-block w-2.5 h-2.5 rounded-sm mr-1.5" style={{ background: WARNA_BAYAR[m.method] || '#64748b' }} />
+                  {PAYMENT_LABELS[m.method] || m.method} <span className="text-xs font-medium text-slate-500">{persen(m.total, semua)}</span>
+                </span>
+                <b className="text-slate-800 whitespace-nowrap tabular-nums">{rp(m.total)}</b>
+              </div>
+            ))}
+          </div>
         </>
       )}
-    </GradientPanel>
+    </Panel>
   );
 }
 
-// ── Widget: Ringkasan Void ──────────────────────────────────────
-function VoidPanel({ data }) {
-  const count      = data?.count      || 0;
-  const totalNilai = data?.totalNilai || 0;
-  const topReasons = data?.topReasons || [];
-  const perCabang  = data?.perCabang  || [];
-
+function JamRamai({ hours = [], hari = 30 }) {
+  const isi = hours.filter(h => h.count > 0);
+  if (!isi.length) return <Panel judul="Jam ramai"><Kosong>Belum ada penjualan dalam {hari} hari terakhir</Kosong></Panel>;
+  const ramai = isi.reduce((a, b) => (b.count > a.count ? b : a));
+  const awal = Math.min(8, isi[0].jam);
+  const akhir = Math.max(21, isi[isi.length - 1].jam);
+  const data = hours.filter(h => h.jam >= awal && h.jam <= akhir);
   return (
-    <GradientPanel>
-      <div className="flex items-center gap-2 mb-4">
-        <Ban size={14} style={{ color: '#dc2626' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Ringkasan Void</h4>
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {/* Kolom 1: angka besar */}
-        <div className="grid grid-cols-2 md:grid-cols-1 gap-3">
-          <DarkCard>
-            <p className="text-xs" style={{ color: '#64748b' }}>Jumlah Void</p>
-            <p className="text-2xl font-black mt-1" style={{ color: '#dc2626' }}>{count}</p>
-          </DarkCard>
-          <DarkCard>
-            <p className="text-xs" style={{ color: '#64748b' }}>Total Nilai</p>
-            <p className="text-lg font-bold mt-1" style={{ color: '#dc2626' }}>{fmtRp(totalNilai)}</p>
-          </DarkCard>
-        </div>
-        {/* Kolom 2: top alasan */}
-        <DarkCard>
-          <p className="text-xs mb-2" style={{ color: '#475569', fontWeight: 600 }}>
-            Top Alasan
-          </p>
-          {topReasons.length === 0 ? (
-            <p className="text-xs" style={{ color: '#64748b' }}>—</p>
-          ) : (
-            <div className="space-y-1.5">
-              {topReasons.slice(0, 5).map((r, i) => (
-                <div key={i} className="flex justify-between text-xs gap-2">
-                  <span className="truncate" style={{ color: '#475569' }} title={r.reason}>
-                    {i + 1}. {r.reason || '—'}
-                  </span>
-                  <span className="shrink-0 font-semibold" style={{ color: '#1e293b' }}>{r.count}x</span>
-                </div>
-              ))}
+    <Panel judul="Jam ramai">
+      <p className="text-[13px] text-slate-600 mb-2">
+        Paling ramai jam <b className="text-slate-800 whitespace-nowrap">{jam2(ramai.jam)}.00 – {jam2((ramai.jam + 1) % 24)}.00</b>, dihitung dari {hari} hari terakhir
+      </p>
+      <ResponsiveContainer width="100%" height={140}>
+        <BarChart data={data} margin={{ top: 4, right: 0, left: 0, bottom: 0 }} barCategoryGap="12%">
+          <XAxis dataKey="jam" tick={{ fontSize: 11, fill: '#475569' }} axisLine={{ stroke: '#cbd5e1' }} tickLine={false} interval={2} tickFormatter={jam2} />
+          <Tooltip cursor={{ fill: '#8b1a6b12' }} content={({ active, payload }) => (active && payload?.length ? (
+            <div className="bg-white border border-slate-200 rounded-xl shadow-lg px-3 py-2 text-xs text-slate-700">
+              <b>Jam {jam2(payload[0].payload.jam)}.00</b><br />{angka(payload[0].payload.count)} transaksi · {rp(payload[0].payload.omset)}
             </div>
-          )}
-        </DarkCard>
-        {/* Kolom 3: per cabang (hanya kalau > 1 cabang) */}
-        {perCabang.length > 1 ? (
-          <DarkCard>
-            <p className="text-xs mb-2" style={{ color: '#475569', fontWeight: 600 }}>
-              Per Cabang
-            </p>
-            <div className="space-y-1.5">
-              {perCabang.map((c, i) => (
-                <div key={i} className="flex justify-between text-xs gap-2">
-                  <span className="truncate" style={{ color: '#475569' }}>
-                    {c.cabangNama || '—'}
-                  </span>
-                  <span className="shrink-0" style={{ color: '#1e293b' }}>
-                    <span style={{ color: '#64748b' }}>{c.count || 0}x · </span>
-                    {fmtRp(c.totalNilai)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </DarkCard>
-        ) : (
-          <DarkCard style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <p className="text-xs" style={{ color: '#64748b' }}>
-              Breakdown per cabang tersedia jika &gt; 1 cabang aktif
-            </p>
-          </DarkCard>
-        )}
-      </div>
-    </GradientPanel>
+          ) : null)} />
+          <Bar dataKey="count" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false}>
+            {data.map(h => <Cell key={h.jam} fill={h.jam === ramai.jam ? '#d97706' : '#93b4f5'} />)}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </Panel>
   );
 }
 
-// ── Page ─────────────────────────────────────────────────────────
+function TransaksiBatal({ data }) {
+  const [buka, setBuka] = useState(false);
+  if (!data?.count) return <Panel><p className="text-sm font-semibold text-slate-700">Tidak ada transaksi yang dibatalkan</p></Panel>;
+  const kolom = [
+    ['Alasan terbanyak', (data.topReasons || []).map(r => [r.reason || 'Tanpa alasan', `${angka(r.count)} kali`])],
+    ['Per cabang', (data.perCabang || []).filter(c => c.count).map(c => [c.cabangNama, `${angka(c.count)} kali · ${rp(c.totalNilai)}`])],
+  ];
+  return (
+    <Panel>
+      <button type="button" aria-expanded={buka} onClick={() => setBuka(b => !b)}
+        className="w-full min-h-[44px] -my-2 flex items-center justify-between gap-3 text-left text-sm font-bold text-slate-800">
+        <span>{angka(data.count)} transaksi dibatalkan, senilai <span className="whitespace-nowrap">{rp(data.totalNilai)}</span></span>
+        <span className="report-hide-print flex items-center gap-1 text-blue-700 whitespace-nowrap">
+          {buka ? 'Tutup' : 'Lihat alasan'} <ChevronDown size={15} className={buka ? 'rotate-180' : ''} />
+        </span>
+      </button>
+      <div className={`${buka ? 'grid' : 'hidden'} print:!grid sm:grid-cols-2 gap-x-8 gap-y-3 mt-4 pt-3 border-t border-pink-200`}>
+        {kolom.map(([judul, isi]) => (
+          <div key={judul} className="min-w-0">
+            <h3 className="text-xs font-bold text-slate-500">{judul}</h3>
+            {isi.map(([kiri, kanan], i) => (
+              <p key={i} className="flex justify-between gap-3 py-1.5 text-sm text-slate-700">
+                <span className="min-w-0 break-words">{kiri}</span><b className="whitespace-nowrap tabular-nums">{kanan}</b>
+              </p>
+            ))}
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+function TombolPilih({ aktif, onClick, children }) {
+  return (
+    <button type="button" aria-pressed={aktif} onClick={onClick}
+      className={`flex-1 min-h-[38px] px-3.5 rounded-lg text-[13px] font-bold whitespace-nowrap ${aktif ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>
+      {children}
+    </button>
+  );
+}
+
 export default function OwnerPenjualanPage() {
   const { user } = useAuth();
   const [analytics, setAnalytics] = useState(null);
-  const [activeCabangs, setActiveCabangs] = useState([]);
-  const [range, setRange]       = useState('today');
+  const [cabangs, setCabangs] = useState([]);
+  const [range, setRange] = useState('today');
   const [cabangId, setCabangId] = useCabangTerpilih();
-  const [loading, setLoading]   = useState(true);
+  const [loading, setLoading] = useState(true);
 
   const loadCabangs = useCallback(async () => {
     try {
       const { data: res } = await api.get('/owner/dashboard');
-      const list = res.data?.subscriptions?.filter(s => ['aktif','gratis'].includes(s.status)) || [];
-      setActiveCabangs(list);
-    } catch { /* silent */ }
+      setCabangs((res.data?.subscriptions || []).filter(s => ['aktif', 'gratis'].includes(s.status) && s.cabang).map(s => s.cabang));
+    } catch { /* pilihan cabang kosong, data semua cabang tetap tampil */ }
   }, []);
 
   const loadAnalytics = useCallback(async () => {
@@ -534,7 +323,8 @@ export default function OwnerPenjualanPage() {
       const r = await api.get('/owner/penjualan-analytics', { params });
       setAnalytics(r.data?.data ?? r.data ?? null);
     } catch {
-      toast.error('Gagal memuat analytics penjualan');
+      setAnalytics(null);
+      toast.error('Gagal memuat data penjualan');
     } finally {
       setLoading(false);
     }
@@ -543,107 +333,61 @@ export default function OwnerPenjualanPage() {
   useEffect(() => { if (user) loadCabangs(); }, [user, loadCabangs]);
   useEffect(() => { if (user) loadAnalytics(); }, [user, loadAnalytics]);
 
-  const periodeLabel = PERIODS.find(([k]) => k === range)?.[1] || range;
-  const cabangLabel  = cabangId
-    ? (activeCabangs.find(s => s.cabang?._id === cabangId)?.cabang?.nama || 'Cabang terpilih')
-    : 'Semua Cabang';
+  // Cabang yang langganannya tidak aktif tidak ada di daftar, tetapi bisa dibuka dari Urutan cabang.
+  const terdaftar = cabangs.find(c => c._id === cabangId);
+  const namaCabang = !cabangId ? 'Semua Cabang' : terdaftar?.nama
+    || (analytics?.metodePembayaran?.perCabang || []).find(c => c.cabangId === cabangId)?.cabangNama || 'Cabang terpilih';
 
-  // Toggle body class → aktifkan @media print khusus laporan (bukan struk).
-  // afterprint listener membersihkan class supaya UI kembali normal.
-  const handlePrintLaporan = () => {
-    document.documentElement.classList.add('printing-report');
-    document.body.classList.add('printing-report');
-    const cleanup = () => {
-      document.documentElement.classList.remove('printing-report');
-      document.body.classList.remove('printing-report');
-      window.removeEventListener('afterprint', cleanup);
-    };
-    window.addEventListener('afterprint', cleanup);
+  // Kelas ini menyalakan aturan cetak laporan (bukan struk) di index.css.
+  const cetak = () => {
+    const el = [document.documentElement, document.body];
+    el.forEach(e => e.classList.add('printing-report'));
+    window.addEventListener('afterprint', () => el.forEach(e => e.classList.remove('printing-report')), { once: true });
     window.print();
   };
 
-  return (
-    <div className="p-4 lg:p-6 max-w-6xl mx-auto pb-24 lg:pb-6 owner-report-root">
+  const perCabang = analytics?.metodePembayaran?.perCabang || []; // urutannya sama dengan trendHarian.series
+  const banyakCabang = (analytics?.trendHarian?.series || []).length > 1;
 
-      {/* Header laporan — hanya muncul saat cetak */}
+  return (
+    <div className="owner-report-root grid grid-cols-[minmax(0,1fr)] gap-3.5">
       <div className="print-only" style={{ display: 'none' }}>
         <h1>Laporan Penjualan</h1>
-        <p>
-          Periode: {periodeLabel} · Cabang: {cabangLabel} · Dicetak:{' '}
-          {new Date().toLocaleString('id-ID')}
-        </p>
+        <p>Periode: {PERIODE[range].tombol} · Cabang: {namaCabang} · Dicetak: {new Date().toLocaleString('id-ID')}</p>
       </div>
 
-      {/* ── Header ── */}
-      <div className="flex items-center justify-between mb-4 gap-3 flex-wrap report-hide-print">
-        <PeriodSel value={range} onChange={setRange} />
-        <div className="flex items-center gap-2 flex-wrap">
-          <select value={cabangId} onChange={e => setCabangId(e.target.value)}
-            style={{
-              background: '#fff',
-              border: '1px solid #e2e8f0',
-              color: '#1e293b', borderRadius: 10,
-              padding: '7px 10px', fontSize: 12,
-              cursor: 'pointer', outline: 'none',
-            }}>
-            <option value="" style={{ color: '#1e293b' }}>Semua Cabang</option>
-            {activeCabangs.map(sub => (
-              <option key={sub.cabang?._id} value={sub.cabang?._id} style={{ color: '#1e293b' }}>
-                {sub.cabang?.nama}
-              </option>
-            ))}
-          </select>
-          <button type="button" onClick={loadAnalytics} title="Muat ulang"
-            style={{
-              padding: 8, borderRadius: 10,
-              background: '#fff',
-              border: '1px solid #e2e8f0',
-              color: '#1e293b', display: 'flex', alignItems: 'center',
-              cursor: 'pointer',
-            }}>
-            <RefreshCw size={13} />
-          </button>
-          <button type="button" onClick={handlePrintLaporan} title="Cetak Laporan"
-            style={{
-              padding: '7px 12px', borderRadius: 10,
-              background: '#2563eb',
-              border: '1px solid #e2e8f0',
-              color: '#fff', display: 'flex', alignItems: 'center', gap: 6,
-              fontSize: 12, fontWeight: 600,
-              cursor: 'pointer',
-            }}>
-            <Printer size={13} />
-            <span>Cetak Laporan</span>
-          </button>
+      <div className="report-hide-print flex flex-wrap items-center gap-2.5">
+        <div className="flex gap-1 p-1 rounded-xl bg-white border border-slate-200 w-full sm:w-auto">
+          {['today', '7', '30'].map(k => <TombolPilih key={k} aktif={range === k} onClick={() => setRange(k)}>{PERIODE[k].tombol}</TombolPilih>)}
         </div>
+        <select aria-label="Pilih cabang" value={cabangId} onChange={e => setCabangId(e.target.value)}
+          className="input !w-auto flex-1 sm:flex-none min-w-0 sm:ml-auto">
+          <option value="">Semua Cabang</option>
+          {cabangs.map(c => <option key={c._id} value={c._id}>{c.nama}</option>)}
+          {cabangId && !terdaftar && <option value={cabangId}>{namaCabang}</option>}
+        </select>
+        <button type="button" onClick={loadAnalytics} aria-label="Muat ulang" title="Muat ulang" className="btn btn-outline min-h-[46px]"><RefreshCw size={16} /></button>
+        <button type="button" onClick={cetak} disabled={loading || !analytics} className="btn btn-primary min-h-[46px]"><Printer size={16} /> Cetak</button>
       </div>
 
-      {loading ? (
-        <GradientPanel style={{ padding: 40 }}>
-          <div className="flex justify-center">
-            <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full" />
-          </div>
-        </GradientPanel>
-      ) : !analytics ? (
-        <GradientPanel style={{ padding: 40 }}>
-          <div className="text-center">
-            <BarChart3 size={32} className="mx-auto mb-3" style={{ color: '#94a3b8' }} />
-            <p className="text-sm" style={{ color: '#64748b' }}>
-              Belum ada data analytics
-            </p>
-          </div>
-        </GradientPanel>
+      {loading ? <Loader /> : !analytics ? (
+        <Panel><Kosong>Data penjualan gagal dimuat. Tekan tombol muat ulang.</Kosong></Panel>
       ) : (
-        <div className="space-y-4">
-          <PerbandinganPanel data={analytics.comparePeriode} />
-          <TrendPanel        data={analytics.trendHarian} />
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 report-grid-3">
-            <ProdukTerlarisPanel   data={analytics.breakdown} />
-            <MetodePembayaranPanel data={analytics.metodePembayaran} />
-            <PeakHoursPanel        data={analytics.peakHours?.hours} />
+        <>
+          {analytics.periode && <Ringkasan periode={analytics.periode} range={range} />}
+          <div className={`grid grid-cols-[minmax(0,1fr)] gap-3.5 print:!block ${banyakCabang ? 'lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]' : ''}`}>
+            <GrafikOmset trend={analytics.trendHarian} range={range} />
+            {banyakCabang && <UrutanCabang trend={analytics.trendHarian} idDari={i => perCabang[i]?.cabangId} onPilih={setCabangId} />}
           </div>
-          <VoidPanel data={analytics.voidSummary} />
-        </div>
+          <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-2 gap-3.5 print:!block">
+            <BarangTerlaris data={analytics.breakdown} />
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 content-start print:!block">
+              <CaraBayar metode={analytics.metodePembayaran?.global} />
+              <JamRamai hours={analytics.peakHours?.hours} hari={analytics.peakHours?.windowDays} />
+            </div>
+          </div>
+          <TransaksiBatal data={analytics.voidSummary} />
+        </>
       )}
     </div>
   );
