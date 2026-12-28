@@ -10,6 +10,7 @@ import {
 import toast from 'react-hot-toast';
 import { useAuth, useFitur } from '../context/AuthContext';
 import PilihAkun, { getAkunIcon, iconSrc } from '../components/PilihAkun';
+import PilihIkon from '../components/PilihIkon';
 
 const GROUP_ORDER = ['Server Pulsa', 'Bank', 'E-Wallet', 'Tunai'];
 
@@ -25,27 +26,6 @@ const DIGITAL_MENU_OPTIONS = [
 ];
 
 const DEFAULT_MENU_ORDER = DIGITAL_MENU_OPTIONS.map(o => o.key);
-
-const ICON_OPTIONS = [
-  { file: 'bank.png',        label: 'Bank' },
-  { file: 'bca.png',         label: 'BCA' },
-  { file: 'bni.png',         label: 'BNI' },
-  { file: 'bri.png',         label: 'BRI' },
-  { file: 'brilink.png',     label: 'BRILink' },
-  { file: 'dana.png',        label: 'DANA' },
-  { file: 'digipos.png',     label: 'Digipos' },
-  { file: 'gopay.png',       label: 'GoPay' },
-  { file: 'isaku.png',       label: 'iSaku' },
-  { file: 'kastunai.png',    label: 'Kas Tunai' },
-  { file: 'linkaja.png',     label: 'LinkAja' },
-  { file: 'mitrabl.png',     label: 'Mitra BL' },
-  { file: 'ovo.png',         label: 'OVO' },
-  { file: 'permata.png',     label: 'Permata' },
-  { file: 'qris.png',        label: 'QRIS' },
-  { file: 'radarpulsa.png',  label: 'Radar Pulsa' },
-  { file: 'seabank.png',     label: 'SeaBank' },
-  { file: 'shopeepay.png',   label: 'ShopeePay' },
-];
 
 // `cabang` ({ _id, nama }) hanya diisi dari halaman Owner: semua data & perubahan
 // dikunci ke cabang itu, dan owner mendapat tombol yang sama seperti admin.
@@ -795,25 +775,7 @@ export default function SaldoPage({ cabang = null }) {
               <option value="Tunai">Tunai</option>
             </select>
           </div>
-          <div>
-            <label className="label">Icon</label>
-            <div className="grid grid-cols-6 gap-2 p-3 bg-slate-50 rounded-xl">
-              {ICON_OPTIONS.map(opt => {
-                const selected = akunForm.iconFile === opt.file;
-                return (
-                  <button
-                    key={opt.file}
-                    type="button"
-                    onClick={() => setAkunForm(f => ({ ...f, iconFile: opt.file }))}
-                    className={`flex flex-col items-center gap-1 p-1.5 rounded-lg border-2 transition ${selected ? 'border-blue-500 bg-blue-50' : 'border-transparent bg-white hover:bg-slate-100'}`}
-                  >
-                    <img src={`/icons/${opt.file}`} alt={opt.label} className="w-12 h-12 object-contain rounded-lg" />
-                    <span className={`text-[10px] font-medium leading-tight text-center ${selected ? 'text-blue-700' : 'text-slate-500'}`}>{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <PilihIkon grup={akunForm.group} value={akunForm.iconFile} onChange={iconFile => setAkunForm(f => ({ ...f, iconFile }))} />
         </div>
         <div className="flex gap-3 mt-5">
           <button className="btn btn-outline flex-1" onClick={() => setShowTambahAkun(false)}>Batal</button>
@@ -846,25 +808,7 @@ export default function SaldoPage({ cabang = null }) {
               <option value="Tunai">Tunai</option>
             </select>
           </div>
-          <div>
-            <label className="label">Icon</label>
-            <div className="grid grid-cols-6 gap-2 p-3 bg-slate-50 rounded-xl">
-              {ICON_OPTIONS.map(opt => {
-                const selected = akunForm.iconFile === opt.file;
-                return (
-                  <button
-                    key={opt.file}
-                    type="button"
-                    onClick={() => setAkunForm(f => ({ ...f, iconFile: opt.file }))}
-                    className={`flex flex-col items-center gap-1 p-1.5 rounded-lg border-2 transition ${selected ? 'border-blue-500 bg-blue-50' : 'border-transparent bg-white hover:bg-slate-100'}`}
-                  >
-                    <img src={`/icons/${opt.file}`} alt={opt.label} className="w-12 h-12 object-contain rounded-lg" />
-                    <span className={`text-[10px] font-medium leading-tight text-center ${selected ? 'text-blue-700' : 'text-slate-500'}`}>{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <PilihIkon grup={akunForm.group} value={akunForm.iconFile} onChange={iconFile => setAkunForm(f => ({ ...f, iconFile }))} />
           {akunForm.group !== 'Tunai' && (
             <div className="p-3 bg-slate-50 rounded-xl">
               <div className="flex items-center justify-between mb-2 gap-2">
