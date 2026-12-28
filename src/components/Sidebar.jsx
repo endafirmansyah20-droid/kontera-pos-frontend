@@ -120,11 +120,8 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
 
   useEffect(() => {
     if (!isSuperAdmin) return undefined;
-    const hitung = () => api.get('/owner/subscriptions')
-      .then(r => {
-        const pending = (r.data.data || []).filter(s => s.status === 'nonaktif').length;
-        setPendingPayment(pending);
-      })
+    const hitung = () => api.get('/superadmin/langganan')
+      .then(r => setPendingPayment(r.data.data.langganan.filter(l => l.keadaan === 'menunggu').length))
       .catch(() => {});
     hitung();
     window.addEventListener('langganan-berubah', hitung);

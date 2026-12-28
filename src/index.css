@@ -423,3 +423,12 @@
   to   { transform: translateY(0); }
 }
 .animate-slide-up { animation: slideUp 0.25s ease forwards; }
+
+/* Tenda toko di kartu Cabang owner (components/KartuCabang.jsx) */
+.tenda {
+  height: 30px;
+  background: repeating-linear-gradient(90deg, #8b1a6b 0 26px, #f9d3ec 26px 52px);
+  -webkit-mask: radial-gradient(13px 13px at 13px 17px, #000 98%, #0000) 0 0 / 26px 100%, linear-gradient(#000 0 0) 0 0 / 100% 17px no-repeat;
+  mask: radial-gradient(13px 13px at 13px 17px, #000 98%, #0000) 0 0 / 26px 100%, linear-gradient(#000 0 0) 0 0 / 100% 17px no-repeat;
+}
+.tenda-tutup { background: repeating-linear-gradient(90deg, #94a3b8 0 26px, #e2e8f0 26px 52px); }

@@ -55,7 +55,7 @@ const FAQ = [
   },
   {
     q: 'Berapa biaya langganannya?',
-    a: 'Toko baru gratis 30 hari. Setelah itu Rp35.000/bulan untuk cabang pertama, dan setiap tambah cabang Rp10.000/bulan. Cabang tambahan aktif setelah pembayarannya dikonfirmasi. Biaya toko Anda dan nomor rekeningnya ada di menu Cabang.',
+    a: 'Toko baru gratis 30 hari. Setelah itu Rp35.000/bulan untuk cabang pertama, dan setiap tambah cabang Rp10.000/bulan. Semua cabang ditagih jadi satu di tanggal yang sama. Cabang yang ditambah di tengah bulan langsung bisa dipakai, biayanya ikut tagihan berikutnya. Selama masa gratis Anda bisa punya 2 cabang; kalau mau lebih, bayar dulu dan sisa hari gratisnya tidak hangus. Tagihan dan nomor rekeningnya ada di menu Cabang.',
   },
 ];
 

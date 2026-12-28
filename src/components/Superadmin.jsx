@@ -25,6 +25,7 @@ export const KEADAAN = {
   hampir:   ['Hampir habis', 'bg-amber-100 text-amber-800'],
   aktif:    ['Aktif', 'bg-green-100 text-green-800'],
   gratis:   ['Gratis', 'bg-sky-100 text-sky-800'],
+  mati:     ['Nonaktif', 'bg-slate-200 text-slate-700'],
   tanpa:    ['Tanpa langganan', 'bg-slate-200 text-slate-700'],
 };
 export const Lencana = ({ warna, children }) => <span className={`inline-block rounded-lg px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${warna}`}>{children}</span>;

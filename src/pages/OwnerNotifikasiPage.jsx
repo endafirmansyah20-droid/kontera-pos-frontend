@@ -17,7 +17,7 @@ import { PANEL_STYLE } from '../utils/ownerTheme';
 const CATEGORIES = [
   ['',                    'Semua',        Bell],
   ['pengumuman',          'Pengumuman',   Megaphone],
-  ['subscription',        'Subscription', CreditCard],
+  ['subscription',        'Tagihan', CreditCard],
   ['harga_rugi',          'Harga Rugi',   TrendingDown],
   ['low_stock',           'Stok',         Package],
   ['void_besar',          'Void',         Ban],

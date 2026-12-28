@@ -86,6 +86,9 @@ function Syarat() {
     <ul>
       <li>Toko baru bisa memakai semua fitur gratis selama 30 hari. Tidak perlu kartu dan tidak ada tagihan otomatis.</li>
       <li>Setelah itu berlaku biaya langganan per bulan. Harganya tertulis di halaman depan kontera.id, dan bertambah bila Anda menambah cabang.</li>
+      <li>Semua cabang ditagih jadi satu setiap bulan. Cabang yang ditambah di tengah masa langganan langsung bisa dipakai, dan biayanya mulai dihitung di bulan langganan berikutnya.</li>
+      <li>Selama masa gratis, satu akun bisa memakai paling banyak 2 cabang. Cabang berikutnya aktif setelah pembayaran, dan sisa hari gratis tidak hangus.</li>
+      <li>Cabang yang dinonaktifkan tidak ikut ditagih. Untuk memakainya lagi setelah masanya lewat, biaya cabang itu dibayar dulu.</li>
       <li>Pembayaran dilakukan lewat transfer. Masa langganan mulai berlaku setelah pembayaran kami konfirmasi.</li>
       <li>Harga dapat berubah. Harga baru berlaku untuk pembayaran berikutnya, bukan untuk masa yang sudah dibayar.</li>
       <li>Kalau langganan tidak diperpanjang, toko dapat dinonaktifkan setelah kami beri tahu.</li>

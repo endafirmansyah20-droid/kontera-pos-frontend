@@ -49,13 +49,6 @@ const formatMemberSince = (dateStr) => {
   return `${String(d.getDate()).padStart(2,'0')} ${ID_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 };
 
-const daysUntil = (dateStr) => {
-  if (!dateStr) return null;
-  const then = new Date(dateStr);
-  if (isNaN(then.getTime())) return null;
-  return Math.ceil((then.getTime() - Date.now()) / 86400000);
-};
-
 // ─── Badges (pola sama dg OwnerCabangPage) ──────────────────────
 function StatusBadge({ status }) {
   const map = {
@@ -70,19 +63,6 @@ function StatusBadge({ status }) {
       background: conf.bg, color: conf.color,
       fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap',
     }}>{conf.label}</span>
-  );
-}
-function CountdownBadge({ days }) {
-  if (days == null) return null;
-  let bg, color, text;
-  if (days <= 0)      { bg = 'rgba(248,113,113,0.2)'; color = '#dc2626'; text = 'Expired'; }
-  else if (days < 7)  { bg = 'rgba(251,146,60,0.2)';  color = '#c2410c'; text = `${days} hari lagi`; }
-  else                { bg = 'rgba(16,185,129,0.15)'; color = '#047857'; text = `${days} hari lagi`; }
-  return (
-    <span style={{
-      padding: '3px 8px', borderRadius: 8,
-      background: bg, color, fontSize: 10, fontWeight: 600, whiteSpace: 'nowrap',
-    }}>{text}</span>
   );
 }
 function ActiveBadge({ active }) {
@@ -397,7 +377,6 @@ export default function OwnerCabangDetailPage() {
     return AVATAR_COLORS[hashIdx(cabang._id || cabang.kode || cabang.nama || '', AVATAR_COLORS.length)];
   }, [cabang]);
 
-  const hariTersisa = cabang?.hariTersisa ?? sub?.hariTersisa ?? daysUntil(sub?.expiredAt);
   const memberSince = formatMemberSince(cabang?.createdAt);
   const active = cabang?.isActive ?? (sub ? ['aktif','gratis'].includes(sub?.status) : true);
   const karyawanN = cabang?.karyawanCount ?? cabang?.jumlahKaryawan ?? cabang?.users?.length ?? 0;
@@ -507,7 +486,6 @@ export default function OwnerCabangDetailPage() {
             <div className="flex items-center gap-2 mt-2 flex-wrap">
               <ActiveBadge active={active} />
               {sub?.status && <StatusBadge status={sub.status} />}
-              {hariTersisa != null && <CountdownBadge days={hariTersisa} />}
             </div>
           </div>
           <button type="button" onClick={handleToggle}
