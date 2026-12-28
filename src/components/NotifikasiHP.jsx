@@ -28,6 +28,8 @@ export default function NotifikasiHP() {
         else bukaPengumuman();
       } else if (role === 'owner' && notification?.data?.jenis === 'stok_habis' && cabang) {
         navigate(`/owner/stok?cabang=${encodeURIComponent(cabang)}`);
+      } else if (role === 'owner' && notification?.data?.jenis === 'kartu_sim') {
+        navigate('/owner/cabang');
       }
     });
     return () => { pasang.then(l => l.remove()).catch(() => {}); };

@@ -305,6 +305,17 @@ export const fiturAPI = {
   simpanTeks: (d)                  => api.put('/fitur/teks', d),
 };
 
+// ─── Kartu SIM konter ────────────────────────────
+// daftar: Owner = semua cabangnya, admin/karyawan = cabangnya sendiri.
+const buatKartuSimAPI = (http) => ({
+  daftar:     ()          => http.get('/kartu-sim'),
+  tambah:     (cabang, d) => api.post('/kartu-sim', d, { params: { cabang } }),
+  ubah:       (id, d)     => api.put(`/kartu-sim/${id}`, d),
+  perpanjang: (id, d)     => api.patch(`/kartu-sim/${id}/perpanjang`, d),
+  hapus:      (id)        => api.delete(`/kartu-sim/${id}`),
+});
+export const kartuSimAPI = buatKartuSimAPI(api);
+
 // ─── Gaji ────────────────────────────────────────
 export const gajiAPI = {
   slipSaya:     ()                    => api.get('/gaji/saya'),
@@ -394,6 +405,7 @@ export const apiUntukCabang = (cabangId) => {
     productAPI:     buatProductAPI(http),
     transactionAPI: buatTransactionAPI(http),
     settingsAPI:    buatSettingsAPI(http),
+    kartuSimAPI:    buatKartuSimAPI(http),
     saldoAPI:       buatSaldoAPI(http),
     pembelianAPI:   buatPembelianAPI(http),
     customerAPI:    buatCustomerAPI(http),

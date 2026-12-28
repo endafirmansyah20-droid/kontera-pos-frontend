@@ -2,7 +2,9 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import BilahGeserTabel from './BilahGeserTabel';
-import { productAPI, notificationAPI, pengumumanAPI } from '../services/api';
+import { productAPI, notificationAPI, pengumumanAPI, kartuSimAPI } from '../services/api';
+import useKartuSim from '../hooks/useKartuSim';
+import { perluDiingatkan } from './KartuSim';
 import { usePengumuman, useJendelaPengumuman, TombolLonceng, JendelaPengumuman, PitaPerbarui } from './Pengumuman';
 import {
   AlertTriangle, X, Package, Bell, RefreshCw, Calendar,
@@ -452,7 +454,8 @@ export default function Layout({ children }) {
   const { daftar: pengumuman, baca } = usePengumuman(!!user && !isSuperAdmin);
   const adaLonceng = !!user && !isOwner && !isSuperAdmin; // Owner punya lonceng sendiri
   const [bukaDaftar, setBukaDaftar] = useJendelaPengumuman(adaLonceng);
-  const belumDibaca = pengumuman.filter(p => !p.dibaca).length;
+  const kartuSim = useKartuSim(kartuSimAPI, adaLonceng);
+  const belumDibaca = pengumuman.filter(p => !p.dibaca).length + perluDiingatkan(kartuSim).length;
   const [lowStockCount, setLowStockCount]       = useState(0);
   const [lowStockProducts, setLowStockProducts] = useState([]);
   const [showAlert, setShowAlert]               = useState(false);
@@ -555,7 +558,7 @@ export default function Layout({ children }) {
         </div>
       </main>
       <BilahGeserTabel />
-      {adaLonceng && <JendelaPengumuman open={bukaDaftar} onClose={() => setBukaDaftar(false)} daftar={pengumuman} baca={baca} />}
+      {adaLonceng && <JendelaPengumuman open={bukaDaftar} onClose={() => setBukaDaftar(false)} daftar={pengumuman} baca={baca} kartuSim={kartuSim} />}
 
       {/* Peringatan harga rugi + stok menipis (bertumpuk) */}
       {(showRugi || showAlert) && (

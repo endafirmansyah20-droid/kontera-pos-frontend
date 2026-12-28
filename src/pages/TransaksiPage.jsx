@@ -4,6 +4,8 @@ import * as apiBiasa from '../services/api';
 import { formatRupiah, formatNumber, formatDateTime, PAYMENT_LABELS, PAYMENT_COLORS, barisBayar } from '../utils/helpers';
 import { Modal, EmptyState, ReceiptView, PageHeader, Loader, SearchInput } from '../components/UI';
 import TeksBerjalan from '../components/TeksBerjalan';
+import { PeringatanKartuSim } from '../components/KartuSim';
+import useKartuSim from '../hooks/useKartuSim';
 import { useAuth, useFitur } from '../context/AuthContext';
 import PilihAkun, { iconSrc } from '../components/PilihAkun';
 import { useLocation } from 'react-router-dom';
@@ -497,8 +499,9 @@ export default function TransaksiPage({ cabang = null }) {
   const { user, isAdmin, isOwner, isSuperAdmin } = useAuth();
   const cabangId = cabang?._id;
   const { fitur, izin } = useFitur(cabangId);
-  const { productAPI, transactionAPI, settingsAPI, saldoAPI, customerAPI, pointAPI } = useMemo(
+  const { productAPI, transactionAPI, settingsAPI, saldoAPI, customerAPI, pointAPI, kartuSimAPI } = useMemo(
     () => (cabangId ? apiBiasa.apiUntukCabang(cabangId) : apiBiasa), [cabangId]);
+  const kartuSim = useKartuSim(kartuSimAPI);
   const location = useLocation();
   // FIXED: Baca state dari navigate (dari widget dashboard anomaly)
   useEffect(() => {
@@ -1380,6 +1383,7 @@ export default function TransaksiPage({ cabang = null }) {
   return (
     <div className={`animate-fade-in-up ${modeGrosir ? 'bg-gradient-to-br from-green-50 to-emerald-50 dark:from-slate-800 dark:to-slate-900 rounded-2xl p-2 -m-1' : ''}`}>
       <TeksBerjalan teks={teksBerjalan} className="mb-2" />
+      <PeringatanKartuSim kartu={kartuSim} className="mb-3" />
 
       <PageHeader
         title="Transaksi"

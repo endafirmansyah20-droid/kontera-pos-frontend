@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronRight, MapPin, Phone, Power, Users } from 'lucide-react';
+import { KartuSimCabang } from './KartuSim';
 import { rp } from './TagihanOwner';
 
 // Satu cabang tampil sebagai toko: tenda, omset hari ini, grafik 7 hari, dan target bulan ini.
@@ -44,7 +45,7 @@ function Target({ capai, target }) {
   );
 }
 
-export default function KartuCabang({ c, onOpen, onToggle, onBayar, onBatal, proses }) {
+export default function KartuCabang({ c, kartuSim, onOpen, onToggle, onBayar, onBatal, proses }) {
   const aktif = c.isActive ?? true;
   const keadaan = c.subscription?.keadaan;
   const [label, warna] = KEADAAN[keadaan] || KEADAAN[aktif ? 'aktif' : 'mati'];
@@ -80,6 +81,7 @@ export default function KartuCabang({ c, onOpen, onToggle, onBayar, onBatal, pro
                 <span className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold bg-amber-100 text-amber-800"><MapPin size={13} /> Lokasi absen belum disimpan</span>
               )}
             </div>
+            {kartuSim && <KartuSimCabang cabang={c} kartu={kartuSim} />}
             <div className="mt-auto -mx-2 border-t border-slate-100 pt-1.5 flex items-center justify-between">
               <button type="button" onClick={() => onToggle(c, true)} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-2.5 text-[13px] font-semibold text-slate-600 hover:bg-slate-100"><Power size={15} /> Nonaktifkan</button>
               <button type="button" onClick={onOpen} className="inline-flex items-center gap-1 rounded-lg px-2 py-2.5 text-sm font-bold text-blue-700 hover:bg-blue-50">Lihat cabang <ChevronRight size={16} /></button>

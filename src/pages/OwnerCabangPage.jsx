@@ -2,10 +2,11 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Plus, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
-import api from '../services/api';
+import api, { kartuSimAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { ConfirmDialog, Modal } from '../components/UI';
 import KartuCabang from '../components/KartuCabang';
+import useKartuSim from '../hooks/useKartuSim';
 import { BiayaCabangBaru, KartuTagihan, ModalBayarTagihan, rp } from '../components/TagihanOwner';
 
 // Class untuk input di modal (light) — biarkan konsisten dengan modal existing.
@@ -20,6 +21,7 @@ export default function OwnerCabangPage() {
   const [data, setData]         = useState(null);   // /owner/dashboard
   const [summary, setSummary]   = useState([]);     // /owner/cabang-summary
   const [loading, setLoading]   = useState(true);
+  const kartuSim = useKartuSim(kartuSimAPI);
   const [showAdd, setShowAdd]   = useState(false);
   const [showPay, setShowPay]   = useState(false);
   const [matikan, setMatikan]   = useState(null);
@@ -178,7 +180,7 @@ export default function OwnerCabangPage() {
       ) : (
         <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,310px),1fr))]">
           {filtered.map(c => (
-            <KartuCabang key={c._id} c={c} proses={saving}
+            <KartuCabang key={c._id} c={c} proses={saving} kartuSim={kartuSim?.filter(k => k.cabang === c._id)}
               onOpen={() => navigate(`/owner/cabang/${c._id}`)}
               onToggle={(cab, menyala) => (menyala ? setMatikan(cab) : handleToggle(cab, false))}
               onBayar={() => setShowPay(true)}

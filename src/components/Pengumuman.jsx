@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Bell, Download, X } from 'lucide-react';
 import { pengumumanAPI } from '../services/api';
+import { PeringatanKartuSim, perluDiingatkan } from './KartuSim';
 import { Modal } from './UI';
 import { formatDateTime } from '../utils/helpers';
 import { CARD_BG } from '../utils/ownerTheme';
@@ -59,7 +60,7 @@ export function usePengumuman(aktif) {
 
 export function TombolLonceng({ jumlah, onClick, terang = false }) {
   return (
-    <button type="button" onClick={onClick} aria-label={jumlah ? `Pengumuman, ${jumlah} belum dibaca` : 'Pengumuman'}
+    <button type="button" onClick={onClick} aria-label={jumlah ? `Pemberitahuan, ${jumlah} perlu dilihat` : 'Pemberitahuan'}
       className={`relative w-10 h-10 flex-shrink-0 rounded-lg flex items-center justify-center ${terang ? 'text-white hover:bg-white/15' : 'text-slate-700'}`}>
       <Bell size={22} strokeWidth={1.8} />
       {jumlah > 0 && (
@@ -73,15 +74,16 @@ export function TombolLonceng({ jumlah, onClick, terang = false }) {
 
 // Daftar untuk admin & karyawan. Berupa jendela di atas halaman, bukan halaman sendiri,
 // supaya keranjang transaksi yang sedang diisi tidak hilang.
-export function JendelaPengumuman({ open, onClose, daftar, baca }) {
+export function JendelaPengumuman({ open, onClose, daftar, baca, kartuSim }) {
   const [buka, setBuka] = useState('');
   const pilih = (p) => {
     setBuka(b => (b === p._id ? '' : p._id));
     if (!p.dibaca) baca(p._id);
   };
   return (
-    <Modal open={open} onClose={onClose} title="Pengumuman">
-      {daftar.length === 0 ? (
+    <Modal open={open} onClose={onClose} title="Pemberitahuan">
+      <PeringatanKartuSim kartu={kartuSim} className="mb-3" />
+      {daftar.length === 0 ? !perluDiingatkan(kartuSim).length && (
         <p className="text-sm text-slate-600 text-center py-10">Belum ada pengumuman</p>
       ) : (
         <div className="space-y-2.5">
