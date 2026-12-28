@@ -26,6 +26,7 @@ export default function OwnerBayarPage() {
   const [proses, setProses] = useState(false);
   const [salah, setSalah] = useState('');
   const [sisa, setSisa] = useState(0);
+  const [bulan, setBulan] = useState(null); // lama bayar yang dipilih, kosong = paling sedikit
   const habisPada = useRef(0);
 
   const terima = useCallback((baru) => {
@@ -35,11 +36,12 @@ export default function OwnerBayarPage() {
     setQ(baru);
   }, []);
 
-  const buat = useCallback(async () => {
+  const buat = useCallback(async (lama) => {
     setProses(true); setSalah('');
     try {
-      const r = (await pembayaranAPI.buatQris()).data.data;
+      const r = (await pembayaranAPI.buatQris(lama)).data.data;
       terima(r);
+      setBulan(r.bulan);
       setCari({ nomor: r.orderId }, { replace: true });
     } catch (err) { setQ(null); setSalah(err.response?.data?.message || 'Tidak tersambung. Periksa internet lalu coba lagi.'); }
     finally { setProses(false); }
@@ -55,8 +57,8 @@ export default function OwnerBayarPage() {
       }
       const d = (await api.get('/owner/dashboard')).data.data;
       setData(d);
-      if (lama && (masuk(lama) || (lama.status === 'menunggu' && lama.sisaDetik > 0))) terima(lama);
-      else if (d.qris && d.tagihan?.jumlah > 0 && tagihanMendesak(d.tagihan)) buat();
+      if (lama && (masuk(lama) || (lama.status === 'menunggu' && lama.sisaDetik > 0))) { terima(lama); setBulan(lama.bulan); }
+      else if (d.qris && d.tagihan?.jumlah > 0 && tagihanMendesak(d.tagihan)) buat(d.tagihan.minBulan);
     } catch { setGagal(true); }
   }, [buat, terima]);
 
@@ -93,7 +95,16 @@ export default function OwnerBayarPage() {
   );
   if (!data) return <Loader />;
 
-  const t = data.tagihan;
+  const pilihan = data.tagihan?.pilihan || [];
+  const pilih = pilihan.find(p => p.bulan === bulan) || pilihan[0];
+  // Tagihan sesuai lama bayar yang dipilih.
+  const t = pilih ? { ...data.tagihan, minBulan: pilih.bulan, jumlah: pilih.jumlah, setelahBayar: pilih.sampai } : data.tagihan;
+  const buatLagi = () => buat(t.minBulan);
+  const gantiBulan = (b) => {
+    if (b === t.minBulan) return;
+    setBulan(b);
+    if (q || salah) { setQ(null); buat(b); } // QR yang tampil harus selalu sesuai pilihan
+  };
   const sudah = masuk(q);
   const adaTagihan = t?.jumlahCabang > 0 && t.jumlah > 0;
   const habis = q && !sudah && (q.status !== 'menunggu' || sisa === 0);
@@ -109,7 +120,10 @@ export default function OwnerBayarPage() {
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 items-start mt-2">
-          <Struk t={t} q={q} sudah={sudah} />
+          <div className="space-y-3">
+            {!sudah && pilihan.length > 1 && <PilihBulan pilihan={pilihan} nilai={t.minBulan} terkunci={proses} onPilih={gantiBulan} />}
+            <Struk t={t} q={q} sudah={sudah} />
+          </div>
           <div className="space-y-3">
             {sudah && (
               <section className={`${KARTU} p-5 text-center`} role="status">
@@ -131,17 +145,17 @@ export default function OwnerBayarPage() {
                   : salah ? (
                     <div className="py-6">
                       <p className="text-sm text-slate-700 mb-3" role="alert">{salah}</p>
-                      <button type="button" onClick={buat} className="btn btn-primary"><RefreshCw size={16} /> Coba lagi</button>
+                      <button type="button" onClick={buatLagi} className="btn btn-primary"><RefreshCw size={16} /> Coba lagi</button>
                     </div>
                   ) : !q ? (
                     <div className="py-6">
                       <p className="text-sm text-slate-700 mb-3">Tagihan ini belum jatuh tempo. Kalau dibayar sekarang, masa aktifnya ditambah dari tanggal terakhir, tidak ada hari yang hilang.</p>
-                      <button type="button" onClick={buat} className="btn btn-primary">Bayar lebih awal</button>
+                      <button type="button" onClick={buatLagi} className="btn btn-primary">Bayar lebih awal</button>
                     </div>
                   ) : habis ? (
                     <div className="py-6">
                       <p className="text-sm text-slate-700 mb-3">Waktu kode QR ini sudah habis. Kalau Anda baru saja membayar, tunggu sebentar di halaman ini.</p>
-                      <button type="button" onClick={buat} className="btn btn-primary"><RefreshCw size={16} /> Buat kode baru</button>
+                      <button type="button" onClick={buatLagi} className="btn btn-primary"><RefreshCw size={16} /> Buat kode baru</button>
                     </div>
                   ) : (
                     <>
@@ -160,6 +174,26 @@ export default function OwnerBayarPage() {
         </div>
       )}
     </div>
+  );
+}
+
+function PilihBulan({ pilihan, nilai, terkunci, onPilih }) {
+  return (
+    <section className={`${KARTU} p-4`} role="group" aria-label="Lama bayar">
+      <h2 className="text-sm font-extrabold text-slate-800 mb-2.5">Mau bayar berapa bulan?</h2>
+      <div className={`grid gap-2 ${pilihan.length > 3 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+        {pilihan.map(p => {
+          const aktif = p.bulan === nilai;
+          return (
+            <button key={p.bulan} type="button" aria-pressed={aktif} disabled={terkunci} onClick={() => onPilih(p.bulan)}
+              className={`min-h-[60px] rounded-xl border-2 px-1.5 py-2 text-center ${aktif ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-white hover:border-blue-300'} ${terkunci ? 'opacity-60' : ''}`}>
+              <b className={`block text-sm ${aktif ? 'text-blue-700' : 'text-slate-800'}`}>{p.bulan ? `${p.bulan} bulan` : 'Susulan saja'}</b>
+              <span className="block text-[13px] font-semibold text-slate-600 whitespace-nowrap">{rp(p.jumlah)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

@@ -190,7 +190,7 @@ export const reportAPI = {
 // ─── Backup ──────────────────────────────
 // ─── Bayar langganan KonterA (owner) ─────
 export const pembayaranAPI = {
-  buatQris:  () => api.post('/pembayaran/qris'),
+  buatQris:  (bulan) => api.post('/pembayaran/qris', { bulan }),
   lihatQris: (nomor) => api.get(`/pembayaran/qris/${encodeURIComponent(nomor)}`),
 };
 export const superadminAPI = {
