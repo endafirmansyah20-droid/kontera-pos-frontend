@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core';
 
 // Nomor versi aplikasi. Naikkan setiap rilis, dan samakan dengan versionName di
 // android/app/build.gradle serta TERBARU di backend src/utils/versi.js.
-export const VERSI = '1.7';
+export const VERSI = '1.8';
 
 const jenis = Capacitor.isNativePlatform() ? 'apk' : 'web';
 export const HEADER_VERSI = `${jenis}/${VERSI}`;
