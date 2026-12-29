@@ -4,6 +4,7 @@ import { formatDate } from '../utils/helpers';
 import { isIOS, isStandalonePWA } from '../utils/device';
 import { getGPS } from '../utils/gps';
 import { PageHeader, Modal, Loader, EmptyState } from '../components/UI';
+import InputTanggal from '../components/InputTanggal';
 import { useFitur } from '../context/AuthContext';
 import {
   Clock, MapPin, Camera, LogIn, LogOut, FileText, CalendarDays,
@@ -477,8 +478,7 @@ function LemburModal({ open, onClose, onSuccess }) {
       <div className="space-y-4">
         <div>
           <label className="label">Tanggal *</label>
-          <input
-            type="date"
+          <InputTanggal
             className="input"
             value={tanggal}
             min={MIN_DATE}

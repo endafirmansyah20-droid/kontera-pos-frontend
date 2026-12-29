@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef, useContext, c
 import * as apiBiasa from '../services/api';
 import { formatRupiah, formatDate, formatDateTime, tanggalLokal } from '../utils/helpers';
 import { PageHeader, Modal, Loader, EmptyState, ConfirmDialog, RupiahInput } from '../components/UI';
+import InputTanggal from '../components/InputTanggal';
 import DaftarHargaServis from '../components/DaftarHargaServis';
 import BayarServisModal, { PilihBayar, bayarBelumLengkap, kirimBayar, namaMetode } from '../components/BayarServis';
 import { useAuth, useFitur } from '../context/AuthContext';
@@ -392,7 +393,7 @@ function ServiceFormModal({ open, onClose, onSaved, editData }) {
           </div>
           <div>
             <label className="label">Estimasi Selesai</label>
-            <input className="input" type="date" value={form.estimatedDone} onChange={e => set('estimatedDone', e.target.value)} />
+            <InputTanggal className="input" value={form.estimatedDone} onChange={e => set('estimatedDone', e.target.value)} />
           </div>
           <div className="flex flex-col justify-end">
             <label className="flex items-center gap-2 cursor-pointer sm:mt-4">
@@ -943,7 +944,7 @@ function TabKeuangan({ isAdmin }) {
           </div>
           <div>
             <label className="label">Tanggal</label>
-            <input className="input" type="date" value={form.date} onChange={e => setF('date', e.target.value)} />
+            <InputTanggal className="input" value={form.date} onChange={e => setF('date', e.target.value)} />
           </div>
           <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end pt-1">
             <button className="btn btn-outline w-full sm:w-auto" onClick={() => setModalOpen(false)}>Batal</button>
@@ -2344,12 +2345,12 @@ function PembelianPanel({ onSparepartChange }) {
       <div className="card mb-4 grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
         <div>
           <label className="label">Dari Tanggal</label>
-          <input type="date" className="input" value={startDate}
+          <InputTanggal className="input" value={startDate}
             onChange={e => setStartDate(e.target.value)} />
         </div>
         <div>
           <label className="label">Sampai Tanggal</label>
-          <input type="date" className="input" value={endDate}
+          <InputTanggal className="input" value={endDate}
             onChange={e => setEndDate(e.target.value)} />
         </div>
         <div>

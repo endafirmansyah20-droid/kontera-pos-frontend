@@ -5,6 +5,7 @@ import { kartuSimAPI } from '../services/api';
 import { kabariKartuSim } from '../hooks/useKartuSim';
 import { tanggalLokal } from '../utils/helpers';
 import { ConfirmDialog, Modal } from './UI';
+import InputTanggal from './InputTanggal';
 
 const OPERATOR = ['Telkomsel', 'Indosat', 'XL', 'Axis', 'Tri', 'Smartfren', 'by.U', 'Lainnya'];
 const KOSONG = { operator: 'Telkomsel', nomor: '', kegunaan: '', habis: '' };
@@ -37,7 +38,7 @@ function ModalPerpanjang({ k, onClose }) {
       <form onSubmit={simpan} className="space-y-4">
         <p className="text-sm text-slate-700"><b>{k.operator} {k.nomor}</b><br />Masa aktif sekarang sampai {tgl(k.habis)}.</p>
         <label className="block text-sm font-semibold text-slate-700">Masa aktif baru sampai tanggal
-          <input type="date" required className="input mt-1 font-normal" min={tanggalLokal()} value={sampai} onChange={e => setSampai(e.target.value)} />
+          <InputTanggal required className="input font-normal" kotak="mt-1" min={tanggalLokal()} value={sampai} onChange={e => setSampai(e.target.value)} />
         </label>
         <button type="submit" disabled={proses} className="btn btn-primary w-full justify-center">{proses ? 'Menyimpan...' : 'Simpan'}</button>
       </form>
@@ -94,7 +95,7 @@ function FormKartu({ cabangId, awal, onSelesai }) {
         <input className="input mt-1 font-normal" maxLength={60} placeholder="Contoh: WhatsApp toko" value={form.kegunaan} onChange={isi('kegunaan')} />
       </label>
       <label className={label}>Masa aktif sampai tanggal
-        <input className="input mt-1 font-normal" type="date" required value={form.habis} onChange={isi('habis')} />
+        <InputTanggal className="input font-normal" kotak="mt-1" required value={form.habis} onChange={isi('habis')} />
       </label>
       <div className="flex gap-2 pt-1">
         <button type="button" className="btn btn-outline flex-1 justify-center" onClick={onSelesai}>Batal</button>

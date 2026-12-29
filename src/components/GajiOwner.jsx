@@ -7,6 +7,7 @@ import { HERO_STYLE, PANEL_STYLE } from '../utils/ownerTheme';
 import { bulanWIB, labelBulan } from '../utils/slipGaji';
 import { LembarSlip, TombolPDF } from './SlipGaji';
 import { ConfirmDialog, EmptyState, Loader, Modal } from './UI';
+import InputTanggal from './InputTanggal';
 
 const pesanGagal = (err, cadangan) => toast.error(err.response?.data?.message || cadangan);
 const keAngka = (v) => (v === '' || v == null ? 0 : Number(v));
@@ -56,7 +57,7 @@ function FormData({ d, onTutup, onSelesai }) {
       <form onSubmit={simpan} className="space-y-4">
         <Isian label="Gaji pokok sebulan"><IsianRp nilai={f.gajiPokok} onUbah={v => setF(x => ({ ...x, gajiPokok: v }))} /></Isian>
         <Isian label="Jabatan"><input className="input" maxLength={40} placeholder="Misalnya Kasir" value={f.jabatan} onChange={isi('jabatan')} /></Isian>
-        <Isian label="Tanggal mulai kerja" ket="Dipakai untuk tunjangan masa kerja dan karyawan yang masuk di tengah bulan."><input type="date" className="input" value={f.mulaiKerja} onChange={isi('mulaiKerja')} /></Isian>
+        <Isian label="Tanggal mulai kerja" ket="Dipakai untuk tunjangan masa kerja dan karyawan yang masuk di tengah bulan."><InputTanggal className="input" value={f.mulaiKerja} onChange={isi('mulaiKerja')} /></Isian>
         <div className="grid grid-cols-2 gap-3">
           <Isian label="Bank"><input className="input" maxLength={30} placeholder="Misalnya BCA" value={f.bank} onChange={isi('bank')} /></Isian>
           <Isian label="Nomor rekening"><input className="input" maxLength={30} inputMode="numeric" value={f.rekening} onChange={isi('rekening')} /></Isian>

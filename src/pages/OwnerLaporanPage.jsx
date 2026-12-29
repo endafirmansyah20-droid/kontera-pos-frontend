@@ -13,6 +13,7 @@ import api, { ownerAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import useCabangTerpilih from '../hooks/useCabangTerpilih';
 import { Modal } from '../components/UI';
+import InputTanggal from '../components/InputTanggal';
 import { formatRupiah, formatDateTime, PAYMENT_LABELS } from '../utils/helpers';
 import { PANEL_STYLE } from '../utils/ownerTheme';
 
@@ -490,11 +491,11 @@ function TabRiwayatClosing({ user, activeCabangs }) {
           </div>
           <div className="flex items-center flex-wrap gap-1.5">
             <Calendar size={13} style={{ color: '#475569' }} />
-            <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)}
-              style={{ ...controlBase, colorScheme: 'dark' }} title="Dari tanggal" />
+            <InputTanggal value={startDate} onChange={e => setStartDate(e.target.value)}
+              className="" style={{ ...controlBase, width: 148 }} title="Dari tanggal" />
             <span className="text-xs" style={{ color: '#64748b' }}>—</span>
-            <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)}
-              style={{ ...controlBase, colorScheme: 'dark' }} title="Sampai tanggal" />
+            <InputTanggal value={endDate} onChange={e => setEndDate(e.target.value)}
+              className="" style={{ ...controlBase, width: 148 }} title="Sampai tanggal" />
             {(startDate || endDate) && (
               <button type="button" onClick={() => { setStartDate(''); setEndDate(''); }}
                 style={{
@@ -841,11 +842,11 @@ function TabRiwayatPembelian({ user, activeCabangs }) {
           </div>
           <div className="flex items-center flex-wrap gap-1.5">
             <Calendar size={13} style={{ color: '#475569' }} />
-            <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)}
-              style={{ ...controlBase, colorScheme: 'dark' }} title="Dari tanggal" />
+            <InputTanggal value={startDate} onChange={e => setStartDate(e.target.value)}
+              className="" style={{ ...controlBase, width: 148 }} title="Dari tanggal" />
             <span className="text-xs" style={{ color: '#64748b' }}>—</span>
-            <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)}
-              style={{ ...controlBase, colorScheme: 'dark' }} title="Sampai tanggal" />
+            <InputTanggal value={endDate} onChange={e => setEndDate(e.target.value)}
+              className="" style={{ ...controlBase, width: 148 }} title="Sampai tanggal" />
             {(startDate || endDate) && (
               <button type="button" onClick={() => { setStartDate(''); setEndDate(''); }}
                 style={{

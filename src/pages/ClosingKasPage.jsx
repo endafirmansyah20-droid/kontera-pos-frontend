@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import * as apiBiasa from '../services/api';
 import { formatRupiah, formatDateTime, tanggalLokal } from '../utils/helpers';
 import { ConfirmDialog, PageHeader, Modal, Loader, EmptyState } from '../components/UI';
+import InputTanggal from '../components/InputTanggal';
 import { useAuth, useFitur } from '../context/AuthContext';
 import {
   Calculator, CheckCircle2, TrendingUp, TrendingDown,
@@ -454,7 +455,7 @@ const [cashPlusUsed, setCashPlusUsed] = useState(''); // cash plus yg dipakai tu
               <div className={`grid ${fitur.shift ? 'grid-cols-2' : 'grid-cols-1'} gap-3`}>
                 <div>
                   <label className="label">Tanggal</label>
-                  <input className="input" type="date" value={tanggal} onChange={e => { setTanggal(e.target.value); loadSummary(e.target.value); }} />
+                  <InputTanggal className="input" value={tanggal} onChange={e => { setTanggal(e.target.value); loadSummary(e.target.value); }} />
                 </div>
                 {fitur.shift && <div>
                   <label className="label">Shift</label>

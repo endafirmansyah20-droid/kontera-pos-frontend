@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import * as apiBiasa from '../services/api';
 import { formatRupiah, formatDate, formatDateTime, CATEGORY_LABELS, CATEGORY_COLORS, peringatanRugi, tanggalLokal } from '../utils/helpers';
-import { Modal, PageHeader, EmptyState, Loader, SearchInput } from '../components/UI';
+import { Modal, PageHeader, EmptyState, Loader, SearchInput, PilihJam } from '../components/UI';
+import InputTanggal from '../components/InputTanggal';
 import {
   Plus, Edit3, Trash2, Package, Search, History,
   AlertTriangle, BarChart2, Loader2, RefreshCw,
@@ -36,7 +37,7 @@ const itemUntukEdit = (i) => ({
   expiryDate: i.expiryDate ? String(i.expiryDate).slice(0, 10) : '',
 });
 
-// Tanggal dari server → isi input datetime-local dalam jam setempat (bukan UTC)
+// Tanggal dari server → "YYYY-MM-DDTHH:MM" dalam jam setempat (bukan UTC)
 const tanggalInput = (d) => {
   if (!d) return '';
   const t = new Date(d);
@@ -372,6 +373,8 @@ const [bataling, setBataling] = useState(false);
     setStokKurang(null);
   };
 
+  const [tanggalForm, jamForm = '00:00'] = editPembelianForm.tanggal.split('T');
+
   const handleSaveEditPembelian = async (cekStok = true) => {
     if (editPembelianForm.items.length === 0) return toast.error('Minimal 1 item!');
     setSavingEditPembelian(true);
@@ -379,7 +382,7 @@ const [bataling, setBataling] = useState(false);
       const { data } = await pembelianAPI.edit(selectedEditPembelian._id, {
         ...editPembelianForm, cekStok,
         // Tidak diubah → kirim tanggal aslinya. Diubah → kirim lengkap dengan zona waktu.
-        tanggal: !editPembelianForm.tanggal || editPembelianForm.tanggal === tanggalInput(selectedEditPembelian.tanggal)
+        tanggal: !tanggalForm || editPembelianForm.tanggal === tanggalInput(selectedEditPembelian.tanggal)
           ? selectedEditPembelian.tanggal
           : new Date(editPembelianForm.tanggal).toISOString(),
         items: editPembelianForm.items.map(i => ({ ...i, expiryDate: i.expiryDate || null })),
@@ -906,9 +909,8 @@ const [bataling, setBataling] = useState(false);
               Tanggal Kadaluwarsa
               <span className="text-slate-400 font-normal normal-case text-xs">(opsional)</span>
             </label>
-            <input
+            <InputTanggal
               className="input"
-              type="date"
               value={stockForm.expiryDate}
               onChange={e => setStockForm(f => ({ ...f, expiryDate: e.target.value }))}
             />
@@ -1083,10 +1085,8 @@ const [bataling, setBataling] = useState(false);
                       {/* Input kadaluwarsa — opsional */}
                       <div className="flex flex-wrap items-center gap-2 mt-1.5">
                         <label className="text-xs text-slate-400 whitespace-nowrap">Exp:</label>
-                        <input
-                          className="input text-xs py-1 flex-1 min-w-[140px]"
-                          type="date"
-                          placeholder="Kadaluwarsa (opsional)"
+                        <InputTanggal
+                          className="input text-xs py-1" kotak="flex-1 min-w-[140px]" aria-label="Kadaluwarsa"
                           value={item.expiryDate || ''}
                           onChange={e => updateItemPembelian(idx, 'expiryDate', e.target.value)}
                         />
@@ -1123,7 +1123,7 @@ const [bataling, setBataling] = useState(false);
     </div>
     <div>
       <label className="label text-xs">Tanggal</label>
-      <input className="input text-sm" type="date"
+      <InputTanggal className="input text-sm"
         value={pembelianForm.tanggal}
         onChange={e => setPembelianForm(f => ({ ...f, tanggal: e.target.value }))} />
     </div>
@@ -1240,11 +1240,13 @@ const [bataling, setBataling] = useState(false);
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label">Tanggal</label>
-              <input type="datetime-local" className="input"
-                value={editPembelianForm.tanggal}
-                onChange={e => setEditPembelianForm(f => ({ ...f, tanggal: e.target.value }))} />
+              <InputTanggal className="input !pl-2 !text-sm" aria-label="Tanggal pembelian"
+                value={tanggalForm}
+                onChange={e => setEditPembelianForm(f => ({ ...f, tanggal: `${e.target.value}T${jamForm}` }))} />
             </div>
-            <div>
+            <PilihJam label="Jam" nilai={jamForm}
+              onUbah={v => setEditPembelianForm(f => ({ ...f, tanggal: `${tanggalForm}T${v}` }))} />
+            <div className="col-span-2">
               <label className="label">Supplier</label>
               <input type="text" className="input" placeholder="Nama supplier..."
                 value={editPembelianForm.supplier}
@@ -1273,8 +1275,8 @@ const [bataling, setBataling] = useState(false);
                         <p className="text-xs font-medium">{item.productName}</p>
                         <p className="text-xs text-slate-400">{item.productCode}</p>
                         <label className="block text-xs text-slate-500 mt-1.5">Kedaluwarsa (opsional)
-                          <input type="date"
-                            className="input py-1 px-2 text-xs w-40 block mt-0.5"
+                          <InputTanggal
+                            className="input py-1 px-2 text-xs" kotak="w-40 mt-0.5"
                             value={item.expiryDate || ''}
                             onChange={e => setEditPembelianForm(f => ({
                               ...f,

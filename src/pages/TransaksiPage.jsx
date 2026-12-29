@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom';
 import * as apiBiasa from '../services/api';
 import { formatRupiah, formatNumber, formatDateTime, PAYMENT_LABELS, PAYMENT_COLORS, barisBayar } from '../utils/helpers';
 import { Modal, EmptyState, ReceiptView, PageHeader, Loader, SearchInput } from '../components/UI';
+import InputTanggal from '../components/InputTanggal';
 import TeksBerjalan from '../components/TeksBerjalan';
 import { PeringatanKartuSim } from '../components/KartuSim';
 import useKartuSim from '../hooks/useKartuSim';
@@ -1743,12 +1744,12 @@ export default function TransaksiPage({ cabang = null }) {
             <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 mb-2">
               <div>
                 <label className="label text-xs">Dari Tanggal</label>
-                <input type="date" className="input" value={txStartDate} max={txEndDate}
+                <InputTanggal className="input" value={txStartDate} max={txEndDate}
                   onChange={e => { setTxStartDate(e.target.value); setTxPage(1); }} />
               </div>
               <div>
                 <label className="label text-xs">Sampai Tanggal</label>
-                <input type="date" className="input" value={txEndDate} min={txStartDate}
+                <InputTanggal className="input" value={txEndDate} min={txStartDate}
                   onChange={e => { setTxEndDate(e.target.value); setTxPage(1); }} />
               </div>
               <div className="flex items-end">

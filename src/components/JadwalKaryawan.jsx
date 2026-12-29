@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { jadwalAPI } from '../services/api';
-import { ConfirmDialog, Loader, Modal } from './UI';
+import { ConfirmDialog, Loader, Modal, PilihJam } from './UI';
 import {
   HARI, WARNA_LIBUR, jamShift, kodeShift, namaHari, rentangMinggu, tambahHari, tanggalPendek, warnaShift,
 } from '../utils/jadwal';
@@ -34,8 +34,8 @@ function FormShift({ shift, simpan, onTutup }) {
               className="w-11 h-11 flex items-center justify-center rounded-lg text-red-600 hover:bg-red-50 flex-shrink-0"><Trash2 size={18} /></button>
           </div>
           <div className="grid grid-cols-2 gap-2 mt-2">
-            <label className="min-w-0"><span className="label">Mulai</span><input type="time" className="input !px-2 !text-sm" required value={s.mulai} onChange={e => ubah(s.kunci, { mulai: e.target.value })} /></label>
-            <label className="min-w-0"><span className="label">Selesai</span><input type="time" className="input !px-2 !text-sm" required value={s.selesai} onChange={e => ubah(s.kunci, { selesai: e.target.value })} /></label>
+            <PilihJam label="Mulai" nilai={s.mulai} onUbah={v => ubah(s.kunci, { mulai: v })} />
+            <PilihJam label="Selesai" nilai={s.selesai} onUbah={v => ubah(s.kunci, { selesai: v })} />
           </div>
           {s.mulai && s.selesai && s.selesai < s.mulai && <p className="text-xs text-slate-600 mt-1.5">Selesai besok harinya.</p>}
         </div>

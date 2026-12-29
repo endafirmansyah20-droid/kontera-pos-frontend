@@ -7,6 +7,7 @@ import { financeAPI, brankasAPI, transactionAPI, saldoAPI } from '../services/ap
 import api from '../services/api';
 import { formatRupiah, formatDate, FINANCE_TYPE_LABELS, tanggalLokal } from '../utils/helpers';
 import { Modal, PageHeader, EmptyState, Loader, StatCard, ConfirmDialog } from '../components/UI';
+import InputTanggal from '../components/InputTanggal';
 import { Plus, Trash2, Edit2, TrendingUp, TrendingDown, AlertCircle, DollarSign, Vault, RefreshCw, Building2, Wallet, Banknote, ArrowRightLeft, Lock, CreditCard, CheckCircle, Archive, FileSpreadsheet, FileText } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth, useFitur } from '../context/AuthContext';
@@ -1122,12 +1123,12 @@ function KeuanganOwner() {
                   onChange={e => F('amount', e.target.value.replace(/\D/g,''))} />
               </div>
             </div>
-            <div><label className="label">Tanggal</label><input className="input" type="date" value={form.date} onChange={e => F('date', e.target.value)} /></div>
+            <div><label className="label">Tanggal</label><InputTanggal className="input" value={form.date} onChange={e => F('date', e.target.value)} /></div>
           </div>
           {(form.type==='hutang'||form.type==='piutang') && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><label className="label">Nama Pihak</label><input className="input" value={form.relatedParty} onChange={e => F('relatedParty', e.target.value)} placeholder="Nama supplier/pelanggan" /></div>
-              <div><label className="label">Jatuh Tempo</label><input className="input" type="date" value={form.dueDate} onChange={e => F('dueDate', e.target.value)} /></div>
+              <div><label className="label">Jatuh Tempo</label><InputTanggal className="input" value={form.dueDate} onChange={e => F('dueDate', e.target.value)} /></div>
               <div className="sm:col-span-2">
                 <div className="flex items-center gap-2 opacity-60">
                   <input type="checkbox" id="isPaid" checked={form.isPaid} disabled className="rounded cursor-not-allowed" />
@@ -1558,7 +1559,7 @@ export default function KeuanganPage() {
                   onChange={e => F('amount', e.target.value.replace(/\D/g, ''))} />
               </div>
             </div>
-            <div><label className="label">Tanggal</label><input className="input" type="date" value={form.date} onChange={e => F('date', e.target.value)} /></div>
+            <div><label className="label">Tanggal</label><InputTanggal className="input" value={form.date} onChange={e => F('date', e.target.value)} /></div>
           </div>
           {form.type === 'pengeluaran' && (
             <div>
@@ -1603,7 +1604,7 @@ export default function KeuanganPage() {
           {(form.type === 'hutang' || form.type === 'piutang') && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><label className="label">Nama Pihak</label><input className="input" value={form.relatedParty} onChange={e => F('relatedParty', e.target.value)} placeholder="Nama supplier/pelanggan" /></div>
-              <div><label className="label">Jatuh Tempo</label><input className="input" type="date" value={form.dueDate} onChange={e => F('dueDate', e.target.value)} /></div>
+              <div><label className="label">Jatuh Tempo</label><InputTanggal className="input" value={form.dueDate} onChange={e => F('dueDate', e.target.value)} /></div>
               <div className="sm:col-span-2">
                 <div className="flex items-center gap-2 opacity-60">
                   <input type="checkbox" id="isPaid" checked={form.isPaid} disabled className="rounded cursor-not-allowed" />

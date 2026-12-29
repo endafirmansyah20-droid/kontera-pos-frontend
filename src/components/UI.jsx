@@ -250,6 +250,32 @@ export function RupiahInput({ value, onChange, placeholder = '0', className = ''
   );
 }
 
+// ─── Pilih jam 24 jam ("HH:MM") ───────────────────────────────────────────
+const DUA_ANGKA = (n) => Array.from({ length: n }, (_, i) => String(i).padStart(2, '0'));
+const JAM = DUA_ANGKA(24);
+const MENIT = DUA_ANGKA(60);
+
+// Dua pilihan, bukan <input type="time">: tampilan AM/PM di sana mengikuti pengaturan HP.
+export function PilihJam({ label, nilai, onUbah }) {
+  const [jam = '', menit = ''] = (nilai || '').split(':');
+  return (
+    <div className="min-w-0" role="group" aria-label={label}>
+      <span className="label">{label}</span>
+      <div className="flex items-center gap-1">
+        <select aria-label={`${label}, jam`} className="input !px-1.5 !text-sm flex-1 min-w-0" required value={jam} onChange={e => onUbah(`${e.target.value}:${menit || '00'}`)}>
+          <option value="" disabled>--</option>
+          {JAM.map(x => <option key={x} value={x}>{x}</option>)}
+        </select>
+        <span className="font-bold text-slate-500" aria-hidden="true">:</span>
+        <select aria-label={`${label}, menit`} className="input !px-1.5 !text-sm flex-1 min-w-0" required disabled={!jam} value={menit} onChange={e => onUbah(`${jam}:${e.target.value}`)}>
+          <option value="" disabled>--</option>
+          {MENIT.map(x => <option key={x} value={x}>{x}</option>)}
+        </select>
+      </div>
+    </div>
+  );
+}
+
 // ─── ReceiptPrint ─────────────────────────────────────────────────────────
 export function ReceiptView({ transaction, settings }) {
   const fmt = (n) => new Intl.NumberFormat('id-ID').format(n || 0);
