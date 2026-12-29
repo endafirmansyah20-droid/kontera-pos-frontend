@@ -162,7 +162,7 @@ export function TombolWA({ telepon, pesan, teks = 'Hubungi lewat WA' }) {
   );
 }
 
-// isian: [{ k, label, tipe, pilihan, placeholder, maks, angka, nonaktif, ket, ubah, ikut, bila }]
+// isian: [{ k, label, tipe, pilihan, placeholder, maks, angka, nonaktif, ket, ubah, ikut, bila }]. ket boleh fungsi dari isi formulir.
 // ikut: isian lain yang berubah bersama isian ini.
 export function ModalIsian({ judul, isian, awal, tombol = 'Simpan', onSimpan, onClose }) {
   const [form, setForm] = useState(awal);
@@ -186,7 +186,7 @@ export function ModalIsian({ judul, isian, awal, tombol = 'Simpan', onSimpan, on
               <label className="label" htmlFor={p.id}>{i.label}</label>
               {i.pilihan ? <select {...p}>{i.pilihan.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
                 : <input {...p} type={i.tipe || 'text'} inputMode={i.angka ? 'numeric' : undefined} maxLength={i.maks} placeholder={i.placeholder} autoComplete={i.tipe === 'password' ? 'new-password' : 'off'} />}
-              {i.ket && <p className="text-xs text-slate-600 mt-1">{i.ket}</p>}
+              {i.ket && <p className="text-xs text-slate-600 mt-1">{typeof i.ket === 'function' ? i.ket(form) : i.ket}</p>}
             </div>
           );
         })}

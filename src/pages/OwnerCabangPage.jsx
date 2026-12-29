@@ -190,7 +190,7 @@ export default function OwnerCabangPage() {
       )}
 
       <p className="mt-4 text-[13px] text-slate-600">
-        {rp(data?.hargaPertama || 35000)} per bulan untuk satu cabang, dan tambah {rp(harga)} untuk setiap cabang berikutnya. Semua cabang ditagih jadi satu.
+        Tambah cabang sekarang {rp(harga)} per bulan untuk setiap cabang. Semua cabang ditagih jadi satu.
       </p>
 
       <Modal open={showAdd} onClose={() => setShowAdd(false)} title="Tambah cabang">

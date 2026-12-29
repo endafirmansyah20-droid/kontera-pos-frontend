@@ -20,17 +20,27 @@ function keterangan(t) {
 
 export const tagihanMendesak = (t) => ['menunggu', 'lewat', 'hampir'].includes(t.keadaan);
 export const barisTagihan = (t) => ditagih(t).map(c => ({ c, kali: c.bulanKurang + t.minBulan })).filter(r => r.kali > 0)
-  .map(({ c, kali }) => ({ nama: c.nama + (kali > 1 ? ` (${kali} bulan)` : ''), jumlah: c.harga * kali }));
+  .map(({ c, kali }) => ({ nama: c.nama + (kali > 1 ? ` (${kali} bulan)` : ''), jumlah: c.harga * kali, normal: (c.normal ?? c.harga) * kali }));
 
 function Rincian({ t }) {
+  const baris = barisTagihan(t);
+  const bayar = baris.reduce((n, r) => n + r.jumlah, 0);
+  const potongan = baris.reduce((n, r) => n + r.normal, 0) - bayar;
   return (
     <ul className="text-sm text-slate-700 space-y-1.5">
-      {barisTagihan(t).map((r, i) => (
+      {baris.map((r, i) => (
         <li key={i} className="flex justify-between gap-3">
           <span className="min-w-0 break-words">{r.nama}</span>
-          <b className="whitespace-nowrap text-slate-800">{rp(r.jumlah)}</b>
+          <b className="whitespace-nowrap text-slate-800">{rp(r.normal)}</b>
         </li>
       ))}
+      {potongan > 0 && (
+        <>
+          <li className="flex justify-between gap-3 font-bold text-green-700"><span>Potongan harga promo</span><span className="whitespace-nowrap">-{rp(potongan)}</span></li>
+          <li className="flex justify-between gap-3 font-extrabold text-slate-800 border-t border-dashed border-slate-300 pt-2"><span>Yang dibayar</span><span className="whitespace-nowrap">{rp(bayar)}</span></li>
+          <li className="text-[13px] text-slate-600">Harga promo ini tetap Anda pakai selama rutin membayar. Kalau telat lebih dari 30 hari, tagihan ikut harga saat itu.</li>
+        </>
+      )}
     </ul>
   );
 }

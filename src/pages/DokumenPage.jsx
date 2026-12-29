@@ -2,13 +2,13 @@ import React, { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Mail, MessageCircle } from 'lucide-react';
 import { Kanopi } from '../components/TokoKontera';
-import { HARGA_AWAL, HARGA_TAMBAH, rpHarga } from '../utils/harga';
+import { rpHarga, tglPromo, useHarga } from '../utils/harga';
 import './LandingPage.css';
 import './DokumenPage.css';
 
 // Halaman publik yang diminta Google Play. Isinya harus sesuai dengan yang benar-benar dilakukan aplikasi:
 // kalau data yang disimpan atau layanan yang dipakai berubah, perbarui juga di sini berikut TANGGAL.
-const TANGGAL = { privasi: '27 Desember 2026', syarat: '28 Desember 2026', refund: '28 Desember 2026' };
+const TANGGAL = { privasi: '27 Desember 2026', syarat: '29 Desember 2026', refund: '28 Desember 2026' };
 const EMAIL = 'konterapos@gmail.com';
 // Halaman Kontak: iPaymu mencocokkan alamat dan nomor ini dengan yang terdaftar di akunnya.
 // Kalau salah satunya berubah, samakan juga di iPaymu.
@@ -97,6 +97,7 @@ function Syarat() {
       <li>Cabang yang dinonaktifkan tidak ikut ditagih. Untuk memakainya lagi setelah masanya lewat, biaya cabang itu dibayar dulu.</li>
       <li>Pembayaran dilakukan lewat transfer bank, atau QRIS bila tersedia. Pembayaran QRIS berlaku otomatis begitu uangnya masuk, sedangkan transfer berlaku setelah kami konfirmasi.</li>
       <li>Harga dapat berubah. Harga baru berlaku untuk pembayaran berikutnya, bukan untuk masa yang sudah dibayar.</li>
+      <li>Toko yang daftar saat promo tetap memakai harga promo itu selama rutin membayar. Kalau telat lebih dari 30 hari, tagihannya mengikuti harga yang berlaku saat itu. Cabang yang ditambah belakangan memakai harga saat cabang itu ditambah.</li>
       <li>Kalau langganan tidak diperpanjang, toko dapat dinonaktifkan setelah kami beri tahu.</li>
       <li>Anda bisa berhenti kapan saja dengan tidak memperpanjang.</li>
       <li>Kapan uang langganan bisa dikembalikan dijelaskan di halaman <Link to="/pengembalian-uang">Pengembalian uang</Link>.</li>
@@ -193,6 +194,7 @@ function Hapus() {
 }
 
 function Tanya() {
+  const h = useHarga();
   return <>
     <p>Jawaban untuk hal yang sering ditanyakan pemilik konter sebelum dan sesudah memakai KonterA. Belum ketemu jawabannya? Buka halaman <Link to="/kontak">Kontak</Link>.</p>
 
@@ -210,7 +212,8 @@ function Tanya() {
       <li>Mulai berjualan. Semua fitur gratis selama 30 hari.</li>
     </ol>
     <h3>Berapa harganya?</h3>
-    <p>{rpHarga(HARGA_AWAL)} sebulan untuk satu cabang, sudah termasuk semua fitur dan karyawan. Setiap tambah cabang, tambah {rpHarga(HARGA_TAMBAH)} sebulan. Jadi 2 cabang {rpHarga(HARGA_AWAL + HARGA_TAMBAH)}, dalam satu tagihan.</p>
+    <p>{rpHarga(h.hargaPertama)} sebulan untuk satu cabang, sudah termasuk semua fitur dan karyawan. Setiap tambah cabang, tambah {rpHarga(h.hargaTambahan)} sebulan. Jadi 2 cabang {rpHarga(h.hargaPertama + h.hargaTambahan)}, dalam satu tagihan.</p>
+    {h.promo && <p>Ini harga {h.promo.nama} untuk yang daftar sampai {tglPromo(h.promo.sampai)}, dan tetap berlaku selama Anda rutin membayar. Harga normalnya {rpHarga(h.normalPertama)}, dan {rpHarga(h.normalTambahan)} tiap tambah cabang.</p>}
     <h3>Apakah ada barang yang dikirim?</h3>
     <p>Tidak ada. KonterA adalah layanan online, jadi tidak ada barang yang dikirim dan tidak ada ongkos kirim. Setelah langganan aktif, toko Anda langsung bisa dipakai.</p>
 

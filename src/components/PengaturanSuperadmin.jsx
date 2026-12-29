@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { authAPI, cabangAPI, superadminAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { ConfirmDialog } from './UI';
+import PromoLangganan, { isianPromo } from './PromoLangganan';
 import { formatDateTime, formatInputRupiah, formatRupiah } from '../utils/helpers';
 import {
   Angka, Cari, DaftarRincian, Halaman, Hero, JudulRincian, Lencana, ModalIsian, Muat, REDUP, Saringan, TEKS, TombolHero,
@@ -23,6 +24,7 @@ export default function PengaturanSuperadmin() {
   const [peran, setPeran] = useState('');
   const [modal, setModal] = useState(null); // { jenis, user }
   const [matikan, setMatikan] = useState(null);
+  const [hapusPromo, setHapusPromo] = useState(null); // nomor promo
   const [proses, setProses] = useState(false);
 
   const muat = useCallback(async () => {
@@ -87,17 +89,18 @@ export default function PengaturanSuperadmin() {
       },
     }),
     harga: () => ({
-      judul: 'Ubah harga langganan', awal: { pertama: formatInputRupiah(data.harga.hargaPertama), tambahan: formatInputRupiah(data.harga.hargaTambahan), harga: formatInputRupiah(data.harga.hargaPerBulan), durasi: data.harga.durasi.join(', ') },
-      isian: [...[['pertama', 'Cabang pertama per bulan (Rp)', 'Mulai ditagih setelah 30 hari gratis.'], ['tambahan', 'Setiap tambah cabang per bulan (Rp)'], ['harga', 'Langganan lama per bulan (Rp)', 'Untuk cabang yang dibuat sebelum harga baru. Toko yang gratis tetap gratis.']]
+      judul: 'Ubah harga normal', awal: { pertama: formatInputRupiah(data.harga.normalPertama), tambahan: formatInputRupiah(data.harga.normalTambahan), harga: formatInputRupiah(data.harga.hargaPerBulan), durasi: data.harga.durasi.join(', ') },
+      isian: [...[['pertama', 'Cabang pertama per bulan (Rp)', 'Harga sebelum diskon promo. Mulai ditagih setelah 30 hari gratis.'], ['tambahan', 'Setiap tambah cabang per bulan (Rp)'], ['harga', 'Langganan lama per bulan (Rp)', 'Untuk cabang yang dibuat sebelum harga baru. Toko yang gratis tetap gratis.']]
         .map(([k, label, ket]) => ({ k, label, ket, angka: true, maks: 12, ubah: v => formatInputRupiah(Number(v.replace(/\D/g, '')) || 0) })),
-        { k: 'durasi', label: 'Pilihan lama langganan (bulan)', placeholder: '1, 2, 3, 6', ket: 'Pisahkan dengan koma. Harga baru berlaku untuk pembayaran berikutnya. Tulisan harga di halaman depan kontera.id tidak ikut berubah.' }],
+        { k: 'durasi', label: 'Pilihan lama langganan (bulan)', placeholder: '1, 2, 3, 6', ket: 'Pisahkan dengan koma. Harga baru berlaku untuk pembayaran berikutnya dan halaman depan kontera.id. Pelanggan yang daftar saat promo tidak ikut berubah.' }],
       onSimpan: async (f) => {
         const durasi = f.durasi.split(',').map(s => s.trim()).filter(Boolean).map(Number);
         const angka = (v) => Number(v.replace(/\D/g, ''));
-        await superadminAPI.ubahHarga({ hargaPerBulan: angka(f.harga), hargaPertama: angka(f.pertama), hargaTambahan: angka(f.tambahan), durasi });
+        await superadminAPI.ubahHarga({ hargaPerBulan: angka(f.harga), normalPertama: angka(f.pertama), normalTambahan: angka(f.tambahan), durasi });
         return 'Harga langganan disimpan';
       },
     }),
+    promo: () => isianPromo(data.harga, modal.ke, superadminAPI.ubahPromo),
   };
   const isi = modal && MODAL[modal.jenis]();
   const ubahAktif = async (orang, aktif) => {
@@ -107,13 +110,21 @@ export default function PengaturanSuperadmin() {
     finally { setProses(false); }
   };
 
+  const buangPromo = async () => {
+    setProses(true);
+    try { await superadminAPI.ubahPromo(data.harga.promo.filter((_, i) => i !== hapusPromo)); toast.success('Promo dihapus'); setHapusPromo(null); muat(); }
+    catch (err) { toast.error(pesanGagal(err)); }
+    finally { setProses(false); }
+  };
+
   return (
     <Halaman>
       <div className={pilihan.buka ? 'hidden lg:block' : ''}>
-        <Hero label="Harga langganan" judul={`${formatRupiah(data.harga.hargaPertama)} / bulan`}
-          angka={[[formatRupiah(data.harga.hargaTambahan), 'setiap tambah cabang'], [formatRupiah(data.harga.hargaPerBulan), 'langganan lama']]}>
-          <TombolHero onClick={() => setModal({ jenis: 'harga' })}>Ubah harga</TombolHero>
+        <Hero label={data.harga.promoAktif ? `Harga sekarang, ${data.harga.promoAktif.nama} ${data.harga.promoAktif.persen}%` : 'Harga langganan'} judul={`${formatRupiah(data.harga.hargaPertama)} / bulan`}
+          angka={[[formatRupiah(data.harga.hargaTambahan), 'setiap tambah cabang'], ...(data.harga.promoAktif ? [[formatRupiah(data.harga.normalPertama), 'harga normal']] : []), [formatRupiah(data.harga.hargaPerBulan), 'langganan lama']]}>
+          <TombolHero onClick={() => setModal({ jenis: 'harga' })}>Ubah harga normal</TombolHero>
         </Hero>
+        <PromoLangganan harga={data.harga} onTambah={() => setModal({ jenis: 'promo', ke: null })} onUbah={ke => setModal({ jenis: 'promo', ke })} onHapus={setHapusPromo} />
         <div className="flex flex-wrap gap-2 mb-4">
           <button type="button" className="btn btn-primary" onClick={() => setModal({ jenis: 'tambah' })}><Plus size={16} /> Tambah pengguna</button>
           <button type="button" className="btn btn-outline bg-white dark:bg-slate-800" onClick={() => setModal({ jenis: 'sendiri' })}><Key size={15} /> Ganti password saya</button>
@@ -151,6 +162,8 @@ export default function PengaturanSuperadmin() {
       {isi && <ModalIsian key={modal.jenis} {...isi} onClose={() => setModal(null)} onSimpan={async f => { const p = await isi.onSimpan(f); muat(); return p; }} />}
       <ConfirmDialog open={!!matikan} onClose={() => setMatikan(null)} onConfirm={() => ubahAktif(matikan, false)} loading={proses}
         title={`Nonaktifkan ${matikan?.name}?`} message="Orang ini tidak bisa masuk lagi sampai akunnya diaktifkan." />
+      <ConfirmDialog open={hapusPromo !== null} onClose={() => setHapusPromo(null)} onConfirm={buangPromo} loading={proses}
+        title={`Hapus ${data.harga.promo[hapusPromo]?.nama}?`} message="Pendaftar baru tidak lagi mendapat diskon ini. Yang sudah daftar tetap memakai harga promonya." />
     </Halaman>
   );
 }

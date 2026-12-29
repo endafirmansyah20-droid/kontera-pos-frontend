@@ -202,6 +202,7 @@ export const superadminAPI = {
   qrisDitangani: (id) => api.put(`/superadmin/qris/${id}/ditangani`),
   harga:      () => api.get('/superadmin/harga'),
   ubahHarga:  (d) => api.put('/superadmin/harga', d),
+  ubahPromo:  (promo) => api.put('/superadmin/promo', { promo }),
   kapasitas:  () => api.get('/superadmin/kapasitas'),
   aktivitas:  () => api.get('/superadmin/aktivitas'),
 };

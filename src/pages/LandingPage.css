@@ -74,21 +74,33 @@ html:has(.landing-kontera) { scroll-behavior:smooth; }
 .landing-kontera .st { display:flex; justify-content:space-between; background:#fff; border-radius:11px; padding:10px 13px; font-size:14px; font-weight:600; margin-bottom:7px; }
 .landing-kontera .st b { color:#c42a1c; }
 .landing-kontera .harga { background:var(--tua); color:#fff; }
-.landing-kontera .hh { display:grid; grid-template-columns:1fr 1fr; gap:56px; align-items:center; }
 .landing-kontera .harga .pd { color:#c7d6fb; }
-.landing-kontera .kartu { background:#fff; color:var(--tinta); border-radius:26px; padding:32px; }
-.landing-kontera .step { display:flex; align-items:center; justify-content:space-between; background:var(--muda); border-radius:16px; padding:10px; }
-.landing-kontera .step button { width:52px; height:52px; border-radius:12px; background:var(--biru); color:#fff; font-size:26px; font-weight:700; line-height:1; }
-.landing-kontera .step strong { font-size:20px; }
-.landing-kontera .toko { display:flex; gap:7px; flex-wrap:wrap; margin:18px 0; min-height:38px; color:var(--biru); }
 .landing-kontera .rp { font:800 clamp(46px,6vw,68px)/1 'Bricolage Grotesque'; letter-spacing:-.04em; }
 .landing-kontera .rp small { font:600 17px 'Plus Jakarta Sans'; letter-spacing:0; color:var(--redup); }
+.landing-kontera s { text-decoration-thickness:2px; text-decoration-color:#d92d20; }
+.landing-kontera .harga .bawah s { text-decoration-color:var(--kuning); }
+.landing-kontera .label2 { display:grid; grid-template-columns:1.25fr 1fr; gap:20px; margin-top:38px; }
+.landing-kontera .lb { background:#fff; color:var(--tinta); border-radius:20px; overflow:hidden; min-width:0; }
+.landing-kontera .lb .pita { background:var(--kuning); color:#2a1c00; font-weight:800; padding:11px 24px; display:flex; justify-content:space-between; gap:10px; }
+.landing-kontera .lb .dl { padding:24px; }
+.landing-kontera .lb h3 { font-size:25px; margin-bottom:16px; }
+.landing-kontera .lb s { font-size:20px; font-weight:700; color:var(--redup); }
+.landing-kontera .lb p { color:var(--redup); font-size:15px; margin-top:12px; }
+.landing-kontera .lb.kc .rp { font-size:clamp(40px,4.6vw,54px); }
+.landing-kontera .bawah { margin-top:20px; border:2px solid rgba(255,255,255,.25); border-radius:20px; padding:20px 24px; display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+.landing-kontera .bawah > div { flex:1; min-width:230px; }
+.landing-kontera .bawah strong { font-size:18px; }
+.landing-kontera .bawah p { color:#c7d6fb; font-size:15px; }
+@media(max-width:760px) {
+  .landing-kontera .label2 { grid-template-columns:minmax(0,1fr); }
+  .landing-kontera .bawah .tombol { width:100%; }
+}
 .landing-kontera .akhir { text-align:center; background:var(--kuning); }
 .landing-kontera .akhir h2 { margin:0 auto 28px; }
 .landing-kontera .akhir .tombol { background:var(--biru); color:#fff; box-shadow:0 5px 0 var(--tua); }
 
 @media(max-width:900px) {
-  .landing-kontera .hg, .landing-kontera .hh { grid-template-columns:minmax(0,1fr); gap:40px; }
+  .landing-kontera .hg { grid-template-columns:minmax(0,1fr); gap:40px; }
   .landing-kontera .b, .landing-kontera .b.b3 { grid-column:1/-1; }
   .landing-kontera nav .l a:not(.m) { display:none; }
   .landing-kontera section { padding:64px 0; }

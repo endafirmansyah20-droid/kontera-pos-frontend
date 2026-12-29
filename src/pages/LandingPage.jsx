@@ -2,17 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ShoppingCart, Package, Wallet, Wrench, UserCheck, Calculator,
-  BarChart3, Award, Printer, Download, Pointer, Store,
+  BarChart3, Award, Printer, Download, Pointer,
 } from 'lucide-react';
 import { Kanopi } from '../components/TokoKontera';
-import { HARGA_AWAL, HARGA_TAMBAH, rpHarga as rp } from '../utils/harga';
+import { rpHarga as rp, tglPromo, useHarga } from '../utils/harga';
 import './LandingPage.css';
 
 /* Halaman depan kontera.id untuk pengunjung yang belum login.
    Semua angka di sini karangan. Jangan memakai screenshot berisi data toko asli. */
 
 const APK_URL = '/downloads/konterapos.apk';
-const MAKS_CABANG = 12;
 
 const PRODUK = [
   { nama: 'Pulsa Telkomsel 10rb', harga: 12000, laba: 1500,  warna: '#e0261b' },
@@ -41,11 +40,12 @@ const LANGKAH = [
   { judul: 'Mulai jualan',              isi: 'Buka dari HP, laptop, atau komputer.' },
 ];
 
-const TANYA = [
+const tanyaJawab = ({ normalPertama, normalTambahan, hargaPertama, hargaTambahan, promo }) => [
   { q: 'Bisa dipakai di HP Android biasa?',      a: 'Bisa, lewat browser atau aplikasi Android. Cetak struk Bluetooth memakai aplikasi Android.' },
   { q: 'Harus punya karyawan dulu?',             a: 'Tidak. Anda bisa berjualan langsung dari akun pemilik. Menerima servis HP dan tutup kas juga bisa. Akun karyawan dibuat kalau ada yang membantu, lengkap dengan absensinya.' },
-  { q: 'Punya beberapa cabang, bayarnya berapa?', a: `${rp(HARGA_AWAL)} sebulan untuk satu cabang. Setiap tambah cabang, tambah ${rp(HARGA_TAMBAH)} sebulan. Jadi 2 cabang ${rp(HARGA_AWAL + HARGA_TAMBAH)} dan 3 cabang ${rp(HARGA_AWAL + 2 * HARGA_TAMBAH)}, dalam satu tagihan. Tambah cabang di tengah bulan langsung bisa dipakai, biayanya ikut tagihan berikutnya.` },
-  { q: 'Setelah 30 hari gratis bagaimana?',      a: `Lanjut mulai ${rp(HARGA_AWAL)} sebulan bila cocok. Tidak ada kartu yang ditagih otomatis. Selama 30 hari itu Anda bisa mencoba sampai 2 cabang.` },
+  { q: 'Punya beberapa cabang, bayarnya berapa?', a: `${rp(hargaPertama)} sebulan untuk satu cabang. Setiap tambah cabang, tambah ${rp(hargaTambahan)} sebulan. Jadi 2 cabang ${rp(hargaPertama + hargaTambahan)} dan 3 cabang ${rp(hargaPertama + 2 * hargaTambahan)}, dalam satu tagihan. Tambah cabang di tengah bulan langsung bisa dipakai, biayanya ikut tagihan berikutnya.` },
+  ...(promo ? [{ q: 'Setelah promo selesai, harganya naik?', a: `Tidak untuk Anda yang sudah daftar. Yang daftar sampai ${tglPromo(promo.sampai)} tetap memakai harga promo selama rutin membayar. Kalau telat lebih dari 30 hari, ikut harga yang berlaku saat itu. Cabang yang ditambah belakangan memakai harga saat cabang itu ditambah. Harga normalnya ${rp(normalPertama)}, dan ${rp(normalTambahan)} tiap tambah cabang.` }] : []),
+  { q: 'Setelah 30 hari gratis bagaimana?',      a: `Lanjut mulai ${rp(hargaPertama)} sebulan bila cocok. Tidak ada kartu yang ditagih otomatis. Selama 30 hari itu Anda bisa mencoba sampai 2 cabang.` },
   { q: 'Kalau bingung, tanya ke siapa?',         a: 'Hubungi kami lewat WhatsApp di 0882-1015-2625.' },
 ];
 
@@ -120,26 +120,23 @@ function KasirContoh() {
   );
 }
 
-function HargaCabang() {
-  const [cabang, setCabang] = useState(1);
+function LabelHarga({ judul, normal, harga, promo, tambah, children }) {
   return (
-    <div className="kartu">
-      <div className="step">
-        <button type="button" aria-label="Kurangi cabang" onClick={() => setCabang((c) => Math.max(1, c - 1))}>−</button>
-        <strong aria-live="polite">{cabang} cabang</strong>
-        <button type="button" aria-label="Tambah cabang" onClick={() => setCabang((c) => Math.min(MAKS_CABANG, c + 1))}>+</button>
+    <div className={tambah ? 'lb kc' : 'lb'}>
+      {promo && <div className="pita"><span>Diskon {promo.persen}%</span><span>Hemat {rp(normal - harga)}</span></div>}
+      <div className="dl">
+        <h3>{judul}</h3>
+        {promo && <s><span className="sr-only">Harga normal </span>{rp(normal)}</s>}
+        <div className="rp">{tambah && '+'}{rp(harga)}<small> /bulan</small></div>
+        <p>{children}</p>
       </div>
-      <div className="toko" aria-hidden="true">
-        {Array.from({ length: cabang }, (_, i) => <Store key={i} size={34} />)}
-      </div>
-      <div className="rp" aria-live="polite">{rp(HARGA_AWAL + (cabang - 1) * HARGA_TAMBAH)}<small> /bulan</small></div>
-      <p className="kecil" style={{ margin: '10px 0 22px' }}>30 hari pertama gratis, semua fitur terbuka.</p>
-      <Link className="tombol k" style={{ width: '100%' }} to="/daftar">Coba gratis 30 hari</Link>
     </div>
   );
 }
 
 export default function LandingPage() {
+  const harga = useHarga();
+  const { normalPertama, normalTambahan, hargaPertama, hargaTambahan, promo } = harga;
   return (
     <div className="landing-kontera">
       <header className="hero">
@@ -163,7 +160,7 @@ export default function LandingPage() {
                 <Link className="tombol k" to="/daftar">Coba gratis 30 hari</Link>
                 <a className="tombol o" href={APK_URL} download><Download size={19} aria-hidden="true" />Unduh untuk Android</a>
               </div>
-              <p className="kecil">Setelah itu mulai {rp(HARGA_AWAL)} sebulan. Tanpa kartu kredit.</p>
+              <p className="kecil">Setelah itu mulai {promo && <><s>{rp(normalPertama)}</s> </>}{rp(hargaPertama)} sebulan. Tanpa kartu kredit.</p>
             </div>
             <KasirContoh />
           </div>
@@ -241,12 +238,20 @@ export default function LandingPage() {
         </section>
 
         <section id="harga" className="harga">
-          <div className="w hh">
-            <div>
-              <h2>Tambah cabang, cukup tambah {rp(HARGA_TAMBAH)}</h2>
-              <p className="pd">Mulai {rp(HARGA_AWAL)} sebulan untuk satu cabang, sudah termasuk semua fitur dan semua karyawan Anda. Coba tambah cabangnya di sini.</p>
+          <div className="w">
+            <h2>{promo ? `${promo.nama}, diskon ${promo.persen}%` : `Tambah cabang, cukup tambah ${rp(hargaTambahan)}`}</h2>
+            <p className="pd">{promo && `Daftar sampai ${tglPromo(promo.sampai)}, harganya tetap segini selama Anda rutin berlangganan. `}Semua fitur dan semua karyawan sudah termasuk.</p>
+            <div className="label2">
+              <LabelHarga judul="Cabang pertama" normal={normalPertama} harga={hargaPertama} promo={promo}>Kasir, stok, saldo, servis HP, absensi, dan laporan laba.</LabelHarga>
+              <LabelHarga judul="Tiap tambah cabang" normal={normalTambahan} harga={hargaTambahan} promo={promo} tambah>Satu tagihan untuk semua cabang.</LabelHarga>
             </div>
-            <HargaCabang />
+            <div className="bawah">
+              <div>
+                <strong>Gratis 30 hari pertama</strong>
+                <p>Contoh: 3 cabang {promo && <><s>{rp(normalPertama + 2 * normalTambahan)}</s> </>}{rp(hargaPertama + 2 * hargaTambahan)} sebulan.</p>
+              </div>
+              <Link className="tombol k" to="/daftar">Coba gratis 30 hari</Link>
+            </div>
           </div>
         </section>
 
@@ -254,7 +259,7 @@ export default function LandingPage() {
           <div className="w tg">
             <h2>Yang sering ditanyakan</h2>
             <div>
-              {TANYA.map((t, i) => (
+              {tanyaJawab(harga).map((t, i) => (
                 <details key={t.q} open={i === 0}><summary>{t.q}</summary><p>{t.a}</p></details>
               ))}
             </div>
