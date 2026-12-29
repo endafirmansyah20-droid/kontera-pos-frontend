@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import ReactDOM from 'react-dom';
 import { X, Share, Plus, Check, AlertTriangle, Copy, ExternalLink } from 'lucide-react';
 import { isSafari } from '../utils/device';
+import useKembali from '../hooks/useKembali';
 
 export default function IosInstallInstructionsModal({ open, onClose }) {
   const [copied, setCopied] = useState(false);
+  useKembali(open, onClose);
   if (!open) return null;
 
   const safari = isSafari();

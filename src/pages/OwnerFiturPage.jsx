@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Calculator, ChevronDown, PlusCircle, Clock, Fingerprint, Package, Receipt,
+  Calculator, ChevronDown, Combine, PlusCircle, Clock, Fingerprint, Package, Receipt,
   RefreshCw, ShoppingCart, Star, Users, Wallet, Wallet2, Wrench,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -20,12 +20,13 @@ const FITUR = {
   hutang: [Receipt, 'Hutang piutang',      'Kasir bisa mencatat utang pelanggan',       'Utang baru ditutup, utang lama tetap bisa dilunasi'],
   poin:   [Star,        'Poin member',         'Pelanggan mendapat poin',                   'Poin berhenti, poin pelanggan tetap tersimpan'],
   servis: [Wrench,      'Service HP',          'Terima dan kelola servis',                  'Servis baru ditutup, yang belum selesai tetap bisa dibuka'],
+  servisGabung: [Combine, 'Gabungkan uang servis', 'Digabung: masuk Kas Tunai atau akun QRIS/transfer, omset, laba, dan closing retail', 'Terpisah: hanya dicatat tunai di Keuangan Servis'],
   absen:  [Fingerprint, 'Absen karyawan',      'Karyawan absen lewat aplikasi',             'Dianggap masuk penuh, hari tidak masuk Anda isi di slip gaji'],
 };
 const KELOMPOK = [
   ['Closing', ['produk', 'plus', 'shift']],
   ['Penjualan', ['grosir', 'hutang', 'poin']],
-  ['Layanan dan tim', ['servis', 'absen']],
+  ['Layanan dan tim', ['servis', 'servisGabung', 'absen']],
 ];
 // [nama, keterangan untuk admin, keterangan untuk karyawan]. null = tidak pernah bisa.
 const IZIN = {
@@ -35,6 +36,7 @@ const IZIN = {
   batal:   ['Batalkan transaksi', 'Termasuk transaksi hari sebelumnya', 'Hanya transaksi hari itu'],
   edit:    ['Edit nominal transaksi', 'Termasuk transaksi hari sebelumnya', 'Hanya transaksi hari itu'],
   transfer: ['Transfer antar cabang', 'Mengirim barang dan saldo dari cabangnya sendiri', null],
+  jadwal:  ['Atur jadwal karyawan', 'Shift dan hari libur di cabangnya. Jam shift tetap Anda yang mengatur', null],
 };
 const KARTU = { background: CARD_BG, border: '1px solid #fff', borderRadius: 16, boxShadow: '0 1px 3px rgba(0,0,0,0.07)' };
 
@@ -56,8 +58,7 @@ const Judul = ({ children }) => <h4 className="text-sm font-bold text-slate-800 
 const Layar = ({ children }) => <div className="bg-white p-3.5" style={{ border: '6px solid #1e293b', borderRadius: 26 }}>{children}</div>;
 
 function PratinjauKasir({ data, cabang }) {
-  const [pilihan, setPilihan] = useState('');
-  const id = cabang.some(c => c._id === pilihan) ? pilihan : cabang[0]._id;
+  const id = cabang._id;
   const f = data.fitur[id];
   const menu = [
     [ShoppingCart, 'Transaksi'], [Package, 'Stok'], (f.servis || data.sisa.servis[id]) && [Wrench, 'Service HP'], [Wallet, 'Saldo'],
@@ -65,14 +66,7 @@ function PratinjauKasir({ data, cabang }) {
   ].filter(Boolean);
   return (
     <>
-      <div className="flex lg:block items-center gap-3 mb-2">
-        <h3 className="text-sm font-bold text-slate-800 whitespace-nowrap lg:mb-2">Yang dilihat kasir</h3>
-        {cabang.length > 1 && (
-          <select className="input flex-1 min-w-0 w-full" aria-label="Cabang yang dilihat" value={id} onChange={e => setPilihan(e.target.value)}>
-            {cabang.map(c => <option key={c._id} value={c._id}>{c.nama}</option>)}
-          </select>
-        )}
-      </div>
+      <h3 className="text-sm font-bold text-slate-800 mb-2 break-words">Yang dilihat kasir {cabang.nama}</h3>
       <Layar>
         <Judul>Menu</Judul>
         <div className="grid grid-cols-2 gap-x-1">
@@ -91,7 +85,7 @@ function PratinjauKasir({ data, cabang }) {
 
 function PratinjauIzin({ peran, izin }) {
   const admin = peran === 'admin';
-  const tombol = [izin.koreksi && 'Koreksi saldo', izin.batal && 'Batalkan', izin.edit && 'Edit nominal', izin.transfer && 'Transfer cabang'].filter(Boolean);
+  const tombol = [izin.koreksi && 'Koreksi saldo', izin.batal && 'Batalkan', izin.edit && 'Edit nominal', izin.transfer && 'Transfer cabang', izin.jadwal && 'Atur jadwal'].filter(Boolean);
   return (
     <>
       <h3 className="text-sm font-bold text-slate-800 mb-2">Yang dilihat {peran} <span className="font-medium text-slate-600">(angka contoh)</span></h3>
@@ -139,6 +133,7 @@ function BarisFitur({ k, data, cabang, terbuka, onBuka, onUbah, sibuk }) {
       <div className="flex-1 min-w-0">
         <b className="block text-sm text-slate-800">{nama}</b>
         <span className="block text-xs text-slate-600">{nilai ? ketNyala : ketMati}</span>
+        {k === 'servisGabung' && <span className="block text-xs text-slate-600">Berlaku untuk servis dan catatan sesudah diubah. Yang lama tidak dipindahkan.</span>}
         {servis > 0 && <span className="block text-xs font-semibold text-amber-800">{servis} servis belum selesai, menunya hilang setelah semua beres</span>}
         {hutang > 0 && <span className="block text-xs font-semibold text-amber-800">{hutang} utang lama belum lunas</span>}
         {plus > 0 && <span className="block text-xs font-semibold text-amber-800">Uang plus {formatRupiah(plus)} belum disetor. Setor lewat Closing Cash.</span>}
@@ -172,6 +167,7 @@ export default function OwnerFiturPage() {
   const [tab, setTab] = useState('fitur');
   const [peran, setPeran] = useState('admin');
   const [buka, setBuka] = useState('');
+  const [pilihan, setPilihan] = useState(null); // id cabang yang diatur, 'semua', atau null = belum dipilih
 
   const muat = useCallback(() => {
     setGagal(false);
@@ -179,15 +175,18 @@ export default function OwnerFiturPage() {
   }, []);
   useEffect(() => { muat(); }, [muat]);
 
-  const kirim = async (janji) => {
+  const kirim = async (janji, pesan) => {
     setSibuk(true);
-    try { setData((await janji()).data.data); segarkanFitur(true); }
+    try { setData((await janji()).data.data); segarkanFitur(true); if (pesan) toast.success(pesan); }
     catch (err) { toast.error(err.response?.data?.message || 'Gagal menyimpan, coba lagi'); }
     setSibuk(false);
   };
 
   const aktif = data?.cabang.filter(c => c.isActive) || [];
   const cabang = aktif.length ? aktif : data?.cabang || [];
+  // Saklar hanya mengenai cabang yang dipilih. "Semua cabang" harus dipilih sendiri.
+  const semua = cabang.length > 1 && pilihan === 'semua';
+  const satu = semua ? null : cabang.find(c => c._id === pilihan) || cabang[0];
 
   const pilihTab = (nilai, ubah, daftar) => (
     <div className="flex gap-1 p-1 rounded-xl bg-white/70 border border-white w-full sm:w-max mb-4">
@@ -210,15 +209,28 @@ export default function OwnerFiturPage() {
   else if (data) isi = (
     <>
       {pilihTab(tab, setTab, [['fitur', 'Fitur toko'], ['izin', 'Izin karyawan'], ['teks', 'Teks kasir']])}
+      {tab === 'fitur' && cabang.length > 1 && (
+        <label className="block mb-3.5 px-3.5 sm:px-4 py-3" style={KARTU}>
+          <span className="block text-sm font-bold text-slate-800 mb-1.5">Atur untuk cabang</span>
+          <select className="input w-full" value={semua ? 'semua' : satu._id} onChange={e => { setPilihan(e.target.value); setBuka(''); }}>
+            {cabang.map(c => <option key={c._id} value={c._id}>{c.nama}</option>)}
+            <option value="semua">Semua cabang sekaligus</option>
+          </select>
+          <span className="block text-xs text-slate-600 mt-1.5">{semua ? 'Setiap saklar di bawah berlaku untuk semua cabang.' : `Saklar di bawah hanya mengubah ${satu.nama}. Cabang lain tidak ikut berubah.`}</span>
+        </label>
+      )}
       {tab === 'teks' ? <TeksKasirOwner kartu={KARTU} /> : (
-      <div className="flex flex-col-reverse lg:flex-row gap-4 lg:items-start">
+      <div className={`flex ${tab === 'fitur' ? 'flex-col' : 'flex-col-reverse'} lg:flex-row gap-4 lg:items-start`}>
         <div className="flex-1 min-w-0">
           {tab === 'fitur' ? KELOMPOK.map(([judul, daftar]) => (
             <section key={judul} className="mb-3.5 overflow-hidden" style={KARTU}>
               <h3 className="text-sm font-bold px-3.5 sm:px-4 pt-3 pb-2" style={{ color: '#8b1a6b' }}>{judul}</h3>
               {daftar.map(k => (
-                <BarisFitur key={k} k={k} data={data} cabang={cabang} sibuk={sibuk} terbuka={buka === k} onBuka={() => setBuka(b => (b === k ? '' : k))}
-                  onUbah={(f, nyala, id) => kirim(() => fiturAPI.saklar(f, nyala, id))} />
+                <BarisFitur key={k} k={k} data={data} cabang={semua ? cabang : [satu]} sibuk={sibuk} terbuka={buka === k} onBuka={() => setBuka(b => (b === k ? '' : k))}
+                  onUbah={(f, nyala, id) => {
+                    const kena = id || satu?._id;
+                    kirim(() => fiturAPI.saklar(f, nyala, kena), `${FITUR[f][1]} ${nyala ? 'menyala' : 'mati'} di ${cabang.find(c => c._id === kena)?.nama || 'semua cabang'}`);
+                  }} />
               ))}
             </section>
           )) : (
@@ -237,7 +249,7 @@ export default function OwnerFiturPage() {
           )}
         </div>
         <div className="w-full lg:w-[300px] flex-shrink-0 lg:sticky lg:top-20">
-          {tab === 'fitur' ? <PratinjauKasir data={data} cabang={cabang} /> : <PratinjauIzin peran={peran} izin={data.izin[peran]} />}
+          {tab === 'fitur' ? <PratinjauKasir data={data} cabang={satu || cabang[0]} /> : <PratinjauIzin peran={peran} izin={data.izin[peran]} />}
         </div>
       </div>
       )}

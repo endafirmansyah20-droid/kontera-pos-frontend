@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import BilahGeserTabel from './BilahGeserTabel';
 import BarangDatang from './BarangDatang';
+import { PitaLupaAbsen } from './JadwalSaya';
 import { productAPI, notificationAPI, pengumumanAPI, kartuSimAPI } from '../services/api';
 import useKartuSim from '../hooks/useKartuSim';
 import { perluDiingatkan } from './KartuSim';
@@ -431,12 +432,15 @@ function OwnerTopBar({ user, showBell }) {
       {/* Kanan: notifikasi + avatar */}
       <div className="flex items-center gap-3">
         {showBell && <NotifBell />}
-        <button type="button" onClick={() => window.location.reload()}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold text-white"
-          style={{ background: BAR.btn, border: 'none', cursor: 'pointer' }}>
-          <RefreshCw size={14} />
-          <span>Refresh</span>
-        </button>
+        {/* Dashboard memperbarui diri sendiri, jadi tidak perlu tombol ini */}
+        {location.pathname !== '/owner' && (
+          <button type="button" onClick={() => window.location.reload()}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold text-white"
+            style={{ background: BAR.btn, border: 'none', cursor: 'pointer' }}>
+            <RefreshCw size={14} />
+            <span>Refresh</span>
+          </button>
+        )}
         <div style={{
           width: 32, height: 32, borderRadius: '50%',
           background: BAR.avatar, color: '#fff',
@@ -557,6 +561,7 @@ export default function Layout({ children }) {
         {isOwner && <OwnerTopBar user={user} showBell={isDesktop} />}
         <PitaPerbarui daftar={pengumuman} baca={baca} />
         {adaLonceng && <BarangDatang />}
+        {adaLonceng && <PitaLupaAbsen />}
         <div className="p-4 lg:p-6 max-w-screen-2xl mx-auto mobile-pb lg:pb-6 min-w-0">
           {children}
         </div>

@@ -33,7 +33,7 @@ export const iconSrc = (akun) => `/icons/${akun?.iconFile || getAkunIcon(akun?.a
 // Pilihan akun dengan logo (select bawaan browser tidak bisa menampilkan gambar).
 // Daftarnya terbuka di tempat, bukan melayang, supaya tidak terpotong di dalam Modal.
 // `tampilSaldo` false menyembunyikan saldo.
-export default function PilihAkun({ akun, value, onChange, label, urutanGrup = GRUP, tampilSaldo = true }) {
+export default function PilihAkun({ akun, value, onChange, label, urutanGrup = GRUP, tampilSaldo = true, kelasLabel = 'label' }) {
   const [buka, setBuka] = useState(false);
   const wadah = useRef(null);
   const tombol = useRef(null);
@@ -52,7 +52,7 @@ export default function PilihAkun({ akun, value, onChange, label, urutanGrup = G
 
   return (
     <div ref={wadah} onKeyDown={e => { if (e.key === 'Escape' && buka) { e.stopPropagation(); tutup(); } }}>
-      <span className="label">{label}</span>
+      <span className={kelasLabel}>{label}</span>
       <button ref={tombol} type="button" className="input !px-3 flex items-center gap-3 text-left"
         aria-expanded={buka} aria-label={`${label}: ${terpilih?.namaAkun || 'belum dipilih'}`} onClick={() => setBuka(b => !b)}>
         {terpilih ? (

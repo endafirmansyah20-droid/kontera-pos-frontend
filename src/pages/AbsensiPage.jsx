@@ -12,6 +12,8 @@ import {
 import toast from 'react-hot-toast';
 import { SlipGajiSaya } from '../components/SlipGaji';
 import KameraAbsensi from '../components/KameraAbsensi';
+import JadwalKaryawan from '../components/JadwalKaryawan';
+import { JadwalSaya } from '../components/JadwalSaya';
 
 const STATUS_IZIN_LABEL = {
   izin:  'Izin',
@@ -550,7 +552,8 @@ export default function AbsensiPage() {
   const [riwayat, setRiwayat]       = useState([]);
   const [riwayatLoading, setRiwayatLoading] = useState(false);
   const [bulan, setBulan]           = useState(bulanIni());
-  const { fitur } = useFitur();
+  const { fitur, izin } = useFitur();
+  const [aturJadwal, setAturJadwal] = useState(false); // tab admin yang diizinkan Owner
   const [tabRiwayat, setTabRiwayat] = useState('absensi'); // 'absensi' | 'lembur' | 'gaji'
   const [riwayatLembur, setRiwayatLembur] = useState([]);
   const [riwayatLemburLoading, setRiwayatLemburLoading] = useState(false);
@@ -627,6 +630,7 @@ export default function AbsensiPage() {
       const apiCall = mode === 'checkin' ? absensiAPI.checkin : absensiAPI.checkout;
       await apiCall(fd);
       toast.success(mode === 'checkin' ? 'Check-in berhasil' : 'Check-out berhasil');
+      window.dispatchEvent(new Event('absen-berubah'));
       await loadStatus();
       await loadRiwayat();
     } catch (err) {
@@ -648,11 +652,32 @@ export default function AbsensiPage() {
   const belumCheckin  = !status?.checkIn?.waktu && !isIzinHariIni;
   const bisaCheckout  = !!status?.checkIn?.waktu && !status?.checkOut?.waktu && !isIzinHariIni;
 
+  const tabJadwal = izin.jadwal && (
+    <div role="tablist" className="flex gap-1 p-1 rounded-xl bg-white/70 dark:bg-slate-800 border border-white dark:border-slate-700 w-full sm:w-max mb-4">
+      {[[false, fitur.absen ? 'Absensi saya' : 'Slip Gaji'], [true, 'Jadwal karyawan']].map(([k, nama]) => (
+        <button key={nama} type="button" role="tab" aria-selected={aturJadwal === k} onClick={() => setAturJadwal(k)}
+          className={`flex-1 sm:flex-none px-3 sm:px-5 py-2.5 rounded-lg text-sm font-bold whitespace-nowrap ${aturJadwal === k ? 'text-white' : 'text-slate-600 dark:text-slate-300'}`}
+          style={aturJadwal === k ? { background: '#2563eb' } : undefined}>{nama}</button>
+      ))}
+    </div>
+  );
+  if (izin.jadwal && aturJadwal) return (
+    <div className="mobile-pb lg:pb-0">
+      <PageHeader title="Jadwal karyawan" subtitle="Shift dan hari libur di cabang Anda" />
+      {tabJadwal}
+      <JadwalKaryawan />
+    </div>
+  );
+
   // Absen dimatikan Owner: tinggal slip gaji. Yang terlanjur check-in hari itu tetap bisa check-out.
   if (!fitur.absen && !bisaCheckout) return (
     <div className="mobile-pb lg:pb-0">
       <PageHeader title="Slip Gaji" subtitle="Slip yang sudah dikirim Owner" />
-      <div className="card p-4"><SlipGajiSaya /></div>
+      {tabJadwal}
+      <div className="space-y-4">
+        <JadwalSaya />
+        <div className="card p-4"><SlipGajiSaya /></div>
+      </div>
     </div>
   );
 
@@ -667,6 +692,7 @@ export default function AbsensiPage() {
         title="Absensi"
         subtitle="Check-in, check-out, dan pengajuan izin"
       />
+      {tabJadwal}
 
       {loading && !status ? (
         <div className="card p-4"><Loader /></div>
@@ -738,6 +764,8 @@ export default function AbsensiPage() {
               </div>
             )}
           </div>
+
+          <JadwalSaya />
 
           {/* Riwayat bulan ini */}
           <div className="card p-4">
@@ -910,7 +938,7 @@ export default function AbsensiPage() {
       <IzinModal
         open={showIzin}
         onClose={() => setShowIzin(false)}
-        onSuccess={() => { loadStatus(); loadRiwayat(); }}
+        onSuccess={() => { window.dispatchEvent(new Event('absen-berubah')); loadStatus(); loadRiwayat(); }}
       />
 
       <LemburModal

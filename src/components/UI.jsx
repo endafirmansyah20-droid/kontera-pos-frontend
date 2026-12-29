@@ -2,6 +2,7 @@ import React from 'react';
 import { X, Inbox, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import ReactDOM from 'react-dom';
 import { barisBayar } from '../utils/helpers';
+import useKembali from '../hooks/useKembali';
 
 // ─── Modal ────────────────────────────────────────────────────────────────
 // Nama cabang yang sedang dikelola owner; tampil di judul setiap Modal supaya
@@ -10,6 +11,7 @@ export const NamaCabangContext = React.createContext('');
 
 export function Modal({ open, onClose, title, children, size = 'md' }) {
   const namaCabang = React.useContext(NamaCabangContext);
+  useKembali(open, onClose);
   if (!open) return null;
 
   const maxW = {
@@ -296,6 +298,13 @@ export function ReceiptView({ transaction, settings }) {
         {settings?.storeAddress && <div>{settings.storeAddress}</div>}
         {settings?.storePhone   && <div>Telp: {settings.storePhone}</div>}
       </div>
+
+      {transaction.isVoid && (
+        <div style={{ textAlign: 'center', fontWeight: 'bold', border: '2px solid #000', padding: '3px 0', margin: '3px 0' }}>
+          <div style={{ fontSize: '11pt' }}>DIBATALKAN</div>
+          {transaction.voidAt && <div style={{ fontSize: '7pt' }}>{fmtDate(transaction.voidAt)}</div>}
+        </div>
+      )}
 
       {isGrosirTx && (
         <div style={{

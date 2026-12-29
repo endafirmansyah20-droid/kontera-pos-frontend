@@ -5,12 +5,14 @@ import {
   CheckCircle2, XCircle, Clock, Loader2, FileText, AlertCircle,
   CalendarDays, User as UserIcon, Fingerprint, Activity,
   Shield, UserCheck, UserX, Store, AtSign, Calendar,
-  MapPin, ExternalLink, Image as ImageIcon,
+  Mail, Briefcase, MapPin, ExternalLink, Image as ImageIcon, ArrowLeftRight,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api, { ownerAPI, mediaUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Modal } from '../components/UI';
+import PerformaAbsensi from '../components/PerformaAbsensi';
+import PindahCabang from '../components/PindahCabang';
 import { formatRupiah, formatDate, formatDateTime } from '../utils/helpers';
 import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
 
@@ -172,26 +174,19 @@ function GradientPanel({ children, style = {}, className = '' }) {
   );
 }
 
-function InfoRow({ icon: Icon, label, value }) {
+// Satu keterangan di tab Info. warna: [latar ikon, warna ikon]
+function InfoItem({ icon: Icon, label, value, warna, lebar, children }) {
   return (
-    <div className="flex items-start gap-3" style={{ padding: '10px 0' }}>
-      <div style={{
-        width: 30, height: 30, borderRadius: 8,
-        background: '#fff',
-        border: '1px solid #e2e8f0',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        flexShrink: 0,
-      }}>
-        <Icon size={13} style={{ color: '#475569' }} />
+    <div className={`flex items-center gap-3 p-3 sm:p-4 min-w-0 ${lebar ? 'sm:col-span-2' : ''}`}
+      style={{ background: 'rgba(255,255,255,0.8)', borderRadius: 18, boxShadow: '0 4px 14px -8px rgba(139,26,107,0.18)' }}>
+      <div className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: warna[0], color: warna[1] }}>
+        <Icon size={18} />
       </div>
       <div className="min-w-0 flex-1">
-        <p style={{ color: '#64748b', fontSize: 10, fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>
-          {label}
-        </p>
-        <p style={{ color: '#1e293b', fontSize: 13, margin: '3px 0 0', wordBreak: 'break-word' }}>
-          {value || '—'}
-        </p>
+        <dt className="text-xs text-slate-600">{label}</dt>
+        <dd className="text-[15px] font-semibold text-slate-800 break-words m-0 mt-0.5">{value || '—'}</dd>
       </div>
+      {children}
     </div>
   );
 }
@@ -437,6 +432,7 @@ export default function OwnerKaryawanDetailPage() {
   const fbCabang = location.state?.cabang;
 
   const [activeTab, setActiveTab] = useState('info');
+  const [pindah, setPindah] = useState(false);
 
   // ── Absensi tab state ──
   const [absensiBulan, setAbsensiBulan] = useState(bulanIniStr());
@@ -678,30 +674,35 @@ export default function OwnerKaryawanDetailPage() {
 
       {/* ── INFO TAB ── */}
       {activeTab === 'info' && (
-        <GradientPanel>
+        <section className="p-3 sm:p-5"
+          style={{ background: 'linear-gradient(160deg, #ffffff 0%, #fdf4ff 55%, #eff6ff 100%)', border: '1px solid #fff', borderRadius: 20, boxShadow: '0 10px 28px -14px rgba(139,26,107,0.3)' }}>
           {userLoading ? (
             <div className="py-8 flex justify-center">
               <div className="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full" />
             </div>
           ) : (
-            <div className="divide-y" style={{ ['--tw-divide-opacity']: 1, borderColor: '#e2e8f0' }}>
-              <InfoRow icon={UserIcon} label="Nama" value={nama} />
-              <InfoRow icon={AtSign} label="Username" value={username ? `@${username}` : '—'} />
-              {email && <InfoRow icon={AtSign} label="Email" value={email} />}
-              <InfoRow icon={Shield} label="Role" value={roleLabel(role)} />
-              <InfoRow icon={Store} label="Cabang" value={cabang} />
-              <InfoRow
-                icon={isActive ? UserCheck : UserX}
-                label="Status"
-                value={isActive ? 'Aktif' : 'Nonaktif'}
-              />
-              {createdAt && (
-                <InfoRow icon={Calendar} label="Bergabung sejak" value={formatDate(createdAt)} />
-              )}
-            </div>
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 m-0">
+              <InfoItem icon={UserIcon} label="Nama" value={nama} warna={['#fce7f3', '#9d174d']} />
+              <InfoItem icon={AtSign} label="Username" value={username ? `@${username}` : '—'} warna={['#e0f2fe', '#075985']} />
+              {email && <InfoItem icon={Mail} label="Email" value={email} warna={['#fef3c7', '#92400e']} lebar />}
+              <InfoItem icon={Briefcase} label="Jabatan" value={roleLabel(role)} warna={['#ede9fe', '#5b21b6']} />
+              <InfoItem icon={isActive ? UserCheck : UserX} label="Status" value={isActive ? 'Aktif' : 'Nonaktif'}
+                warna={isActive ? ['#d1fae5', '#065f46'] : ['#ffe4e6', '#9f1239']} />
+              <InfoItem icon={Store} label="Cabang" value={cabang} warna={['#ffedd5', '#9a3412']} lebar>
+                {userData && (
+                  <button type="button" onClick={() => setPindah(true)}
+                    className="flex items-center gap-1.5 flex-shrink-0 rounded-full px-3.5 min-h-[40px] text-sm font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors">
+                    <ArrowLeftRight size={15} /> Pindah<span className="hidden sm:inline -ml-0.5">cabang</span>
+                  </button>
+                )}
+              </InfoItem>
+              {createdAt && <InfoItem icon={Calendar} label="Bergabung sejak" value={formatDate(createdAt)} warna={['#cffafe', '#155e75']} lebar />}
+            </dl>
           )}
-        </GradientPanel>
+        </section>
       )}
+
+      {pindah && <PindahCabang karyawan={userData} onTutup={() => setPindah(false)} onPindah={() => { setPindah(false); loadUser(); }} />}
 
       {/* ── ABSENSI TAB ── */}
       {activeTab === 'absensi' && (
@@ -978,6 +979,7 @@ export default function OwnerKaryawanDetailPage() {
           )}
         </GradientPanel>
       )}
+      {activeTab === 'performa' && <PerformaAbsensi userId={cashierId} onDetail={(d) => { setDetailData(d); setDetailOpen(true); }} />}
 
       {/* ── TRANSAKSI TAB ── */}
       {activeTab === 'transaksi' && (

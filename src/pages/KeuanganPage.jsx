@@ -11,6 +11,7 @@ import { Plus, Trash2, Edit2, TrendingUp, TrendingDown, AlertCircle, DollarSign,
 import toast from 'react-hot-toast';
 import { useAuth, useFitur } from '../context/AuthContext';
 import { CARD_BG } from '../utils/ownerTheme';
+import useKembali from '../hooks/useKembali';
 
 
 // ── SuperAdmin: Peninjauan Keuangan Semua Cabang ───────────────────────────
@@ -463,10 +464,11 @@ const bulanIniRange = () => {
 
 const BULAN_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 
-// Daftar 24 bulan sebelum bulan ini — pakai komponen tanggal lokal biar
-// konsisten sama bulanIniRange() (hindari shift UTC di TZ +7).
-const pastMonths = (count = 24) => {
+// Semua bulan lampau sejak Januari dua tahun lalu, terbaru dulu — pakai komponen
+// tanggal lokal biar konsisten sama bulanIniRange() (hindari shift UTC di TZ +7).
+const pastMonths = () => {
   const now = new Date();
+  const count = 24 + now.getMonth();
   const out = [];
   for (let i = 1; i <= count; i++) {
     const d    = new Date(now.getFullYear(), now.getMonth() - i, 1);
@@ -488,15 +490,25 @@ const pastMonths = (count = 24) => {
 
 // ── Arsip: catatan keuangan bulan-bulan lampau + export Excel / PDF ─
 function ArsipKeuangan({ cabangId = null, variant = 'light' }) {
-  const [selectedMonth, setSelectedMonth] = useState('');
-  const [records, setRecords]             = useState([]);
-  const [loading, setLoading]             = useState(false);
-  const months = useMemo(() => pastMonths(24), []);
+  const months = useMemo(() => pastMonths(), []);
+  const [tahun, setTahun]     = useState(months[0].year);
+  const [bulan, setBulan]     = useState(''); // '01'–'12'
+  const [records, setRecords] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const daftarTahun = [...new Set(months.map(m => m.year))];
+  const daftarBulan = months.filter(m => m.year === tahun).reverse(); // Januari dulu
+  const selectedMonth = bulan && `${tahun}-${bulan}`;
   const selected = months.find(m => m.key === selectedMonth);
+  const gantiTahun = (t) => {
+    setTahun(t);
+    if (!months.some(m => m.key === `${t}-${bulan}`)) setBulan(''); // bulan itu belum lewat di tahun ini
+  };
   const isDark = variant === 'dark';
 
   useEffect(() => {
-    if (!selected) { setRecords([]); return; }
+    setRecords([]); // jangan sampai data bulan lama terexport dengan nama bulan baru
+    if (!selected) { setLoading(false); return; }
+    let batal = false;
     setLoading(true);
     const params = {
       startDate: selected.startDate,
@@ -505,10 +517,29 @@ function ArsipKeuangan({ cabangId = null, variant = 'light' }) {
       ...(cabangId ? { cabang: cabangId } : {}),
     };
     api.get('/finance', { params })
-      .then(r => setRecords(r.data.data || []))
-      .catch(() => toast.error('Gagal memuat data arsip'))
-      .finally(() => setLoading(false));
+      .then(r => { if (!batal) setRecords(r.data.data || []); })
+      .catch(() => { if (!batal) toast.error('Gagal memuat data arsip'); })
+      .finally(() => { if (!batal) setLoading(false); });
+    return () => { batal = true; };
   }, [selectedMonth, cabangId]);
+
+  const pilihan = (
+    <div className="grid grid-cols-2 gap-2 sm:w-80">
+      <label className="min-w-0">
+        <span className="label">Bulan</span>
+        <select className="input" value={bulan} onChange={e => setBulan(e.target.value)}>
+          <option value="">Pilih bulan</option>
+          {daftarBulan.map(m => <option key={m.key} value={m.key.slice(5)}>{m.bulanName}</option>)}
+        </select>
+      </label>
+      <label className="min-w-0">
+        <span className="label">Tahun</span>
+        <select className="input" value={tahun} onChange={e => gantiTahun(Number(e.target.value))}>
+          {daftarTahun.map(t => <option key={t} value={t}>{t}</option>)}
+        </select>
+      </label>
+    </div>
+  );
 
   const fileBase = selected ? `Keuangan_${selected.bulanName}_${selected.year}` : 'Keuangan';
 
@@ -554,23 +585,8 @@ function ArsipKeuangan({ cabangId = null, variant = 'light' }) {
   if (isDark) {
     return (
       <div className="animate-fade-in-up">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-4">
-          <select
-            value={selectedMonth}
-            onChange={e => setSelectedMonth(e.target.value)}
-            style={{
-              background: '#fff',
-              border: '1px solid #e2e8f0',
-              color: '#1e293b', borderRadius: 10,
-              padding: '8px 12px', fontSize: 13,
-              cursor: 'pointer', outline: 'none',
-              minWidth: 200,
-            }}>
-            <option value="" style={{ color: '#1e293b' }}>-- Pilih bulan --</option>
-            {months.map(m => (
-              <option key={m.key} value={m.key} style={{ color: '#1e293b' }}>{m.label}</option>
-            ))}
-          </select>
+        <div className="flex flex-col sm:flex-row sm:items-end gap-3 mb-4">
+          {pilihan}
           <div className="flex gap-2 sm:ml-auto">
             <button onClick={exportExcel} disabled={records.length === 0}
               style={{
@@ -675,15 +691,8 @@ function ArsipKeuangan({ cabangId = null, variant = 'light' }) {
   // ── Light variant (Admin default) ──────────────────────────────
   return (
     <div className="animate-fade-in-up">
-      <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-4">
-        <select
-          className="input sm:max-w-xs"
-          value={selectedMonth}
-          onChange={e => setSelectedMonth(e.target.value)}
-        >
-          <option value="">-- Pilih bulan --</option>
-          {months.map(m => <option key={m.key} value={m.key}>{m.label}</option>)}
-        </select>
+      <div className="flex flex-col sm:flex-row sm:items-end gap-3 mb-4">
+        {pilihan}
         <div className="flex gap-2 sm:ml-auto">
           <button className="btn btn-success py-2 px-3 text-xs sm:text-sm"
             onClick={exportExcel} disabled={records.length === 0}>
@@ -749,6 +758,7 @@ function KeuanganOwner() {
   const [deleting, setDeleting]         = useState(false);
   const [saldos, setSaldos]             = useState([]);
   const [showLunasiFinModal, setShowLunasiFinModal] = useState(false);
+  useKembali(showLunasiFinModal, () => setShowLunasiFinModal(false));
   const [lunasiFinRec, setLunasiFinRec] = useState(null);
   const [lunasiFinMetode, setLunasiFinMetode]   = useState('cash');
   const [lunasiFinAkunId, setLunasiFinAkunId]   = useState('');
@@ -1030,8 +1040,10 @@ function KeuanganOwner() {
                             <CheckCircle size={13} /> Lunasi
                           </button>
                         )}
-                        <button onClick={() => openEdit(r)} className="btn btn-outline py-1.5 px-2.5 text-xs"><Edit2 size={13} /></button>
-                        <button onClick={() => { setSelectedRecord(r); setShowDeleteConfirm(true); }} className="btn btn-danger py-1.5 px-2.5 text-xs"><Trash2 size={13} /></button>
+                        {r.servisRef ? <span className="text-xs text-slate-500">Ubah di Service HP</span> : <>
+                          <button onClick={() => openEdit(r)} className="btn btn-outline py-1.5 px-2.5 text-xs"><Edit2 size={13} /></button>
+                          <button onClick={() => { setSelectedRecord(r); setShowDeleteConfirm(true); }} className="btn btn-danger py-1.5 px-2.5 text-xs"><Trash2 size={13} /></button>
+                        </>}
                       </div>
                     </td>
                   </tr>
@@ -1207,11 +1219,13 @@ export default function KeuanganPage() {
   const [hutangFilter, setHutangFilter] = useState('hutang');
   const [bayarLoading, setBayarLoading] = useState(null);
   const [showBayarModal, setShowBayarModal] = useState(false);
+  useKembali(showBayarModal, () => setShowBayarModal(false));
   const [bayarTx, setBayarTx] = useState(null);
   const [bayarMetode, setBayarMetode] = useState('cash');
   const [bayarAkunId, setBayarAkunId] = useState('');
   const [saldos, setSaldos] = useState([]); // daftar akun saldo untuk pilihan sumber dana
   const [showLunasiFinModal, setShowLunasiFinModal] = useState(false);
+  useKembali(showLunasiFinModal, () => setShowLunasiFinModal(false));
   const [lunasiFinRec, setLunasiFinRec] = useState(null);
   const [lunasiFinMetode, setLunasiFinMetode] = useState('cash');
   const [lunasiFinAkunId, setLunasiFinAkunId] = useState('');
@@ -1475,8 +1489,10 @@ export default function KeuanganPage() {
                                 <CheckCircle size={13} /> Lunasi
                               </button>
                             )}
-                            <button onClick={() => openEdit(r)} className="btn btn-outline py-1.5 px-2.5 text-xs"><Edit2 size={13} /></button>
-                            <button onClick={() => { setSelectedRecord(r); setShowDeleteConfirm(true); }} className="btn btn-danger py-1.5 px-2.5 text-xs"><Trash2 size={13} /></button>
+                            {r.servisRef ? <span className="text-xs text-slate-500">Ubah di Service HP</span> : <>
+                              <button onClick={() => openEdit(r)} className="btn btn-outline py-1.5 px-2.5 text-xs"><Edit2 size={13} /></button>
+                              <button onClick={() => { setSelectedRecord(r); setShowDeleteConfirm(true); }} className="btn btn-danger py-1.5 px-2.5 text-xs"><Trash2 size={13} /></button>
+                            </>}
                           </div>
                         </td>
                       </tr>

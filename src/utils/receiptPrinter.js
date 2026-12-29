@@ -240,6 +240,14 @@ const buildStrukData = (transaksi, settings, printerType = 'unknown') => {
     emitCenterLine(encoder, `Telp: ${settings.storePhone}`);
   }
 
+  if (transaksi?.isVoid) {
+    encoder.newline();
+    encoder.bold(true);
+    emitCenterLine(encoder, '*** DIBATALKAN ***');
+    encoder.bold(false);
+    if (transaksi.voidAt) emitCenterLine(encoder, formatDateAscii(transaksi.voidAt));
+  }
+
   if (isGrosir) {
     encoder.newline();
     encoder.bold(true);

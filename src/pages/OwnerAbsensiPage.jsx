@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import JadwalKaryawan from '../components/JadwalKaryawan';
 import {
   Fingerprint, RefreshCw, Filter, CheckCircle2, XCircle, Clock,
   MapPin, FileText, Image as ImageIcon, AlertCircle, Loader2,
   CalendarDays, ExternalLink, Users, LogIn, LogOut,
 } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api, { ownerAPI, mediaUrl } from '../services/api';
 import { useAuth, useFitur } from '../context/AuthContext';
@@ -166,7 +168,7 @@ function SummaryCard({ icon: Icon, label, value, color = '#7c3aed' }) {
         backdropFilter: 'blur(8px)',
       }}
     >
-      <div className="flex items-center gap-1.5 sm:gap-2 mb-1 sm:mb-2 min-w-0">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1 sm:gap-2 mb-1 sm:mb-2 min-w-0">
         <div
           className="w-6 h-6 sm:w-[30px] sm:h-[30px] rounded-md sm:rounded-lg shrink-0 flex items-center justify-center"
           style={{
@@ -178,12 +180,8 @@ function SummaryCard({ icon: Icon, label, value, color = '#7c3aed' }) {
           <Icon size={14} className="hidden sm:block" style={{ color }} />
         </div>
         <p
-          className="uppercase truncate"
-          style={{
-            color: '#64748b', fontWeight: 600,
-            letterSpacing: '0.05em', margin: 0,
-            fontSize: 'clamp(9px, 2.4vw, 11px)',
-          }}
+          className="whitespace-nowrap"
+          style={{ color: '#475569', fontWeight: 700, margin: 0, fontSize: 12 }}
         >
           {label}
         </p>
@@ -458,16 +456,18 @@ function DetailModal({ open, onClose, data }) {
 }
 
 // ── Page ─────────────────────────────────────────────────────────
-const TAB = [['absensi', 'Absensi'], ['gaji', 'Gaji'], ['aturan', 'Aturan Gaji']];
+const TAB = [['absensi', 'Absensi'], ['jadwal', 'Jadwal'], ['gaji', 'Gaji'], ['aturan', 'Aturan Gaji']];
 
 export default function OwnerAbsensiPage() {
   const { user } = useAuth();
   const { fitur } = useFitur();
-  const [tab, setTab] = useState(fitur.absen ? 'absensi' : 'gaji');
+  const [tab, setTab] = useState(useLocation().state?.tab || (fitur.absen ? 'absensi' : 'gaji'));
   const [activeCabangs, setActiveCabangs] = useState([]);
 
   const [bulan, setBulan]           = useState(bulanIniStr());
   const [cabangId, setCabangId] = useCabangTerpilih();
+  // Jadwal selalu satu cabang: yang dipilih, atau cabang pertama.
+  const cabangJadwal = (activeCabangs.find(s => s.cabang?._id === cabangId) || activeCabangs[0])?.cabang?._id || '';
   const [statusFilter, setStatusFilter]     = useState('');
   const [approvalFilter, setApprovalFilter] = useState('');
 
@@ -650,10 +650,15 @@ export default function OwnerAbsensiPage() {
         <div role="tablist" className="flex gap-1 p-1 rounded-xl bg-white/70 border border-white w-full sm:w-auto">
           {TAB.filter(([k]) => fitur.absen || k !== 'absensi').map(([k, nama]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-              className="flex-1 sm:flex-none px-3 sm:px-5 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition"
+              className="flex-1 sm:flex-none px-1.5 sm:px-5 py-2 rounded-lg text-[13px] sm:text-sm font-bold whitespace-nowrap transition"
               style={tab === k ? { background: '#8b1a6b', color: '#fff' } : { color: '#475569' }}>{nama}</button>
           ))}
         </div>
+        {tab === 'jadwal' && activeCabangs.length > 1 && (
+          <select aria-label="Cabang" className="input w-full sm:w-60" value={cabangJadwal} onChange={e => setCabangId(e.target.value)}>
+            {activeCabangs.map(s => <option key={s.cabang?._id} value={s.cabang?._id}>{s.cabang?.nama}</option>)}
+          </select>
+        )}
         {tab === 'gaji' && (
           <select aria-label="Cabang" className="input w-full sm:w-60" value={cabangId} onChange={e => setCabangId(e.target.value)}>
             <option value="">Semua Cabang</option>
@@ -662,6 +667,9 @@ export default function OwnerAbsensiPage() {
         )}
       </div>
 
+      {tab === 'jadwal' && (cabangJadwal
+        ? <JadwalKaryawan key={cabangJadwal} cabangId={cabangJadwal} bolehJam />
+        : <p className="text-sm text-slate-600">Belum ada cabang aktif.</p>)}
       {tab === 'gaji' && <GajiOwner cabangId={cabangId} onAturan={() => setTab('aturan')} />}
       {tab === 'aturan' && <AturanGajiOwner />}
       {tab === 'absensi' && <>

@@ -70,10 +70,13 @@ export const ownerAPI = {
   getPembelianRiwayat: (p)  => api.get('/owner/pembelian-riwayat', { params: p }),
   getPembelianDetail:  (id) => api.get(`/owner/pembelian/${id}`),
   getMonthlyReport:    (p)  => api.get('/owner/reports/monthly', { params: p }),
+  getMonthlyReportDetail: (p) => api.get('/owner/reports/monthly-detail', { params: p }),
   // Modal harian: total modal hari ini + riwayat catatan malam
   getModalHarian:      (p)  => api.get('/owner/modal-harian', { params: p }),
   // Absensi (Owner view)
   getAbsensiList:      (p)  => api.get('/owner/absensi', { params: p }),
+  getAbsensiDetail:   (id) => api.get(`/owner/absensi/${id}`),
+  performaAbsensi:    (userId, bulan) => api.get(`/owner/users/${userId}/performa-absensi`, { params: { bulan } }),
   getAbsensiSummary:   (p)  => api.get('/owner/absensi/summary', { params: p }),
   setLokasiCabang:     (id, d) => api.patch(`/owner/cabang/${id}/lokasi`, d),
   approveAbsensi:      (id, d) => api.patch(`/owner/absensi/${id}/approve`, d),
@@ -302,6 +305,15 @@ export const absensiAPI = {
   getRiwayat:  (bulan) => api.get('/absensi/riwayat',   { params: { bulan } }),
   lembur:            (d)     => api.post('/absensi/lembur', d),
   getRiwayatLembur:  (bulan) => api.get('/absensi/lembur/riwayat', { params: { bulan } }),
+};
+
+// ─── Jadwal karyawan ─────────────────────────────
+// cabang hanya diisi Owner; admin selalu cabangnya sendiri.
+export const jadwalAPI = {
+  baca:        (minggu, cabang) => api.get('/jadwal', { params: { ...(minggu && { minggu }), ...(cabang && { cabang }) } }),
+  simpan:      (d, cabang)      => api.put('/jadwal', d, { params: cabang ? { cabang } : {} }),
+  simpanShift: (d, cabang)      => api.put('/jadwal/shift', d, { params: cabang ? { cabang } : {} }),
+  saya:        ()               => api.get('/jadwal/saya'),
 };
 
 // ─── Fitur & Izin (Owner) ────────────────────────

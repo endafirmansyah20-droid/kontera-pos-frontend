@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Camera, Loader2, X } from 'lucide-react';
-import { penanganKembali } from './KonfirmasiKeluar';
+import useKembali from '../hooks/useKembali';
 import { adaWajah, muatPemeriksaWajah } from '../utils/wajah';
 
 const JEDA_PERIKSA = 350;
@@ -84,13 +84,7 @@ export default function KameraAbsensi({ judul, onFoto, onTutup }) {
     return () => { batal = true; clearTimeout(jeda); };
   }, [kamera, pemeriksa, proses]);
 
-  // Tombol kembali HP menutup kamera, bukan menampilkan "Keluar dari aplikasi?".
-  const tutup = useRef(onTutup);
-  tutup.current = onTutup;
-  useEffect(() => {
-    penanganKembali.kini = () => tutup.current();
-    return () => { penanganKembali.kini = null; };
-  }, []);
+  useKembali(true, onTutup);
 
   // Fotonya sendiri diperiksa lagi: orangnya bisa bergeser tepat saat tombol ditekan.
   const kirim = useCallback(async (kanvas) => {

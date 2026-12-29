@@ -4,7 +4,8 @@
 import PengaturanSuperadmin from '../components/PengaturanSuperadmin';
 import React, { useState, useEffect, useCallback } from 'react';
 import ReactDOM from 'react-dom';
-import api, { reportAPI, customerAPI, financeAPI, settingsAPI, authAPI, transactionAPI, serviceAPI, brankasAPI, pointAPI, cabangAPI, rewardAPI, productAPI, ownerAPI } from '../services/api';
+import { useNavigate } from 'react-router-dom';
+import api, { reportAPI, customerAPI, financeAPI, settingsAPI, authAPI, transactionAPI, serviceAPI, brankasAPI, pointAPI, rewardAPI, productAPI, ownerAPI } from '../services/api';
 import { formatRupiah, formatDate, PAYMENT_LABELS, PAYMENT_COLORS, FINANCE_TYPE_LABELS } from '../utils/helpers';
 import { PageHeader, EmptyState, Loader, Modal, StatCard, SearchInput, ConfirmDialog, RupiahInput } from '../components/UI';
 import { useAuth, useFitur } from '../context/AuthContext';
@@ -16,6 +17,7 @@ import {
 } from 'recharts';
 import { PANEL_STYLE, HERO_STYLE, CARD_BG } from '../utils/ownerTheme';
 import { KartuNotifikasiHP } from '../components/NotifikasiHP';
+import useKembali from '../hooks/useKembali';
 
 // ─── Nama bulan ───────────────────────────────────────────────
 const NAMA_BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -1278,6 +1280,7 @@ const OWNER_DARK_LABEL_STYLE = {
 
 // ─── Modal versi dark (khusus tampilan Owner) ─────────────────────────
 function OwnerDarkModal({ open, onClose, title, children, size = 'sm' }) {
+  useKembali(open, onClose);
   if (!open) return null;
   const maxW = { sm: '440px', md: '520px', lg: '680px', xl: '1100px' }[size] || '440px';
   return ReactDOM.createPortal(
@@ -1374,6 +1377,8 @@ function OwnerUserManagement() {
   const [editUser, setEditUser]           = useState(null);
   const [editForm, setEditForm]           = useState({ name: '', role: 'karyawan', cabangId: '' });
   const [savingEdit, setSavingEdit]       = useState(false);
+  const [gantiJabatan, setGantiJabatan]   = useState(null); // { nama, role, cabangId } setelah jabatan diubah
+  const navigate = useNavigate();
 
   // Reset password
   const [resetTarget, setResetTarget]           = useState(null);
@@ -1436,6 +1441,7 @@ function OwnerUserManagement() {
     try {
       await ownerAPI.updateUser(editUser._id, editForm);
       toast.success('User diperbarui');
+      if (editForm.role !== editUser.role) setGantiJabatan({ nama: editForm.name, role: editForm.role, cabangId: editForm.cabangId });
       setEditUser(null);
       loadUsers();
     } catch (err) { toast.error(err.response?.data?.message || 'Gagal memperbarui user'); }
@@ -1571,7 +1577,7 @@ function OwnerUserManagement() {
             </div>
           </div>
           <div>
-            <label style={OWNER_DARK_LABEL_STYLE}>Role</label>
+            <label style={OWNER_DARK_LABEL_STYLE}>Jabatan</label>
             <select style={OWNER_DARK_INPUT_STYLE} value={form.role}
               onChange={e => setForm(f => ({ ...f, role: e.target.value }))}>
               <option value="karyawan" style={{ color: '#1e293b' }}>Karyawan</option>
@@ -1610,7 +1616,7 @@ function OwnerUserManagement() {
               onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))} />
           </div>
           <div>
-            <label style={OWNER_DARK_LABEL_STYLE}>Role</label>
+            <label style={OWNER_DARK_LABEL_STYLE}>Jabatan</label>
             <select style={OWNER_DARK_INPUT_STYLE}
               value={editForm.role}
               onChange={e => setEditForm(f => ({ ...f, role: e.target.value }))}>
@@ -1637,6 +1643,21 @@ function OwnerUserManagement() {
               {savingEdit ? 'Menyimpan...' : 'Simpan Perubahan'}
             </OwnerPrimaryBtn>
           </div>
+        </div>
+      </OwnerDarkModal>
+
+      {/* Pengingat setelah jabatan diubah */}
+      <OwnerDarkModal open={!!gantiJabatan} onClose={() => setGantiJabatan(null)}
+        title={`${gantiJabatan?.nama || ''} sekarang ${gantiJabatan?.role === 'admin' ? 'Admin' : 'Karyawan'}`} size="sm">
+        <p className="text-sm font-semibold text-slate-800">Periksa jabatan dan gaji pokoknya di data gaji.</p>
+        <ul className="list-disc pl-4 mt-2 mb-5 space-y-1.5 text-sm text-slate-600">
+          <li>Gaji pokok dan jabatan yang sudah diisi di data gaji tidak berubah sendiri.</li>
+          <li>Potongan minus tutup buku bulan ini masih memakai jabatan lama. Jabatan baru dihitung mulai bulan depan.</li>
+          <li>Menu di aplikasinya menyesuaikan sendiri saat aplikasi dibuka kembali atau pindah menu.</li>
+        </ul>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <OwnerGhostBtn onClick={() => setGantiJabatan(null)} style={{ flex: 1, padding: '10px 16px' }}>Nanti saja</OwnerGhostBtn>
+          <OwnerPrimaryBtn onClick={() => navigate(`/owner/absensi?cabang=${gantiJabatan.cabangId}`, { state: { tab: 'gaji' } })} style={{ flex: 1, padding: '10px 16px' }}>Buka data gaji</OwnerPrimaryBtn>
         </div>
       </OwnerDarkModal>
 
@@ -1691,11 +1712,9 @@ export function PengaturanPage() {
 }
 
 function PengaturanToko() {
-  const { user: currentUser, isAdmin, isOwner } = useAuth();
+  const { user: currentUser, isAdmin } = useAuth();
   const poinNyala = useFitur().fitur.poin;
   const [settings, setSettings]   = useState(null);
-  const [users, setUsers]         = useState([]);
-  const [cabangs, setCabangs]     = useState([]);
   const [saving, setSaving]       = useState(false);
 
   // Bulk set poin fisik
@@ -1716,98 +1735,21 @@ function PengaturanToko() {
     } catch {}
   }, []);
 
-  // Reset password karyawan (admin)
-  const [resetTarget, setResetTarget]   = useState(null); // user yang akan direset
-  const [resetPw, setResetPw]           = useState('');
-  const [resetting, setResetting]       = useState(false);
-
   // Ganti password sendiri (semua role)
   const [showChangePw, setShowChangePw] = useState(false);
   const [changePwForm, setChangePwForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
   const [changingPw, setChangingPw]     = useState(false);
 
-  // Modal tambah user
-  const [showUserModal, setShowUserModal] = useState(false);
-  const [userForm, setUserForm] = useState({ name: '', username: '', password: '', role: 'karyawan', cabang: '' });
-  const [addingUser, setAddingUser] = useState(false);
-
-  // Modal edit user
-  const [editUser, setEditUser]       = useState(null);
-  const [editForm, setEditForm]       = useState({ name: '', role: 'karyawan', cabang: '', password: '' });
-  const [savingEdit, setSavingEdit]   = useState(false);
-
-  const loadUsers = async () => {
-    const { data } = await authAPI.getUsers();
-    setUsers(data.data || []);
-  };
-
   useEffect(() => {
     settingsAPI.get().then(r => setSettings(r.data.data)).catch(() => {});
-    if (isAdmin) loadUsers();
     loadRewards();
-    if (isAdmin) {
-      cabangAPI.getAll().then(r => setCabangs(r.data.data || [])).catch(() => {});
-    }
-  }, [isAdmin, loadRewards]);
+  }, [loadRewards]);
 
   const handleSaveSettings = async () => {
     setSaving(true);
     try { await settingsAPI.update(settings); toast.success('Pengaturan disimpan!'); }
     catch { toast.error('Gagal menyimpan pengaturan'); }
     finally { setSaving(false); }
-  };
-
-  const handleAddUser = async () => {
-    if (!userForm.name || !userForm.username || !userForm.password) return toast.error('Semua field wajib diisi');
-    if (isAdmin && !userForm.cabang) return toast.error('Pilih cabang untuk user ini');
-    setAddingUser(true);
-    try {
-      await authAPI.register({
-        ...userForm,
-        cabang: userForm.cabang || null,
-      });
-      toast.success('User ditambahkan');
-      setShowUserModal(false);
-      setUserForm({ name: '', username: '', password: '', role: 'karyawan', cabang: '' });
-      loadUsers();
-    } catch (err) { toast.error(err.response?.data?.message || 'Gagal menambah user'); }
-    finally { setAddingUser(false); }
-  };
-
-  const openEdit = (u) => {
-    setEditUser(u);
-    setEditForm({
-      name:     u.name,
-      role:     u.role,
-      cabang:   u.cabang?._id || u.cabang || '',
-      password: '',
-    });
-  };
-
-  const handleSaveEdit = async () => {
-    if (!editForm.name) return toast.error('Nama wajib diisi');
-    setSavingEdit(true);
-    try {
-      const payload = { name: editForm.name, role: editForm.role, cabang: editForm.cabang || null };
-      if (editForm.password) payload.password = editForm.password;
-      await authAPI.updateUser(editUser._id, payload);
-      toast.success('User diperbarui');
-      setEditUser(null);
-      loadUsers();
-    } catch (err) { toast.error(err.response?.data?.message || 'Gagal memperbarui user'); }
-    finally { setSavingEdit(false); }
-  };
-
-  const handleResetPassword = async () => {
-    if (!resetPw || resetPw.length < 6) return toast.error('Password minimal 6 karakter');
-    setResetting(true);
-    try {
-      await authAPI.resetPassword(resetTarget._id, resetPw);
-      toast.success(`Password ${resetTarget.name} berhasil direset!`);
-      setResetTarget(null);
-      setResetPw('');
-    } catch (err) { toast.error(err.response?.data?.message || 'Gagal reset password'); }
-    finally { setResetting(false); }
   };
 
   const handleChangeMyPassword = async () => {
@@ -1822,23 +1764,6 @@ function PengaturanToko() {
       setChangePwForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
     } catch (err) { toast.error(err.response?.data?.message || 'Gagal mengubah password'); }
     finally { setChangingPw(false); }
-  };
-
-  const toggleUserActive = async (user) => {
-    try {
-      await authAPI.updateUser(user._id, { isActive: !user.isActive });
-      loadUsers();
-      toast.success(user.isActive ? 'User dinonaktifkan' : 'User diaktifkan');
-    } catch { toast.error('Gagal mengubah status user'); }
-  };
-
-  const getCabangNama = (user) => {
-    if (user.cabang?.nama) return user.cabang.nama;
-    if (user.cabang) {
-      const c = cabangs.find(c => c._id === user.cabang || c._id === user.cabang?._id);
-      return c?.nama || '—';
-    }
-    return '—';
   };
 
   // ── Owner: tampilan khusus dark glassmorphism (konsisten dg halaman Owner lain) ──
@@ -2121,7 +2046,7 @@ function PengaturanToko() {
     <div className="animate-fade-in-up max-w-3xl pb-24 lg:pb-0">
       <PageHeader
         title="Pengaturan"
-        subtitle="Konfigurasi toko & manajemen pengguna"
+        subtitle="Informasi toko, poin member, dan password Anda"
       />
 
       {/* Info Toko */}
@@ -2329,158 +2254,6 @@ function PengaturanToko() {
           </button>
         </div>
       </div>
-
-      {/* Manajemen Pengguna — Owner (lintas cabang) */}
-      {currentUser?.role === 'owner' && <OwnerUserManagement />}
-
-      {/* Manajemen User */}
-      {isAdmin && (
-        <div className="card">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="font-bold text-slate-700">
-                Manajemen Pengguna
-              </h3>
-            </div>
-            {isOwner && (
-              <button className="btn btn-primary" onClick={() => setShowUserModal(true)}>
-                <Plus size={16} /> Tambah User
-              </button>
-            )}
-          </div>
-          <div className="space-y-2">
-            {users.map(u => (
-              <div key={u._id} className={`flex items-center gap-3 p-3 rounded-xl border ${u.isActive ? 'bg-slate-50 border-slate-100' : 'bg-slate-100 border-slate-200 opacity-60'}`}>
-                <div className="w-9 h-9 rounded-full bg-primary-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-                  {u.name[0]?.toUpperCase()}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-slate-700">{u.name}</p>
-                  <p className="text-xs text-slate-400">
-                    @{u.username} • <span className="capitalize">{u.role}</span>
-                    {u.role !== 'superadmin' && (
-                      <span className="ml-1 text-primary-500">• {getCabangNama(u)}</span>
-                    )}
-                  </p>
-                </div>
-                <span className={`badge ${u.isActive ? 'badge-green' : 'badge-gray'} text-xs flex-shrink-0`}>
-                  {u.isActive ? 'Aktif' : 'Nonaktif'}
-                </span>
-                <button onClick={() => openEdit(u)} className="btn btn-outline py-1.5 px-2.5 text-xs flex-shrink-0">
-                  <Edit2 size={13} />
-                </button>
-                {isAdmin && u._id !== currentUser?._id && (
-                  <button onClick={() => { setResetTarget(u); setResetPw(''); }}
-                    className="btn btn-outline py-1.5 px-2.5 text-xs flex-shrink-0 text-amber-600 border-amber-300 hover:bg-amber-50"
-                    title="Reset Password">
-                    🔑
-                  </button>
-                )}
-                <button onClick={() => toggleUserActive(u)} className={`btn py-1.5 px-2.5 text-xs flex-shrink-0 ${u.isActive ? 'btn-outline text-red-500' : 'btn-outline text-green-600'}`}>
-                  {u.isActive ? 'Nonaktifkan' : 'Aktifkan'}
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Modal Tambah User */}
-      {isOwner && (
-      <Modal open={showUserModal} onClose={() => setShowUserModal(false)} title="Tambah Pengguna" size="sm">
-        <div className="space-y-3">
-          <div><label className="label">Nama Lengkap *</label>
-            <input className="input" placeholder="Nama lengkap..." value={userForm.name} onChange={e => setUserForm(f=>({...f,name:e.target.value}))} />
-          </div>
-          <div><label className="label">Username *</label>
-            <input className="input" placeholder="username..." value={userForm.username} onChange={e => setUserForm(f=>({...f,username:e.target.value}))} />
-          </div>
-          <div><label className="label">Password *</label>
-            <input className="input" type="password" placeholder="Min. 6 karakter" value={userForm.password} onChange={e => setUserForm(f=>({...f,password:e.target.value}))} />
-          </div>
-          <div><label className="label">Role</label>
-            <select className="input" value={userForm.role} onChange={e => setUserForm(f=>({...f,role:e.target.value}))}>
-              <option value="karyawan">Karyawan</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
-          <div>
-            <label className="label">Cabang *</label>
-            <select className="input" value={userForm.cabang} onChange={e => setUserForm(f=>({...f,cabang:e.target.value}))}>
-              <option value="">— Pilih Cabang —</option>
-              {cabangs.filter(c => c.isActive).map(c => (
-                <option key={c._id} value={c._id}>{c.nama} ({c.kode})</option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <div className="flex gap-3 mt-4">
-          <button className="btn btn-outline flex-1" onClick={() => setShowUserModal(false)}>Batal</button>
-          <button className="btn btn-primary flex-1" onClick={handleAddUser} disabled={addingUser}>
-            {addingUser ? 'Menyimpan...' : 'Tambah User'}
-          </button>
-        </div>
-      </Modal>
-      )}
-
-      {/* Modal Edit User */}
-      <Modal open={!!editUser} onClose={() => setEditUser(null)} title={`Edit: ${editUser?.name}`} size="sm">
-        <div className="space-y-3">
-          <div><label className="label">Nama Lengkap *</label>
-            <input className="input" value={editForm.name} onChange={e => setEditForm(f=>({...f,name:e.target.value}))} />
-          </div>
-          <div><label className="label">Role</label>
-            <select className="input" value={editForm.role} onChange={e => setEditForm(f=>({...f,role:e.target.value}))}>
-              <option value="karyawan">Karyawan</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
-          <div>
-            <label className="label">Cabang</label>
-            <select className="input" value={editForm.cabang} onChange={e => setEditForm(f=>({...f,cabang:e.target.value}))}>
-              <option value="">— Tidak ada / Super Admin —</option>
-              {cabangs.filter(c => c.isActive).map(c => (
-                <option key={c._id} value={c._id}>{c.nama} ({c.kode})</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="label flex items-center gap-2">
-              Password Baru
-              <span className="text-slate-400 font-normal normal-case text-xs">(kosongkan jika tidak ingin ganti)</span>
-            </label>
-            <input className="input" type="password" placeholder="Password baru..." value={editForm.password}
-              onChange={e => setEditForm(f=>({...f,password:e.target.value}))} />
-          </div>
-        </div>
-        <div className="flex gap-3 mt-4">
-          <button className="btn btn-outline flex-1" onClick={() => setEditUser(null)}>Batal</button>
-          <button className="btn btn-primary flex-1" onClick={handleSaveEdit} disabled={savingEdit}>
-            {savingEdit ? 'Menyimpan...' : 'Simpan Perubahan'}
-          </button>
-        </div>
-      </Modal>
-
-      {/* Modal Reset Password Karyawan (Admin) */}
-      <Modal open={!!resetTarget} onClose={() => { setResetTarget(null); setResetPw(''); }}
-        title={`Reset Password — ${resetTarget?.name}`} size="sm">
-        <div className="space-y-4">
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
-            <p className="text-xs text-amber-700">⚠️ Password lama akan <strong>terhapus permanen</strong>. Pastikan kamu memberitahu password baru ke karyawan.</p>
-          </div>
-          <div>
-            <label className="label">Password Baru *</label>
-            <input className="input" type="password" placeholder="Min. 6 karakter"
-              value={resetPw} onChange={e => setResetPw(e.target.value)} />
-          </div>
-        </div>
-        <div className="flex gap-3 mt-4">
-          <button className="btn btn-outline flex-1" onClick={() => { setResetTarget(null); setResetPw(''); }}>Batal</button>
-          <button className="btn flex-1 bg-amber-500 hover:bg-amber-400 text-white font-bold" onClick={handleResetPassword} disabled={resetting}>
-            {resetting ? 'Mereset...' : '🔑 Reset Password'}
-          </button>
-        </div>
-      </Modal>
 
       {/* Modal Ganti Password Sendiri */}
       <Modal open={showChangePw} onClose={() => { setShowChangePw(false); setChangePwForm({ oldPassword: '', newPassword: '', confirmPassword: '' }); }}

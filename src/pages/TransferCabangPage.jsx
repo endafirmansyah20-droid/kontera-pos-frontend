@@ -6,6 +6,7 @@ import { transferCabangAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { ConfirmDialog, EmptyState, Loader, Modal, PageHeader, Pagination, RupiahInput, SearchInput } from '../components/UI';
 import FormTerimaBarang from '../components/FormTerimaBarang';
+import PilihAkun from '../components/PilihAkun';
 import { formatDateTime, formatRupiah } from '../utils/helpers';
 
 const KARTU = 'rounded-2xl p-4 sm:p-5 mb-4 min-w-0 border border-white dark:border-slate-700 shadow-sm kartu-transfer';
@@ -97,18 +98,10 @@ function FormSaldo({ isi, dari, ke, onKirim, sibuk }) {
   return (
     <form onSubmit={e => { e.preventDefault(); onKirim({ akunDari: a._id, akunKe: b._id, nominal: n, biaya: by }, `${a.namaAkun} ${formatRupiah(n)}`); }}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-        <label className={label}>Dari akun
-          <select className="input mt-1" value={akunDari} onChange={e => { setAkunDari(e.target.value); setAkunKe(''); }}>
-            <option value="">Pilih akun</option>
-            {isi.akunDari.map(x => <option key={x._id} value={x._id}>{x.namaAkun} ({formatRupiah(x.saldo)})</option>)}
-          </select>
-        </label>
-        <label className={label}>Ke akun
-          <select className="input mt-1" value={b?._id || ''} onChange={e => setAkunKe(e.target.value)}>
-            <option value="">Pilih akun</option>
-            {isi.akunKe.map(x => <option key={x._id} value={x._id}>{x.namaAkun}</option>)}
-          </select>
-        </label>
+        <PilihAkun label="Dari akun" kelasLabel={`${label} mb-1`} akun={isi.akunDari} value={a?.akunId}
+          onChange={v => { setAkunDari(isi.akunDari.find(x => x.akunId === v)._id); setAkunKe(''); }} />
+        <PilihAkun label="Ke akun" kelasLabel={`${label} mb-1`} akun={isi.akunKe} value={b?.akunId} tampilSaldo={false}
+          onChange={v => setAkunKe(isi.akunKe.find(x => x.akunId === v)._id)} />
         <label className={label}>Nominal<div className="mt-1"><RupiahInput value={nominal} onChange={setNominal} /></div></label>
         <label className={label}>Biaya admin, kalau ada<div className="mt-1"><RupiahInput value={biaya} onChange={setBiaya} /></div></label>
       </div>

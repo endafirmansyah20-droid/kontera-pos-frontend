@@ -3,6 +3,7 @@ import * as apiBiasa from '../services/api';
 import { formatRupiah, formatDate, formatDateTime, tanggalLokal } from '../utils/helpers';
 import { PageHeader, Modal, Loader, EmptyState, ConfirmDialog, RupiahInput } from '../components/UI';
 import DaftarHargaServis from '../components/DaftarHargaServis';
+import BayarServisModal, { PilihBayar, bayarBelumLengkap, kirimBayar, namaMetode } from '../components/BayarServis';
 import { useAuth, useFitur } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import { Archive, Pencil } from 'lucide-react';
@@ -54,11 +55,14 @@ const defaultFinForm = { type: 'pengeluaran', amount: 0, description: '', catego
 // Modal Form Transaksi Servis
 // ══════════════════════════════════════════════════════════════
 function ServiceFormModal({ open, onClose, onSaved, editData }) {
-  const { serviceAPI, customerAPI, authAPI } = useContext(ApiContext);
+  const { serviceAPI, customerAPI, authAPI, saldoAPI } = useContext(ApiContext);
   const { user } = useAuth();
   // Toko yang mematikan Poin member tidak perlu mencari member sama sekali.
   const { izin, fitur } = useFitur(useContext(CabangContext));
   const [form, setForm]       = useState(defaultForm);
+  const [bayar, setBayar]     = useState({ metode: 'cash', akunId: '' });
+  // Servis yang sudah diambil mengikuti catatannya sendiri, bukan saklar saat ini.
+  const pilihBayar = form.status === 'diambil' && (editData?.status === 'diambil' ? !!editData.digabung : fitur.servisGabung);
   const [saving, setSaving]   = useState(false);
   const [memberList, setMemberList]   = useState([]);
   const cariRef = useRef({ jeda: null, nomor: 0 });
@@ -69,6 +73,7 @@ function ServiceFormModal({ open, onClose, onSaved, editData }) {
 
   useEffect(() => {
     if (open) {
+      setBayar({ metode: editData?.paymentMethod || 'cash', akunId: editData?.akunBayar?.akunId || '' });
       // sparepartItems: pakai array dari backend kalau ada; fallback ke
       // transaksi lama (hanya punya partsCost angka tunggal) sebagai 1
       // item eksternal supaya nilainya tetap terbaca saat edit.
@@ -205,12 +210,15 @@ function ServiceFormModal({ open, onClose, onSaved, editData }) {
       if (!it.name?.trim()) return toast.error('Nama item sparepart wajib diisi');
       if (!it.qty || Number(it.qty) <= 0) return toast.error(`Qty untuk "${it.name}" harus > 0`);
     }
+    const kurang = pilihBayar && bayarBelumLengkap(bayar);
+    if (kurang) return toast.error(kurang);
     setSaving(true);
     try {
       // Kirim null (bukan '') untuk optional ObjectId supaya backend tidak CastError.
       // sparepartItems dikirim apa adanya; partsCost dihitung backend otomatis.
       const payload = {
         ...form,
+        ...(pilihBayar && kirimBayar(bayar)),
         technician: form.technician || null,
         sparepartItems: (form.sparepartItems || []).map(it => {
           const isStok   = it.source === 'stok';
@@ -389,10 +397,12 @@ function ServiceFormModal({ open, onClose, onSaved, editData }) {
           <div className="flex flex-col justify-end">
             <label className="flex items-center gap-2 cursor-pointer sm:mt-4">
               <input type="checkbox" className="w-4 h-4 accent-blue-600" checked={form.isPaid} onChange={e => set('isPaid', e.target.checked)} />
-              <span className="text-sm font-semibold text-slate-700">Sudah Lunas (Tunai)</span>
+              <span className="text-sm font-semibold text-slate-700">{fitur.servisGabung || editData?.digabung ? 'Sudah Lunas' : 'Sudah Lunas (Tunai)'}</span>
             </label>
           </div>
         </div>
+
+        {pilihBayar && <PilihBayar nilai={bayar} onUbah={setBayar} saldoAPI={saldoAPI} />}
 
         {/* Catatan */}
         <div>
@@ -474,6 +484,8 @@ function ServiceDetailModal({ open, onClose, data, onEdit, onVoid, isAdmin }) {
           </span>
         </div>
 
+        {data.digabung && <p className="text-sm text-slate-600 text-right">Dibayar {namaMetode(data.paymentMethod)}{data.akunBayar?.akunId && `, masuk ke ${data.akunBayar.namaAkun || data.akunBayar.akunId}`}</p>}
+
         {data.notes && <p className="text-xs text-slate-400 italic">{data.notes}</p>}
 
         <div className="flex flex-wrap gap-2 justify-end pt-2">
@@ -538,7 +550,7 @@ function TabTransaksi({ isAdmin }) {
       setVoidConfirm(false);
       setDetailOpen(false);
       load();
-    } catch { toast.error('Gagal membatalkan'); }
+    } catch (err) { toast.error(err.response?.data?.message || 'Gagal membatalkan'); }
   };
 
   const handleStatusQuick = async (id, status) => {
@@ -558,7 +570,7 @@ function TabTransaksi({ isAdmin }) {
         toast.success(`Status diubah ke ${STATUS_MAP[status]?.label}`);
       }
       load();
-    } catch { toast.error('Gagal ubah status'); }
+    } catch (err) { toast.error(err.response?.data?.message || 'Gagal ubah status'); }
   };
 
   const sc = summary?.statusCount || {};
@@ -688,7 +700,7 @@ function TabTransaksi({ isAdmin }) {
 // Tab: Keuangan Servis
 // ══════════════════════════════════════════════════════════════
 function TabKeuangan({ isAdmin }) {
-  const { izin } = useFitur();
+  const { izin, fitur } = useFitur(useContext(CabangContext));
   const { serviceAPI } = useContext(ApiContext);
   const [finance, setFinance]   = useState([]);
   const [summary, setSummary]   = useState(null);
@@ -732,7 +744,7 @@ function TabKeuangan({ isAdmin }) {
       setForm(defaultFinForm);
       setEditData(null);
       load();
-    } catch { toast.error('Gagal menyimpan'); }
+    } catch (err) { toast.error(err.response?.data?.message || 'Gagal menyimpan'); }
     finally { setSaving(false); }
   };
 
@@ -754,17 +766,25 @@ function TabKeuangan({ isAdmin }) {
       toast.success('Dihapus');
       setDelConfirm(null);
       load();
-    } catch { toast.error('Gagal menghapus'); }
+    } catch (err) { toast.error(err.response?.data?.message || 'Gagal menghapus'); }
   };
+
+  const adaGabung = fitur.servisGabung || !!summary?.digabung;
 
   return (
     <div className="min-w-0">
+      {summary && adaGabung && (
+        <p className="rounded-xl p-3 mb-4 text-sm bg-blue-50 text-blue-900">
+          {fitur.servisGabung ? 'Uang servis digabung ke retail. Servis yang diambil masuk ke Kas Tunai atau akun yang dipilih, dan catatan yang ditulis di sini mengubah Kas Tunai.' : 'Uang servis sekarang terpisah lagi dari retail.'}
+          {' '}Selisih masuk dan keluar lewat retail bulan ini {formatRupiah(summary.digabung || 0)}.
+        </p>
+      )}
       {/* Summary Cards */}
       {summary && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
           {[
             { label: 'Kas Tunai Servis',  val: summary.omset,        color: 'blue',
-              sub: 'Total bayar pelanggan masuk' },
+              sub: adaGabung ? 'Hanya uang yang masih terpisah' : 'Total bayar pelanggan masuk' },
             { label: 'Total Pengeluaran', val: summary.totalExpense,  color: 'orange',
               sub: 'Sparepart & operasional' },
             { label: 'Laba Bersih',       val: summary.omsetMurni - summary.totalExpense,
@@ -829,7 +849,7 @@ function TabKeuangan({ isAdmin }) {
                           </span>
                         </td>
                         <td className="text-xs text-slate-500 capitalize">{f.category}</td>
-                        <td className="text-sm text-slate-700">{f.description}</td>
+                        <td className="text-sm text-slate-700">{f.description}{f.digabung && <span className="block text-xs font-semibold text-blue-700">Digabung ke retail</span>}</td>
                         <td className={`text-right font-bold text-sm ${f.type === 'pemasukan' ? 'text-green-600' : 'text-red-500'}`}>
                           {f.type === 'pemasukan' ? '+' : '-'}{formatRupiah(Number(f.amount) || 0)}
                         </td>
@@ -869,7 +889,7 @@ function TabKeuangan({ isAdmin }) {
                     </span>
                     <p className="text-[11px] text-slate-400 flex-shrink-0">{formatDate(f.date)}</p>
                   </div>
-                  <p className="text-sm text-slate-700 mb-0.5">{f.description}</p>
+                  <p className="text-sm text-slate-700 mb-0.5">{f.description}{f.digabung && <span className="block text-xs font-semibold text-blue-700">Digabung ke retail</span>}</p>
                   <p className="text-[11px] text-slate-500 capitalize mb-2">Kategori: {f.category}</p>
                   <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
                     <span className={`font-bold text-base ${f.type === 'pemasukan' ? 'text-green-600' : 'text-red-500'}`}>
@@ -1396,7 +1416,7 @@ function TabArsip({ canEdit }) {
                             </span>
                           </td>
                           <td className="text-xs text-slate-500 capitalize">{f.category}</td>
-                          <td className="text-sm text-slate-700">{f.description}</td>
+                          <td className="text-sm text-slate-700">{f.description}{f.digabung && <span className="block text-xs font-semibold text-blue-700">Digabung ke retail</span>}</td>
                           <td className={`text-right font-bold text-sm ${f.type === 'pemasukan' ? 'text-green-600' : 'text-red-500'}`}>
                             {f.type === 'pemasukan' ? '+' : '-'}{formatRupiah(f.amount)}
                           </td>
@@ -1417,7 +1437,7 @@ function TabArsip({ canEdit }) {
                       </span>
                       <p className="text-[11px] text-slate-400 flex-shrink-0">{formatDate(f.date)}</p>
                     </div>
-                    <p className="text-sm text-slate-700 mb-0.5">{f.description}</p>
+                    <p className="text-sm text-slate-700 mb-0.5">{f.description}{f.digabung && <span className="block text-xs font-semibold text-blue-700">Digabung ke retail</span>}</p>
                     <p className="text-[11px] text-slate-500 capitalize mb-2">Kategori: {f.category}</p>
                     <div className="flex items-center justify-end pt-2 border-t border-slate-100">
                       <span className={`font-bold text-base ${f.type === 'pemasukan' ? 'text-green-600' : 'text-red-500'}`}>
@@ -2792,8 +2812,9 @@ export default function ServicePage({ cabang = null }) {
 
 // Wrapper untuk menangkap event tombol "Input Servis" dari header
 function TabTransaksiWithRef({ isAdmin }) {
-  const { izin } = useFitur();
-  const { serviceAPI } = useContext(ApiContext);
+  const { izin, fitur } = useFitur(useContext(CabangContext));
+  const { serviceAPI, saldoAPI } = useContext(ApiContext);
+  const [ambil, setAmbil] = useState(null); // servis yang menunggu cara bayar dipilih
   const [modalOpen, setModalOpen] = useState(false);
   const [data, setData]       = useState([]);
   const [summary, setSummary] = useState(null);
@@ -2846,16 +2867,20 @@ function TabTransaksiWithRef({ isAdmin }) {
       setVoidConfirm(false);
       setDetailOpen(false);
       load();
-    } catch { toast.error('Gagal membatalkan'); }
+    } catch (err) { toast.error(err.response?.data?.message || 'Gagal membatalkan'); }
   };
 
-  const handleStatusQuick = async (id, status) => {
+  const ubahStatus = async (id, status, cara = {}) => {
     try {
-      await serviceAPI.update(id, { status, ...(status === 'diambil' ? { isPaid: true } : {}) });
+      await serviceAPI.update(id, { status, ...(status === 'diambil' ? { isPaid: true } : {}), ...cara });
       toast.success(`Status → ${STATUS_MAP[status]?.label}`);
       load();
-    } catch { toast.error('Gagal ubah status'); }
+      return true;
+    } catch (err) { toast.error(err.response?.data?.message || 'Gagal ubah status'); return false; }
   };
+  const handleStatusQuick = (d, status) => (
+    status === 'diambil' && fitur.servisGabung && d.serviceFee > 0 ? setAmbil(d) : ubahStatus(d._id, status)
+  );
 
   const sc = summary?.statusCount || {};
 
@@ -2944,7 +2969,7 @@ function TabTransaksiWithRef({ isAdmin }) {
                         {izin.laba && <td className={(d.profit||0) >= 0 ? "font-bold text-green-600" : "font-bold text-red-500"}>{formatRupiah(d.profit||0)}</td>}
                         <td>
                           {!d.isVoid ? (
-                            <select value={d.status} onChange={e => handleStatusQuick(d._id, e.target.value)}
+                            <select value={d.status} onChange={e => handleStatusQuick(d, e.target.value)}
                               className="text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white cursor-pointer">
                               {STATUS_LIST.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
                             </select>
@@ -2988,7 +3013,7 @@ function TabTransaksiWithRef({ isAdmin }) {
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <p className="font-semibold text-sm text-slate-700 truncate flex-1">{d.customerName}</p>
                     {!d.isVoid ? (
-                      <select value={d.status} onChange={e => handleStatusQuick(d._id, e.target.value)}
+                      <select value={d.status} onChange={e => handleStatusQuick(d, e.target.value)}
                         className="text-[11px] border border-slate-200 rounded-lg px-2 py-1 bg-white cursor-pointer flex-shrink-0">
                         {STATUS_LIST.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
                       </select>
@@ -3022,6 +3047,7 @@ function TabTransaksiWithRef({ isAdmin }) {
         </>
       )}
 
+      <BayarServisModal servis={ambil} saldoAPI={saldoAPI} onClose={() => setAmbil(null)} onSimpan={cara => ubahStatus(ambil._id, 'diambil', cara)} />
       <ServiceFormModal open={modalOpen} onClose={() => setModalOpen(false)} onSaved={load} editData={editData} />
       <ServiceDetailModal
         open={detailOpen} onClose={() => setDetailOpen(false)}

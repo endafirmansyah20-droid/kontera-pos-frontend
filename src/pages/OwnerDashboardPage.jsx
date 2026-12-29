@@ -1,24 +1,19 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import {
   Building2,
   DollarSign, TrendingUp, ShoppingCart,
-  BarChart3, Package,
-  Banknote, Activity,
-  QrCode, ArrowLeftRight, Clock
+  Package,
+  Activity, Maximize2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 import { formatRupiah } from '../utils/helpers';
-import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, Legend
-} from 'recharts';
-import { PANEL_STYLE, HERO_STYLE, CARD_BG } from '../utils/ownerTheme';
+import AktivitasPenuh, { ActivityRow, mintaLayarPenuh } from '../components/AktivitasPenuh';
+import { GrafikLaba, GrafikOmset, warnaCabang } from '../components/GrafikCabang';
+import { PANEL_STYLE, HERO_STYLE } from '../utils/ownerTheme';
 
 const fmtRp   = v => formatRupiah(v || 0);
-const PALETTE = ['#3b82f6','#10b981','#f59e0b','#8b5cf6','#ec4899','#14b8a6','#f97316'];
 const PERIODS = [['harian','Hari Ini'],['mingguan','7 Hari'],['bulanan','Bulan Ini']];
 
 // Delta harian vs kemarin. Mode 'hero' pakai label "Hari pertama"
@@ -42,27 +37,6 @@ const DELTA_COLOR = {
   green: '#047857',
   red:   '#dc2626',
   gray:  '#475569',
-};
-
-// ── Tooltip ──────────────────────────────────────────────────────
-const CustomTooltip = ({ active, payload, label }) => {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="bg-white/95 backdrop-blur border border-slate-100 rounded-2xl shadow-xl p-3 text-xs min-w-[140px]">
-      <p className="font-bold text-slate-500 mb-1.5 pb-1.5 border-b border-slate-50">{label}</p>
-      {payload.map((p,i) => (
-        <div key={i} className="flex justify-between gap-4 mt-1.5">
-          <div className="flex items-center gap-1.5">
-            <div className="w-2 h-2 rounded-full" style={{background:p.color}} />
-            <span className="text-slate-500">{p.name}</span>
-          </div>
-          <span className="font-bold text-slate-700">
-            {['Tx','Transaksi'].includes(p.name) ? p.value : fmtRp(p.value)}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
 };
 
 // ── Period Selector ───────────────────────────────────────────────
@@ -159,69 +133,9 @@ function MetricCard({ label, value, sub, delta, icon: Icon, accent = 'blue', spa
   );
 }
 
-// ── Recent Activity (Aktivitas Terbaru) ──────────────────────────
-function formatRelativeTime(dateStr) {
-  if (!dateStr) return '—';
-  const then = new Date(dateStr);
-  if (isNaN(then.getTime())) return '—';
-  const diffMs = Date.now() - then.getTime();
-  const diffMin = Math.floor(diffMs / 60000);
-  if (diffMin < 1) return 'Baru saja';
-  if (diffMin < 60) return `${diffMin} menit lalu`;
-  const diffHr = Math.floor(diffMs / 3600000);
-  if (diffHr < 24) return `${diffHr} jam lalu`;
-  const diffDay = Math.floor(diffMs / 86400000);
-  if (diffDay === 1) return 'Kemarin';
-  if (diffDay < 7) return `${diffDay} hari lalu`;
-  return `${then.getDate()}/${then.getMonth() + 1}`;
-}
-
-const ACTIVITY_TYPE_META = {
-  penjualan:   { icon: ShoppingCart, bg: '#ede9fe', color: '#7c3aed' },
-  pembelian:   { icon: Package,      bg: '#fef3c7', color: '#b45309' },
-  tarik_tunai: { icon: Banknote,     bg: '#d1fae5', color: '#047857' },
-};
-const getActivityMeta = (type) =>
-  ACTIVITY_TYPE_META[type] || { icon: Activity, bg: '#f1f5f9', color: '#475569' };
-
-function ActivityRow({ item }) {
-  const meta = getActivityMeta(item.type);
-  const Icon = meta.icon;
-  return (
-    <div className="flex items-center gap-3 px-5 py-3.5">
-      <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
-        style={{ background: meta.bg, color: meta.color }}>
-        <Icon size={16} />
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold truncate" style={{ color: '#1e293b' }}>
-          {item.invoiceNumber || item.cabang?.nama || '—'}
-        </p>
-        <p className="text-xs truncate mt-0.5" style={{ color: '#64748b' }}>
-          {item.cashierName || '—'} · {item.cabang?.nama || '—'}
-        </p>
-      </div>
-      <div className="text-right shrink-0 ml-2">
-        <div className="flex items-center gap-1.5 justify-end">
-          <p className="text-sm font-bold" style={{
-            color: item.isVoid ? '#94a3b8' : '#1e293b',
-            textDecoration: item.isVoid ? 'line-through' : 'none',
-          }}>
-            {fmtRp(item.total)}
-          </p>
-          {item.isVoid && (
-            <span className="badge badge-red text-[10px] px-1.5 py-0.5">VOID</span>
-          )}
-        </div>
-        <p className="text-xs mt-0.5" style={{ color: '#64748b' }}>
-          {formatRelativeTime(item.transactionDate)}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function RecentActivity({ items, loading }) {
+// ── Aktivitas Terbaru ─────────────────────────────────────────────
+function RecentActivity({ items, loading, warnaUntuk }) {
+  const [penuh, setPenuh] = useState(false);
   const list = Array.isArray(items) ? items.slice(0, 10) : [];
   return (
     <div className="overflow-hidden" style={{
@@ -229,9 +143,13 @@ function RecentActivity({ items, loading }) {
       border: '1px solid #e2e8f0',
       borderRadius: 12,
     }}>
-      <div className="px-5 py-4 flex items-center justify-between"
-        style={{ borderBottom: '1px solid #e2e8f0' }}>
-        <h4 className="font-bold text-sm tracking-tight" style={{ color: '#1e293b' }}>Aktivitas Terbaru</h4>
+      <div className="px-5 py-2 flex items-center justify-between text-white"
+        style={{ ...HERO_STYLE, boxShadow: 'none' }}>
+        <h4 className="font-extrabold text-sm lg:text-base tracking-tight">Aktivitas Terbaru</h4>
+        <button type="button" onClick={() => { mintaLayarPenuh(); setPenuh(true); }}
+          className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold bg-white text-[#8b1a6b] hover:bg-pink-50">
+          <Maximize2 size={14} /> Layar penuh
+        </button>
       </div>
       {loading ? (
         <div className="p-8 flex justify-center">
@@ -243,394 +161,29 @@ function RecentActivity({ items, loading }) {
           <p className="text-sm" style={{ color: '#64748b' }}>Belum ada aktivitas</p>
         </div>
       ) : (
-        <div className="divide-y divide-slate-100">
-          {list.map(item => <ActivityRow key={item._id} item={item} />)}
+        <div className="divide-y divide-white">
+          {list.map(item => <ActivityRow key={item._id} item={item} warna={warnaUntuk(item.cabang?._id)} />)}
         </div>
       )}
-    </div>
-  );
-}
-
-// ── Top-N List Widget (Produk / Kategori Terlaris) ───────────────
-// Ranking badge: #1 ungu solid, sisanya abu netral.
-function TopListWidget({ title, items, loading, action }) {
-  const list = Array.isArray(items) ? items.slice(0, 5) : [];
-  return (
-    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-      <div className="px-5 py-4 border-b border-slate-50 flex items-center justify-between">
-        <h4 className="font-bold text-slate-700 text-sm tracking-tight">{title}</h4>
-        {action && (
-          <a href={action.href || '#'}
-            onClick={action.href ? undefined : (e) => e.preventDefault()}
-            className="text-xs font-semibold text-violet-600 hover:text-violet-700">
-            {action.label}
-          </a>
-        )}
-      </div>
-      {loading ? (
-        <div className="p-8 flex justify-center">
-          <div className="animate-spin w-5 h-5 border-2 border-violet-500 border-t-transparent rounded-full" />
-        </div>
-      ) : list.length === 0 ? (
-        <div className="p-8 text-center">
-          <p className="text-sm text-slate-400">Belum ada data</p>
-        </div>
-      ) : (
-        <div className="divide-y divide-slate-50">
-          {list.map((item, i) => (
-            <div key={i} className="flex items-center gap-3 px-5 py-3">
-              <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                i === 0 ? 'bg-violet-500 text-white' : 'bg-slate-100 text-slate-500'
-              }`}>{i + 1}</div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-slate-700 truncate">
-                  {item.nama || item.name || item.kategori || '—'}
-                </p>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  {item.qty ?? item.count ?? item.terjual ?? 0} terjual
-                </p>
-              </div>
-              <p className="text-sm font-bold text-slate-700 shrink-0">
-                {fmtRp(item.omset ?? item.total)}
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── Cabang Terbaik Widget ────────────────────────────────────────
-// Ranking cabang by omset hari ini (desc). Deteksi aktif sama pola
-// dengan RingkasanCabangPanel.
-function CabangTerbaikWidget({ cabangList, loading }) {
-  const navigate = useNavigate();
-  const list = Array.isArray(cabangList)
-    ? [...cabangList]
-        .sort((a, b) => (b.harian?.omset ?? 0) - (a.harian?.omset ?? 0))
-        .slice(0, 5)
-    : [];
-
-  return (
-    <div className="overflow-hidden" style={{
-      background: CARD_BG,
-      border: '1px solid #e2e8f0',
-      borderRadius: 12,
-    }}>
-      <div className="px-5 py-4 flex items-center justify-between"
-        style={{ borderBottom: '1px solid #e2e8f0' }}>
-        <h4 className="font-bold text-sm tracking-tight" style={{ color: '#1e293b' }}>Cabang Terbaik</h4>
-        <a href="#" onClick={(e) => { e.preventDefault(); navigate('/owner/cabang'); }}
-          className="text-xs font-semibold" style={{ color: '#2563eb' }}>
-          Lihat semua
-        </a>
-      </div>
-      {loading ? (
-        <div className="p-8 flex justify-center">
-          <div className="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full" />
-        </div>
-      ) : list.length === 0 ? (
-        <div className="p-8 text-center">
-          <p className="text-sm" style={{ color: '#64748b' }}>Belum ada cabang</p>
-        </div>
-      ) : (
-        <div className="divide-y divide-slate-100">
-          {list.map((c, i) => {
-            const active = c.isActive
-              ?? (c.subscription ? ['aktif','gratis'].includes(c.subscription.status) : true);
-            return (
-              <div key={c._id} className="flex items-center gap-3 px-5 py-3">
-                <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                  style={{
-                    background: i === 0 ? '#8b1a6b' : '#e2e8f0',
-                    color: i === 0 ? '#fff' : '#475569',
-                  }}>{i + 1}</div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-xs font-semibold truncate" title={c.nama} style={{ color: '#1e293b' }}>{c.nama}</p>
-                    {active && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0"
-                        style={{ background: '#d1fae5', color: '#047857' }}>
-                        Aktif
-                      </span>
-                    )}
-                  </div>
-                  {c.kode && (
-                    <p className="text-xs mt-0.5 truncate" style={{ color: '#64748b' }}>{c.kode}</p>
-                  )}
-                </div>
-                <div className="text-right shrink-0 ml-2">
-                  <p className="text-sm font-bold" style={{ color: '#1e293b' }}>{fmtRp(c.harian?.omset)}</p>
-                  <p className="text-xs mt-0.5 whitespace-nowrap" style={{ color: '#64748b' }}>
-                    {c.harian?.count || 0} tx · {fmtRp(c.harian?.laba)}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── Produk Terlaris Tabs (Fisik / Digital) ───────────────────────
-// Card sama style dengan TopListWidget; header ada toggle 2 tab kecil.
-function ProdukTerlarisTabs({ fisik, digital, loading }) {
-  const [activeTab, setActiveTab] = useState('fisik');
-  const items = activeTab === 'fisik' ? fisik : digital;
-  const list = Array.isArray(items) ? items.slice(0, 5) : [];
-  return (
-    <div className="overflow-hidden" style={{
-      background: CARD_BG,
-      border: '1px solid #e2e8f0',
-      borderRadius: 12,
-    }}>
-      <div className="px-5 py-4 flex items-center justify-between gap-2"
-        style={{ borderBottom: '1px solid #e2e8f0' }}>
-        <h4 className="font-bold text-sm tracking-tight" style={{ color: '#1e293b' }}>Produk Terlaris</h4>
-        <div className="flex gap-1 rounded-lg p-0.5" style={{ background: '#e2e8f0' }}>
-          {[['fisik','Fisik'],['digital','Digital']].map(([k,l]) => (
-            <button key={k} type="button" onClick={() => setActiveTab(k)}
-              className="px-2.5 py-1 rounded-md text-xs font-semibold transition-colors"
-              style={{
-                background: activeTab === k ? '#2563eb' : 'transparent',
-                color: activeTab === k ? '#fff' : '#475569',
-                border: 'none', cursor: 'pointer',
-              }}>{l}</button>
-          ))}
-        </div>
-      </div>
-      {loading ? (
-        <div className="p-8 flex justify-center">
-          <div className="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full" />
-        </div>
-      ) : list.length === 0 ? (
-        <div className="p-8 text-center">
-          <p className="text-sm" style={{ color: '#64748b' }}>Belum ada data</p>
-        </div>
-      ) : (
-        <div className="divide-y divide-slate-100">
-          {list.map((item, i) => {
-            const nama = item.nama || item.name || item.kategori || '—';
-            return (
-              <div key={i} className="flex items-center gap-3 px-5 py-3">
-                <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                  style={{
-                    background: i === 0 ? '#8b1a6b' : '#e2e8f0',
-                    color: i === 0 ? '#fff' : '#475569',
-                  }}>{i + 1}</div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold truncate" title={nama} style={{ color: '#1e293b' }}>
-                    {nama}
-                  </p>
-                  <p className="text-xs mt-0.5" style={{ color: '#64748b' }}>
-                    {item.qty ?? item.count ?? item.terjual ?? 0} terjual
-                  </p>
-                </div>
-                <p className="text-xs font-bold shrink-0" style={{ color: '#1e293b' }}>
-                  {fmtRp(item.omset ?? item.total)}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── Metode Pembayaran Widget ─────────────────────────────────────
-// Selalu render 4 metode dengan urutan tetap. Data bisa array
-// [{metode, omset}] atau object {cash: N, ...} — dinormalisasi.
-const METODE_META = {
-  cash:     { label: 'Cash',     icon: Banknote, color: '#16a34a' },
-  qris:     { label: 'QRIS',     icon: QrCode, color: '#2563eb' },
-  transfer: { label: 'Transfer', icon: ArrowLeftRight, color: '#7c3aed' },
-  hutang:   { label: 'Hutang',   icon: Clock, color: '#dc2626' },
-};
-const METODE_ORDER = ['cash', 'qris', 'transfer', 'hutang'];
-
-function MetodePembayaranWidget({ data, loading }) {
-  const map = {};
-  if (Array.isArray(data)) {
-    data.forEach(m => {
-      const key = m?.metode || m?.method;
-      if (key) map[key] = Number(m.omset ?? m.total ?? 0);
-    });
-  } else if (data && typeof data === 'object') {
-    Object.entries(data).forEach(([k, v]) => { map[k] = Number(v) || 0; });
-  }
-  const total = METODE_ORDER.reduce((s, k) => s + (map[k] || 0), 0);
-
-  return (
-    <div className="overflow-hidden" style={{
-      background: CARD_BG,
-      border: '1px solid #e2e8f0',
-      borderRadius: 12,
-    }}>
-      <div className="px-5 py-4"
-        style={{ borderBottom: '1px solid #e2e8f0' }}>
-        <h4 className="font-bold text-sm tracking-tight" style={{ color: '#1e293b' }}>Metode Pembayaran</h4>
-      </div>
-      {loading ? (
-        <div className="p-8 flex justify-center">
-          <div className="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full" />
-        </div>
-      ) : (
-        <div className="divide-y divide-slate-100">
-          {METODE_ORDER.map(key => {
-            const value = map[key] || 0;
-            const pct = total > 0 ? (value / total) * 100 : 0;
-            const meta = METODE_META[key];
-            const Icon = meta.icon;
-            return (
-              <div key={key} className="px-5 py-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                    style={{ background: `${meta.color}1f`, color: meta.color }}>
-                    <Icon size={16} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <p className="text-sm font-semibold" style={{ color: '#1e293b' }}>{meta.label}</p>
-                      <p className="text-xs font-bold shrink-0" style={{ color: '#475569' }}>{pct.toFixed(1)}%</p>
-                    </div>
-                    <p className="text-sm font-bold mt-0.5 truncate" style={{ color: '#1e293b' }}>{fmtRp(value)}</p>
-                  </div>
-                </div>
-                <div className="mt-2 h-1.5 rounded-full overflow-hidden"
-                  style={{ background: '#e2e8f0' }}>
-                  <div className="h-full rounded-full transition-all"
-                    style={{ width: `${Math.min(pct, 100)}%`, background: meta.color }} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── Ringkasan Cabang Panel (compact) ──────────────────────
-// Card — dibungkus panel putih di DashToko bersama
-// widget lain. Max 2 cabang biar tinggi seimbang dengan tetangganya.
-function RingkasanCabangPanel({ cabangList }) {
-  const navigate = useNavigate();
-  const list = Array.isArray(cabangList) ? cabangList.slice(0, 2) : [];
-
-  return (
-    <div style={{
-      background: CARD_BG,
-      border: '1px solid #e2e8f0',
-      borderRadius: 12, padding: 16,
-      display: 'flex', flexDirection: 'column',
-    }}>
-      <div className="flex items-center justify-between mb-3">
-        <h4 style={{ fontSize: 14, fontWeight: 700, color: '#1e293b', margin: 0 }}>
-          Ringkasan Cabang
-        </h4>
-        <button onClick={() => navigate('/owner/cabang')} type="button"
-          style={{
-            fontSize: 11, fontWeight: 600, color: '#2563eb',
-            background: 'transparent', border: 'none', cursor: 'pointer',
-          }}>
-          Lihat semua
-        </button>
-      </div>
-
-      {list.length === 0 ? (
-        <div style={{
-          padding: '20px 12px', textAlign: 'center', flex: 1,
-          fontSize: 12, color: '#64748b',
-        }}>
-          Belum ada cabang
-        </div>
-      ) : (
-        <div className="space-y-2" style={{ flex: 1 }}>
-          {list.map(c => {
-            const active = c.isActive
-              ?? (c.subscription ? ['aktif','gratis'].includes(c.subscription.status) : true);
-            return (
-              <div key={c._id} style={{
-                background: '#fff',
-                border: '1px solid #e2e8f0',
-                borderRadius: 10, padding: 10,
-              }}>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <p className="truncate" style={{
-                    fontSize: 12, fontWeight: 600, color: '#1e293b', margin: 0,
-                  }}>{c.nama}</p>
-                  {active && (
-                    <span style={{
-                      fontSize: 9, fontWeight: 700, padding: '2px 6px',
-                      borderRadius: 999, whiteSpace: 'nowrap',
-                      background: '#d1fae5', color: '#047857',
-                    }}>Aktif</span>
-                  )}
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { label: 'OMSET', value: fmtRp(c.harian?.omset), color: '#1e293b' },
-                    { label: 'TX',    value: `${c.harian?.count || 0}`, color: '#1e293b' },
-                    { label: 'LABA',  value: fmtRp(c.harian?.laba), color: '#047857' },
-                  ].map(s => (
-                    <div key={s.label} className="min-w-0">
-                      <p style={{
-                        fontSize: 9, fontWeight: 600, letterSpacing: '0.05em',
-                        color: '#64748b', margin: 0,
-                      }}>{s.label}</p>
-                      <p className="truncate" style={{
-                        fontSize: 11, fontWeight: 700, color: s.color, margin: '2px 0 0',
-                      }}>{s.value}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      <button onClick={() => navigate('/owner/cabang')} type="button"
-        style={{
-          marginTop: 12, width: '100%', padding: '9px 12px', borderRadius: 10,
-          background: '#eff6ff',
-          border: '1px solid #bfdbfe',
-          color: '#1d4ed8', fontSize: 11, fontWeight: 600, cursor: 'pointer',
-        }}>
-        Kelola Semua Cabang
-      </button>
+      {penuh && <AktivitasPenuh awal={items} warnaUntuk={warnaUntuk} onTutup={() => setPenuh(false)} />}
     </div>
   );
 }
 
 // ── Dashboard Tab ─────────────────────────────────────────────────
-function DashToko({ cabangList, period, recentActivity, loadingActivity }) {
+function DashToko({ cabangList, period, recentActivity, loadingActivity, putaran }) {
   // Chart Omset/Laba per Cabang ikut prop `period` (top-level selector).
   // 'harian' → hourly hari ini, 'mingguan' → 7 hari, 'bulanan' → 30 hari.
   // Endpoint balik { labels, series }.
   const [chartData, setChartData]     = useState({ labels: [], series: [] });
   const [loadingChart, setLoadingChart] = useState(true);
-  const [widgetData, setWidgetData] = useState({});
-  const [loadingWidget, setLoadingWidget] = useState(true);
+  const periodeTampil = useRef(null);
 
   useEffect(() => {
     let alive = true;
-    api.get('/owner/dashboard-widgets')
-      .then(r => { if (!alive) return;
-        setWidgetData(r.data?.data ?? r.data ?? {});
-      })
-      .catch(() => { if (alive) setWidgetData({}); })
-      .finally(() => { if (alive) setLoadingWidget(false); });
-    return () => { alive = false; };
-  }, []);
-
-  useEffect(() => {
-    let alive = true;
-    setLoadingChart(true);
+    // Penyegaran otomatis diam-diam: grafik lama tetap tampil sampai yang baru datang.
+    const diam = periodeTampil.current === period;
+    if (!diam) setLoadingChart(true);
     const qs = period === 'mingguan' ? '?range=7'
              : period === 'bulanan'  ? '?range=30'
              : '';
@@ -638,23 +191,18 @@ function DashToko({ cabangList, period, recentActivity, loadingActivity }) {
       .then(r => { if (!alive) return;
         const d = r.data?.data ?? r.data ?? {};
         setChartData({ labels: d.labels || [], series: d.series || [] });
+        periodeTampil.current = period;
       })
-      .catch(() => { if (alive) setChartData({ labels: [], series: [] }); })
+      .catch(() => { if (alive && !diam) setChartData({ labels: [], series: [] }); })
       .finally(() => { if (alive) setLoadingChart(false); });
     return () => { alive = false; };
-  }, [period]);
+  }, [period, putaran]);
 
-  // Baris chart untuk recharts: satu row per label, satu kolom per
-  // cabang (pakai index-based key untuk hindari kolisi kode).
-  const buildRows = (metric) => (chartData.labels || []).map((label, i) => {
-    const row = { label };
-    chartData.series.forEach((s, idx) => {
-      row[`s${idx}`] = s?.[metric]?.[i] ?? 0;
-    });
-    return row;
-  });
-  const omsetRows = buildRows('omset');
-  const labaRows  = buildRows('laba');
+  // Satu cabang satu warna di grafik omset, grafik laba, dan Aktivitas Terbaru.
+  const warnaUntuk = (id) => {
+    const urut = chartData.series.findIndex(s => s.id === String(id));
+    return warnaCabang(urut < 0 ? cabangList.findIndex(c => String(c._id) === String(id)) : urut);
+  };
 
   const totalOmset = cabangList.reduce((t,c)=>t+(c[period]?.omset||0),0);
   const totalTx    = cabangList.reduce((t,c)=>t+(c[period]?.count||0),0);
@@ -705,65 +253,15 @@ function DashToko({ cabangList, period, recentActivity, loadingActivity }) {
       </div>
 
       <div className="space-y-4">
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          {[
-            {title:'Omset per Cabang', metric:'omset', rows: omsetRows, ic:'#3b82f6', bg:'to-blue-50'},
-            {title:'Laba per Cabang',  metric:'laba',  rows: labaRows,  ic:'#10b981', bg:'to-emerald-50'},
-          ].map(({title, metric, rows, ic, bg}) => (
-            <div key={metric} className={`rounded-2xl p-5 bg-gradient-to-br from-white ${bg} border border-slate-100 shadow-sm`}>
-              <div className="flex items-center justify-between mb-4">
-                <h4 className="font-bold text-sm tracking-tight text-slate-700">{title}</h4>
-                <BarChart3 size={14} style={{color: ic}} />
-              </div>
-              {loadingChart ? (
-                <div className="h-[180px] flex items-center justify-center">
-                  <div className="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full" />
-                </div>
-              ) : rows.length === 0 || chartData.series.length === 0 ? (
-                <div className="h-[180px] flex items-center justify-center">
-                  <p className="text-xs text-slate-500">Belum ada data</p>
-                </div>
-              ) : (
-                <ResponsiveContainer width="100%" height={180}>
-                  <LineChart data={rows} margin={{top:4,right:8,left:0,bottom:0}}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                    <XAxis dataKey="label" tick={{fontSize:10,fill:'#64748b'}} axisLine={false} tickLine={false}
-                      interval="preserveStartEnd" minTickGap={12} />
-                    <YAxis tick={{fontSize:10,fill:'#64748b'}} axisLine={false} tickLine={false}
-                      tickFormatter={v=>v>=1e6?`${(v/1e6).toFixed(1)}jt`:v>=1e3?`${(v/1e3).toFixed(0)}k`:v} />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Legend iconType="circle" iconSize={8}
-                      wrapperStyle={{fontSize: 11, paddingTop: 4, color: '#475569'}} />
-                    {chartData.series.map((s, i) => (
-                      <Line key={`s${i}`} type="monotone" dataKey={`s${i}`}
-                        name={s.nama || s.kode || `Cabang ${i+1}`}
-                        stroke={PALETTE[i % PALETTE.length]} strokeWidth={2}
-                        dot={{r: 2}} activeDot={{r: 5}} isAnimationActive={false} />
-                    ))}
-                  </LineChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          ))}
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <GrafikOmset labels={chartData.labels} series={chartData.series} period={period} memuat={loadingChart} />
+          <GrafikLaba period={period} cabang={cabangList.map(c => ({ nama: c.nama, warna: warnaUntuk(c._id), laba: c[period]?.laba || 0 }))} />
         </div>
 
       </div>
 
       <div style={PANEL_STYLE}>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-          <RingkasanCabangPanel cabangList={cabangList} />
-          <CabangTerbaikWidget cabangList={cabangList} />
-          <ProdukTerlarisTabs
-            fisik={widgetData.produkFisikTerlaris}
-            digital={widgetData.produkDigitalTerlaris}
-            loading={loadingWidget} />
-          <MetodePembayaranWidget
-            data={widgetData.metodePembayaran} loading={loadingWidget} />
-        </div>
-      </div>
-
-      <div style={PANEL_STYLE}>
-        <RecentActivity items={recentActivity} loading={loadingActivity} />
+        <RecentActivity items={recentActivity} loading={loadingActivity} warnaUntuk={warnaUntuk} />
       </div>
     </div>
   );
@@ -824,6 +322,9 @@ function HeroOmset({ cabangList, stats }) {
   );
 }
 
+const JEDA_SEGAR = 30 * 1000;      // angka dan grafik
+const JEDA_AKTIVITAS = 15 * 1000;  // Aktivitas Terbaru, permintaan pemilik
+
 // ── Main ──────────────────────────────────────────────────────────
 export default function OwnerDashboardPage() {
   const { user } = useAuth();
@@ -834,6 +335,8 @@ export default function OwnerDashboardPage() {
   const [period, setPeriod]         = useState('harian');
   const [recentActivity, setRecentActivity]     = useState([]);
   const [loadingActivity, setLoadingActivity]   = useState(true);
+  const [putaran, setPutaran]       = useState(0);    // naik setiap penyegaran otomatis
+  const [diperbarui, setDiperbarui] = useState(null); // jam angka terakhir berhasil dimuat
 
   const load = async () => {
     try { const { data: res } = await api.get('/owner/dashboard'); setData(res.data); }
@@ -842,7 +345,7 @@ export default function OwnerDashboardPage() {
   };
 
   const loadCabangSummary = useCallback(async () => {
-    try { const r = await api.get('/owner/cabang-summary'); setCabangList(r.data.data || []); }
+    try { const r = await api.get('/owner/cabang-summary'); setCabangList(r.data.data || []); setDiperbarui(new Date()); }
     catch {}
   }, []);
 
@@ -866,6 +369,19 @@ export default function OwnerDashboardPage() {
     return () => clearTimeout(t);
   }, [user, loadCabangSummary]);
 
+  // Angka, grafik, dan aktivitas menyegarkan diri selama halaman ini terlihat,
+  // dan langsung begitu aplikasi dibuka lagi.
+  useEffect(() => {
+    if (!user) return undefined;
+    const angka = () => { if (!document.hidden) { loadCabangSummary(); setPutaran(n => n + 1); } };
+    const aktivitas = () => { if (!document.hidden) loadRecentActivity(); };
+    const dibuka = () => { angka(); aktivitas(); };
+    const idAngka = setInterval(angka, JEDA_SEGAR);
+    const idAktivitas = setInterval(aktivitas, JEDA_AKTIVITAS);
+    document.addEventListener('visibilitychange', dibuka);
+    return () => { clearInterval(idAngka); clearInterval(idAktivitas); document.removeEventListener('visibilitychange', dibuka); };
+  }, [user, loadCabangSummary]);
+
   const activeCabangs = data?.subscriptions?.filter(s=>['aktif','gratis'].includes(s.status)) || [];
 
   if (loading) return (
@@ -885,7 +401,14 @@ export default function OwnerDashboardPage() {
 
       {/* ── Dashboard Content ── */}
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-        <p className="text-xs font-semibold text-slate-600">Data berdasarkan periode:</p>
+        <div>
+          <p className="text-xs font-semibold text-slate-600">Data berdasarkan periode:</p>
+          {diperbarui && (
+            <p className="text-xs text-slate-600 mt-0.5">
+              Diperbarui otomatis, terakhir {diperbarui.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+            </p>
+          )}
+        </div>
         <PeriodSel value={period} onChange={setPeriod} />
       </div>
       {cabangList.length === 0 ? (
@@ -899,6 +422,7 @@ export default function OwnerDashboardPage() {
           period={period}
           recentActivity={recentActivity}
           loadingActivity={loadingActivity}
+          putaran={putaran}
         />
       )}
 

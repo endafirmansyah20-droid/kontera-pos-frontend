@@ -6,6 +6,7 @@ import { Modal, EmptyState, ReceiptView, PageHeader, Loader, SearchInput } from 
 import TeksBerjalan from '../components/TeksBerjalan';
 import { PeringatanKartuSim } from '../components/KartuSim';
 import useKartuSim from '../hooks/useKartuSim';
+import useKembali from '../hooks/useKembali';
 import { useAuth, useFitur } from '../context/AuthContext';
 import PilihAkun, { iconSrc } from '../components/PilihAkun';
 import { useLocation } from 'react-router-dom';
@@ -561,6 +562,7 @@ export default function TransaksiPage({ cabang = null }) {
 
   // Mobile bottom sheet keranjang
   const [showMobileCart, setShowMobileCart] = useState(false);
+  useKembali(showMobileCart, () => setShowMobileCart(false));
   const [sheetDragY, setSheetDragY] = useState(0);
   const sheetDragStartY = useRef(null);
 
@@ -617,6 +619,7 @@ export default function TransaksiPage({ cabang = null }) {
     const PAYMENT_LABEL = { cash: 'Tunai', qris: 'QRIS', transfer: 'Transfer', hutang: 'Hutang' };
     const text = [
       `🧾 *STRUK ${settings?.storeName || 'KONTER'}*`,
+      tx.isVoid ? '❌ *DIBATALKAN*' : '',
       isGrosirTx ? `🛒 *TRANSAKSI GROSIR*` : '',
       `📅 ${tgl}`,
       `🔖 ${tx.invoiceNumber}`,
@@ -754,7 +757,7 @@ export default function TransaksiPage({ cabang = null }) {
     setVoidedLoading(true);
     try {
       const { data } = await transactionAPI.getVoided({ search: voidedSearch, page: voidedPage, limit: 15 });
-      setVoidedTx(data.data || []);
+      setVoidedTx((data.data || []).map(tx => ({ ...tx, isVoid: true }))); // server lama tidak mengirim tandanya
       setVoidedTotal(data.total || 0);
       setVoidedPages(data.pages || 1);
     } catch { toast.error('Gagal memuat riwayat pembatalan'); }
@@ -769,7 +772,19 @@ export default function TransaksiPage({ cabang = null }) {
     if (activeMainTab === 'pembatalan') loadVoidedTransactions();
   }, [activeMainTab, loadVoidedTransactions]);
 
-  const fisikProducts = products.filter(p => p.type === 'fisik');
+  // Selama kode (atau nama) diketik, daftar di bawahnya hanya berisi yang cocok. Awalan kode paling atas.
+  const ketikan = codeInput.trim().toLowerCase();
+  const fisikTampil = useMemo(() => {
+    const fisik = products.filter(p => p.type === 'fisik');
+    if (!ketikan) return fisik;
+    const urutan = (p) => {
+      const kode = String(p.code || '').toLowerCase();
+      if (kode.startsWith(ketikan)) return 0;
+      if (kode.includes(ketikan)) return 1;
+      return String(p.name || '').toLowerCase().includes(ketikan) ? 2 : 3;
+    };
+    return fisik.map(p => [urutan(p), p]).filter(([u]) => u < 3).sort((a, b) => a[0] - b[0]).map(([, p]) => p);
+  }, [products, ketikan]);
   const jasaProducts  = products.filter(p => p.type === 'jasa');
 
   // ── Cart ────────────────────────────────────────────────────
@@ -926,7 +941,7 @@ export default function TransaksiPage({ cabang = null }) {
 
   // Karyawan hanya boleh void transaksi hari ini
   const canVoid = (tx) => {
-    if (!tx || tx.isVoid) return false;
+    if (!tx || tx.isVoid || tx.servisRef) return false; // dari servis: dibatalkan di menu Service HP
     if (!izin.batal) return false;          // diatur Owner di Fitur & Izin
     if (isPrivileged) return true;          // admin/owner: hari apa pun
     return isToday(tx.transactionDate);     // karyawan: hanya hari ini
@@ -1482,7 +1497,7 @@ export default function TransaksiPage({ cabang = null }) {
               <>
                 <div className="p-2 sm:p-3 border-b border-slate-100 flex gap-2 flex-shrink-0 items-center">
                   <div className="relative flex-1 min-w-0">
-                    <input ref={codeRef} className="input pr-20" placeholder="F2 | Scan / kode produk → Enter"
+                    <input ref={codeRef} className="input pr-20" placeholder="F2 | Scan / kode produk → Enter" autoComplete="off"
                       value={codeInput} onChange={e => setCodeInput(e.target.value)} onKeyDown={handleCodeKeyDown} />
                     <button onClick={() => {
                       productAPI.getByCode(codeInput.trim()).then(r => { if (r.data.success) addToCart(r.data.data); else toast.error('Tidak ditemukan'); }).catch(() => toast.error('Tidak ditemukan'));
@@ -1504,7 +1519,7 @@ export default function TransaksiPage({ cabang = null }) {
                 )}
                 <div className="flex-1 lg:overflow-y-auto p-2 sm:p-3">
                   <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-2.5">
-                    {fisikProducts.map(p => {
+                    {fisikTampil.map(p => {
                       const out = p.stock <= 0;
                       const cartQty = cartQtyByProduct[p._id] || 0;
                       const showGrosir = modeGrosir && p.hargaGrosir > 0;
@@ -1513,7 +1528,7 @@ export default function TransaksiPage({ cabang = null }) {
                         : '';
                       const hoverBg = modeGrosir ? 'hover:border-green-400 hover:bg-green-50' : 'hover:border-blue-400 hover:bg-blue-50';
                       return (
-                        <button key={p._id} onClick={() => !out && addToCart(p)} disabled={out}
+                        <button key={p._id} onClick={() => { if (out) return; addToCart(p); if (ketikan) setCodeInput(''); }} disabled={out}
                           className={`relative p-2.5 sm:p-3 rounded-xl border text-left transition-all min-h-[88px] ${out ? 'opacity-50 cursor-not-allowed bg-slate-50' : `bg-white ${hoverBg} active:scale-95`} ${cartRing}`}>
                           <p className="text-xs font-bold text-slate-700 leading-tight mb-1 pl-8 pr-8 line-clamp-2">{p.name}</p>
                           <p className="text-[10px] sm:text-xs text-slate-400 font-mono truncate">{p.code}</p>
@@ -1540,7 +1555,7 @@ export default function TransaksiPage({ cabang = null }) {
                         </button>
                       );
                     })}
-                    {fisikProducts.length === 0 && <div className="col-span-2 sm:col-span-3 xl:col-span-4"><EmptyState message="Tidak ada produk fisik" /></div>}
+                    {fisikTampil.length === 0 && <div className="col-span-2 sm:col-span-3 xl:col-span-4"><EmptyState message={ketikan ? `Tidak ada produk dengan kode atau nama "${codeInput.trim()}"` : 'Tidak ada produk fisik'} /></div>}
                   </div>
                 </div>
               </>
@@ -2020,6 +2035,7 @@ export default function TransaksiPage({ cabang = null }) {
                 </div>
               )}
             </div>
+            {selectedTx.servisRef && <p className="rounded-xl p-3 mb-3 text-sm bg-blue-50 text-blue-900">Berasal dari servis {selectedTx.notes}. Ubah atau batalkan lewat menu Service HP.</p>}
             {canVoid(selectedTx) && (
               <button onClick={() => { setShowDetail(false); setShowVoidConfirm(true); }} className="btn btn-danger w-full justify-center">
                 <Trash2 size={16} /> Batalkan Transaksi

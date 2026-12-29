@@ -1,23 +1,38 @@
 import React, { useEffect, useState } from 'react';
 import { registerPlugin } from '@capacitor/core';
 import { LogOut } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { tutupTeratas } from '../hooks/useKembali';
 import { Modal } from './UI';
 
 const KeluarAplikasi = registerPlugin('KeluarAplikasi');
 
-// Layar penuh (kamera absensi) mengisi `kini` supaya tombol kembali HP menutup layar itu dulu.
-export const penanganKembali = { kini: null };
+const berandaUntuk = (user) => {
+  if (!user) return '/login';
+  if (user.role === 'owner') return '/owner';
+  return user.role === 'karyawan' ? '/transaksi' : '/dashboard';
+};
 
 // Hanya di APK: MainActivity mengirim "tombolKembali" saat tombol kembali HP ditekan.
-// Menekan tombol kembali lagi saat peringatan terbuka sama dengan "Batal".
+// Urutannya: tutup formulir yang terbuka, lalu pulang ke halaman awal, lalu tanya mau keluar.
+// Peringatan keluar juga sebuah Modal, jadi tombol kembali di sana sama dengan "Batal".
 export default function KonfirmasiKeluar() {
   const [buka, setBuka] = useState(false);
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const beranda = berandaUntuk(user);
 
   useEffect(() => {
-    const tekan = () => (penanganKembali.kini ? penanganKembali.kini() : setBuka(b => !b));
+    const tekan = () => {
+      if (tutupTeratas()) return;
+      if (pathname === beranda) setBuka(true);
+      else navigate(beranda);
+    };
     window.addEventListener('tombolKembali', tekan);
     return () => window.removeEventListener('tombolKembali', tekan);
-  }, []);
+  }, [pathname, beranda, navigate]);
 
   const keluar = () => {
     setBuka(false);

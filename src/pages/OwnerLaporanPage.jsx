@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   RefreshCw, History, Calendar, Filter, Package, Calculator,
-  ArrowRight, CheckCircle2, TrendingUp, AlertTriangle, Search,
+  ArrowRight, CheckCircle2, TrendingUp, TrendingDown, AlertTriangle, Search,
   ShoppingBag, BarChart3, PieChart, Printer, DollarSign, Ban,
 } from 'lucide-react';
 import {
@@ -13,7 +13,7 @@ import api, { ownerAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import useCabangTerpilih from '../hooks/useCabangTerpilih';
 import { Modal } from '../components/UI';
-import { formatRupiah, formatDateTime } from '../utils/helpers';
+import { formatRupiah, formatDateTime, PAYMENT_LABELS } from '../utils/helpers';
 import { PANEL_STYLE } from '../utils/ownerTheme';
 
 // ── Theme ────────────────────────────────────────────────────
@@ -940,7 +940,7 @@ const ChartTooltip = ({ active, payload, label }) => {
   );
 };
 
-function LabaRugiCard({ data }) {
+function LabaRugiCard({ data, year }) {
   const omset            = data?.ringkasan?.omset       ?? 0;
   const labaKotor        = data?.ringkasan?.labaKotor   ?? 0;
   const hpp              = omset - labaKotor;
@@ -974,7 +974,7 @@ function LabaRugiCard({ data }) {
     <GradientPanel>
       <div className="flex items-center gap-2 mb-3">
         <DollarSign size={14} style={{ color: '#7c3aed' }} />
-        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Laporan Laba Rugi</h4>
+        <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Laba Rugi {year}</h4>
       </div>
       <div className="space-y-0.5">
         <Row label="Pendapatan"        value={omset}            bold />
@@ -994,10 +994,7 @@ function LabaRugiCard({ data }) {
 
 function TrendChart({ monthly }) {
   const rows = MONTH_SHORT.map((label, i) => {
-    // backend bisa pakai bulan 1-indexed atau 0-indexed / month field
-    const m = monthly?.find?.(x =>
-      (x.bulan === i + 1) || (x.month === i + 1) || (x.bulan === i) || (x.month === i)
-    );
+    const m = monthly.find(x => x.bulan === i + 1); // bulan dari server: 1 sampai 12
     return {
       label,
       omset: m?.omset ?? m?.penjualan ?? 0,
@@ -1040,6 +1037,137 @@ function TrendChart({ monthly }) {
   );
 }
 
+// Naik atau turun dibanding bulan sebelumnya di tahun yang sama.
+function SelisihBulan({ kini, lalu }) {
+  if (!lalu) return null;
+  const persen = ((kini - lalu) / lalu) * 100;
+  const naik = persen >= 0;
+  const color = naik ? '#047857' : '#dc2626';
+  return (
+    <span style={{
+      display: 'inline-flex', alignItems: 'center', gap: 4,
+      padding: '2px 8px', borderRadius: 999,
+      fontSize: 11, fontWeight: 700, color,
+      background: `${color}22`, border: `0.5px solid ${color}55`, whiteSpace: 'nowrap',
+    }}>
+      {naik ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
+      {naik ? 'Naik' : 'Turun'} {Math.abs(persen).toFixed(1)}%
+    </span>
+  );
+}
+
+function BulanRow({ m, lalu, year, onClick }) {
+  const now = new Date();
+  const berjalan = year === now.getFullYear() && m.bulan === now.getMonth() + 1;
+  const angka = [
+    ['Laba kotor', fmtRp(m.labaKotor)],
+    ['Pengeluaran', fmtRp(m.pengeluaran)],
+    ['Pemasukan lain', fmtRp(m.pemasukan)],
+    ['Transaksi', m.jumlahTx.toLocaleString('id-ID')],
+    ['Rata-rata per transaksi', fmtRp(m.jumlahTx ? Math.round(m.omset / m.jumlahTx) : 0)],
+  ];
+  return (
+    <button type="button" onClick={onClick} className="block w-full text-left hover:!bg-slate-100 transition-colors"
+      style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 12 }}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-sm font-bold" style={{ color: '#1e293b' }}>{MONTH_FULL[m.bulan - 1]} {year}</span>
+            {berjalan
+              ? <span className="text-xs font-semibold" style={{ color: '#2563eb' }}>Masih berjalan</span>
+              : <SelisihBulan kini={m.omset} lalu={lalu?.omset} />}
+          </div>
+          <p className="text-xs mt-1.5" style={{ color: '#475569' }}>Omset</p>
+          <p className="text-sm font-bold" style={{ color: '#1e293b' }}>{fmtRp(m.omset)}</p>
+        </div>
+        <div className="text-right shrink-0">
+          <p className="text-xs" style={{ color: '#475569' }}>Laba bersih</p>
+          <p className="text-[15px] font-bold" style={{ color: m.labaBersih < 0 ? '#dc2626' : '#047857' }}>{fmtRp(m.labaBersih)}</p>
+        </div>
+      </div>
+      <div className="mt-2 pt-2 grid grid-cols-2 sm:grid-cols-5 gap-x-3 gap-y-1.5" style={{ borderTop: '1px solid #e2e8f0' }}>
+        {angka.map(([label, nilai]) => (
+          <div key={label} className="min-w-0">
+            <span className="block text-xs" style={{ color: '#64748b' }}>{label}</span>
+            <span className="block text-xs font-semibold" style={{ color: '#1e293b' }}>{nilai}</span>
+          </div>
+        ))}
+      </div>
+    </button>
+  );
+}
+
+const JENIS_BARANG = { fisik: 'Barang fisik', digital: 'Pulsa dan digital', jasa: 'Jasa' };
+
+function DaftarRinci({ judul, baris }) {
+  if (!baris.length) return null;
+  return (
+    <div>
+      <h4 className="font-bold text-slate-700 text-sm mb-2">{judul}</h4>
+      <div className="space-y-1">
+        {baris.map(([nama, ket, nilai], i) => (
+          <div key={i} className="flex justify-between items-center gap-3 text-xs p-2.5 rounded-lg bg-slate-50">
+            <div className="min-w-0">
+              <p className="font-semibold text-slate-700 break-words">{nama}</p>
+              {ket && <p className="text-slate-500">{ket}</p>}
+            </div>
+            <span className="font-bold text-slate-700 shrink-0">{nilai}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BulanDetailModal({ detail, year, cabangLabel, onClose }) {
+  const isi = detail?.isi;
+  const r = isi?.ringkasan;
+  const jumlah = (n) => (n || 0).toLocaleString('id-ID');
+  const terbaik = isi?.harian.reduce((a, b) => (b.omset > (a?.omset || 0) ? b : a), null);
+  const namaBulan = detail ? MONTH_FULL[detail.bulan.bulan - 1] : '';
+  return (
+    <Modal open={!!detail} onClose={onClose} title={`Laporan ${namaBulan} ${year}`} size="lg">
+      {!isi ? (
+        <div className="py-8 flex justify-center">
+          <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full" />
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <p className="text-sm font-semibold text-slate-700">{cabangLabel}</p>
+          <div className={`rounded-xl p-3 text-center ${r.labaBersih < 0 ? 'bg-red-50' : 'bg-green-50'}`}>
+            <p className="text-xs text-slate-600">Laba bersih</p>
+            <p className={`text-2xl font-black ${r.labaBersih < 0 ? 'text-red-600' : 'text-green-700'}`}>{fmtRp(r.labaBersih)}</p>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {[
+              ['Omset', fmtRp(r.omset)],
+              ['Laba kotor', fmtRp(r.labaKotor)],
+              ['Pengeluaran', fmtRp(r.pengeluaran)],
+              ['Pemasukan lain', fmtRp(r.pemasukan)],
+              ['Transaksi', jumlah(r.jumlahTx)],
+              ['Hari paling ramai', terbaik ? `Tanggal ${terbaik.hari}, ${fmtRp(terbaik.omset)}` : 'Belum ada'],
+            ].map(([label, nilai]) => (
+              <div key={label} className="min-w-0">
+                <p className="text-xs text-slate-500">{label}</p>
+                <p className="text-sm font-semibold text-slate-700 break-words">{nilai}</p>
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <DaftarRinci judul="Cara bayar" baris={isi.byPayment.map(p => [PAYMENT_LABELS[p._id] || p._id, `${jumlah(p.jumlahTx)} transaksi`, fmtRp(p.total)])} />
+            <DaftarRinci judul="Jenis penjualan" baris={isi.byKategoriProduk.map(k => [JENIS_BARANG[k._id] || k._id, `Laba ${fmtRp(k.laba)}`, fmtRp(k.omset)])} />
+          </div>
+          <DaftarRinci judul="Produk dengan omset terbesar" baris={isi.topProduk.map(p => [p._id, `${jumlah(p.qty)} terjual, laba ${fmtRp(p.laba)}`, fmtRp(p.omset)])} />
+          <DaftarRinci judul="Rincian pengeluaran" baris={isi.keuangan.filter(k => k.type === 'pengeluaran')
+            .map(k => [k.category || 'Lainnya', k.category === 'Pembelian Stok' ? 'Tidak mengurangi laba, sudah dihitung di modal barang' : `${jumlah(k.count)} catatan`, fmtRp(k.total)])} />
+          <DaftarRinci judul="Rincian pemasukan lain" baris={isi.keuangan.filter(k => k.type === 'pemasukan')
+            .map(k => [k.category || 'Lainnya', `${jumlah(k.count)} catatan`, fmtRp(k.total)])} />
+        </div>
+      )}
+    </Modal>
+  );
+}
+
 function TabLaporanBulanan({ user, activeCabangs, data, loading, year, setYear, cabangId, setCabangId, reload }) {
   const years = useMemo(() => {
     const now = new Date().getFullYear();
@@ -1063,6 +1191,20 @@ function TabLaporanBulanan({ user, activeCabangs, data, loading, year, setYear, 
   };
 
   const monthly = data?.months ?? [];
+  // Hanya bulan yang ada isinya, yang terbaru di atas.
+  const berisi = monthly.filter(m => m.omset || m.jumlahTx || m.pemasukan || m.pengeluaran).reverse();
+
+  const [detail, setDetail] = useState(null); // { bulan, isi } ; isi null = sedang dimuat
+  const bukaDetail = async (m) => {
+    setDetail({ bulan: m, isi: null });
+    try {
+      const r = await ownerAPI.getMonthlyReportDetail({ year, month: m.bulan, ...(cabangId && { cabang: cabangId }) });
+      setDetail(d => (d?.bulan === m ? { bulan: m, isi: r.data.data } : d));
+    } catch {
+      toast.error('Gagal memuat rincian bulan');
+      setDetail(d => (d?.bulan === m ? null : d));
+    }
+  };
 
   return (
     <div className="owner-report-root">
@@ -1072,33 +1214,37 @@ function TabLaporanBulanan({ user, activeCabangs, data, loading, year, setYear, 
         <p>Cabang: {cabangLabel} · Dicetak: {new Date().toLocaleString('id-ID')}</p>
       </div>
 
-      {/* Header: pilih tahun + cabang + refresh + cetak */}
+      {/* Susunannya sama dengan Riwayat Closing dan Riwayat Pembelian */}
       <div className="flex items-center justify-between mb-4 gap-3 flex-wrap report-hide-print">
         <p className="text-xs" style={{ color: '#64748b' }}>
-          Ringkasan omset, laba, dan trend bulanan
+          Omset, laba, dan pengeluaran tiap bulan
         </p>
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
-          <select value={year} onChange={e => setYear(Number(e.target.value))}
-            style={{ ...controlBase, cursor: 'pointer' }}>
-            {years.map(y => (
-              <option key={y} value={y} style={{ color: '#1e293b' }}>{y}</option>
-            ))}
-          </select>
           <CabangDropdown value={cabangId} onChange={setCabangId} cabangs={activeCabangs} />
           <RefreshBtn onClick={reload} disabled={loading} />
-          <button type="button" onClick={handlePrintLaporan} title="Cetak Laporan"
-            style={{
-              padding: '7px 12px', borderRadius: 10,
-              background: '#2563eb',
-              border: '1px solid #e2e8f0',
-              color: '#fff', display: 'flex', alignItems: 'center', gap: 6,
-              fontSize: 12, fontWeight: 600, cursor: 'pointer',
-            }}>
-            <Printer size={13} />
-            <span>Cetak Laporan</span>
-          </button>
         </div>
       </div>
+
+      <GradientPanel className="report-hide-print" style={{ padding: 12, marginBottom: 16 }}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <Calendar size={13} style={{ color: '#475569' }} />
+            <span className="text-xs" style={{ color: '#475569' }}>Tahun:</span>
+            <div className="flex gap-1 p-1 rounded-lg" style={{ background: '#fff', border: '1px solid #e2e8f0' }}>
+              {years.map(y => (
+                <button key={y} type="button" aria-pressed={year === y} onClick={() => setYear(y)}
+                  style={{
+                    padding: '6px 10px', borderRadius: 6, fontSize: 12, fontWeight: 600, border: 'none', cursor: 'pointer',
+                    background: year === y ? '#2563eb' : 'transparent', color: year === y ? '#fff' : '#475569',
+                  }}>{y}</button>
+              ))}
+            </div>
+          </div>
+          <button type="button" onClick={handlePrintLaporan} disabled={loading || !berisi.length} className="btn btn-primary">
+            <Printer size={14} /> Cetak
+          </button>
+        </div>
+      </GradientPanel>
 
       {loading ? (
         <GradientPanel style={{ padding: 40 }}>
@@ -1108,13 +1254,35 @@ function TabLaporanBulanan({ user, activeCabangs, data, loading, year, setYear, 
         </GradientPanel>
       ) : (
         <div className="space-y-4">
-          <TrendChart monthly={monthly} />
-          <LabaRugiCard data={data} />
+          <GradientPanel>
+            <div className="flex items-center gap-2 mb-3">
+              <BarChart3 size={14} style={{ color: '#7c3aed' }} />
+              <h4 className="font-bold text-sm" style={{ color: '#1e293b' }}>Laporan Bulanan</h4>
+              {berisi.length > 0 && <span className="text-xs ml-1" style={{ color: '#64748b' }}>({berisi.length} bulan)</span>}
+            </div>
+            {berisi.length === 0 ? (
+              <div className="py-10 text-center">
+                <BarChart3 size={28} className="mx-auto mb-2" style={{ color: '#94a3b8' }} />
+                <p className="text-sm" style={{ color: '#64748b' }}>Belum ada laporan di tahun {year}</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {berisi.map(m => (
+                  <BulanRow key={m.bulan} m={m} year={year} lalu={monthly.find(x => x.bulan === m.bulan - 1)} onClick={() => bukaDetail(m)} />
+                ))}
+              </div>
+            )}
+          </GradientPanel>
+          {berisi.length > 0 && <LabaRugiCard data={data} year={year} />}
+          {berisi.length > 0 && <TrendChart monthly={monthly} />}
         </div>
       )}
+
+      <BulanDetailModal detail={detail} year={year} cabangLabel={cabangLabel} onClose={() => setDetail(null)} />
     </div>
   );
 }
+
 
 // ══════════════════════════════════════════════════════════════
 // TAB 4 — RITEL vs GROSIR (breakdownMode dari monthly report)

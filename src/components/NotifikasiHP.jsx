@@ -31,6 +31,8 @@ export default function NotifikasiHP() {
         navigate(`/owner/stok?cabang=${encodeURIComponent(cabang)}`);
       } else if (role === 'owner' && notification?.data?.jenis === 'transfer_kurang') {
         navigate('/owner/transfer');
+      } else if (notification?.data?.jenis === 'lupa_absen') {
+        navigate('/absensi');
       } else if (notification?.data?.jenis === 'barang_datang') {
         window.dispatchEvent(new Event('barang-datang')); // pitanya tampil di atas halaman mana pun
       } else if (role === 'owner' && notification?.data?.jenis === 'kartu_sim') {

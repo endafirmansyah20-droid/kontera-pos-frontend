@@ -5,6 +5,7 @@ import { CreditCard, Database, MessageSquare, Store } from 'lucide-react';
 import { superadminAPI } from '../services/api';
 import { formatRupiah } from '../utils/helpers';
 import { PitaBackup } from './BackupDatabase';
+import Donat from './Donat';
 import { Halaman, Muat, REDUP, TEKS, kapan, selisihHari, tgl } from './Superadmin';
 
 const namaBulan = (b) => new Date(`${b}-15T12:00:00+07:00`).toLocaleDateString('id-ID', { month: 'short', timeZone: 'Asia/Jakarta' });
@@ -22,23 +23,6 @@ const Legenda = ({ data }) => (
     ))}
   </ul>
 );
-
-function Donat({ data, total }) {
-  let mulai = 0;
-  return (
-    <svg viewBox="0 0 42 42" className="w-32 h-32 flex-shrink-0" role="img" aria-label={data.map(d => `${d[3]} ${d[1]}`).join(', ')}>
-      {total === 0 && <circle cx="21" cy="21" r="16" fill="none" stroke="#cbd5e1" strokeWidth="6" />}
-      {data.filter(d => d[3]).map(([k, , warna, n]) => {
-        const celah = n === total ? 0 : total * 0.012;
-        const el = <circle key={k} cx="21" cy="21" r="16" fill="none" stroke={warna} strokeWidth="6" pathLength={total} strokeDasharray={`${n - celah} ${total - n + celah}`} strokeDashoffset={-mulai} transform="rotate(-90 21 21)" />;
-        mulai += n;
-        return el;
-      })}
-      <text x="21" y="22" textAnchor="middle" className="fill-slate-800 dark:fill-slate-100" style={{ fontSize: 9, fontWeight: 800 }}>{total}</text>
-      <text x="21" y="27" textAnchor="middle" className="fill-slate-600 dark:fill-slate-300" style={{ fontSize: 4, fontWeight: 600 }}>langganan</text>
-    </svg>
-  );
-}
 
 const Keterangan = ({ active, payload }) => (active && payload?.length ? (
   <div className="rounded-xl bg-sky-950 text-white text-sm px-3 py-1.5"><b>{payload[0].value} toko</b>, {namaBulan(payload[0].payload.bulan)}</div>
@@ -92,7 +76,7 @@ export default function DashboardSuperadmin() {
 
         <section className="card lg:col-span-4">
           <Judul>Status langganan</Judul>
-          <div className="flex items-center gap-5 mt-3"><Donat data={status} total={totalStatus} /><Legenda data={status} /></div>
+          <div className="flex items-center gap-5 mt-3"><Donat data={status} total={totalStatus} satuan="langganan" /><Legenda data={status} /></div>
         </section>
 
         <section className="card lg:col-span-7">

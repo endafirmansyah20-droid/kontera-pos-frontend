@@ -45,18 +45,18 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => { fetchMe(); }, [fetchMe]);
 
-  // Saklar dan izin bisa diubah Owner saat aplikasi ini sedang terbuka, jadi diperiksa lagi
+  // Jabatan, cabang, saklar, dan izin bisa diubah Owner saat aplikasi ini sedang terbuka, jadi diperiksa lagi
   // ketika aplikasi dibuka kembali atau pindah menu, paling sering semenit sekali.
   const terakhirSegar = useRef(Date.now());
   const segarkanFitur = useCallback(async (paksa = false) => {
     if (!localStorage.getItem('token') || (!paksa && Date.now() - terakhirSegar.current < 60000)) return;
     terakhirSegar.current = Date.now();
     try {
-      const { fitur, izin, sisa, fiturCabang, _id } = (await authAPI.getMe()).data.user;
+      const { fitur, izin, sisa, fiturCabang, role, name, cabang, _id } = (await authAPI.getMe()).data.user;
       setUser(u => {
         if (!u || u._id !== _id) return u;
-        const sama = JSON.stringify([u.fitur, u.izin, u.sisa, u.fiturCabang]) === JSON.stringify([fitur, izin, sisa, fiturCabang]);
-        return sama ? u : { ...u, fitur, izin, sisa, fiturCabang };
+        const sama = JSON.stringify([u.fitur, u.izin, u.sisa, u.fiturCabang, u.role, u.name, u.cabang]) === JSON.stringify([fitur, izin, sisa, fiturCabang, role, name, cabang]);
+        return sama ? u : { ...u, fitur, izin, sisa, fiturCabang, role, name, cabang };
       });
     } catch { /* dicoba lagi berikutnya */ }
   }, []);
@@ -65,6 +65,16 @@ export const AuthProvider = ({ children }) => {
     document.addEventListener('visibilitychange', lihat);
     return () => document.removeEventListener('visibilitychange', lihat);
   }, [segarkanFitur]);
+
+  // Menu berganti sendiri saat Owner mengubah jabatan, jadi orangnya diberi tahu.
+  const roleTadi = useRef(null);
+  useEffect(() => {
+    const tadi = roleTadi.current;
+    roleTadi.current = user && { id: user._id, role: user.role };
+    if (tadi && user && tadi.id === user._id && tadi.role !== user.role) {
+      toast.success(`Jabatan kamu sekarang ${user.role === 'admin' ? 'Admin' : 'Karyawan'}. Menunya sudah disesuaikan.`, { duration: 6000 });
+    }
+  }, [user]);
 
   const login = async (username, password) => {
     const { data } = await authAPI.login({ username, password });
@@ -113,8 +123,8 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
-const SEMUA_FITUR = { produk: true, plus: true, shift: true, grosir: true, hutang: true, poin: true, servis: true, absen: true };
-const SEMUA_IZIN = { laba: true, modal: true, koreksi: true, batal: true, edit: true, transfer: false };
+const SEMUA_FITUR = { produk: true, plus: true, shift: true, grosir: true, hutang: true, poin: true, servis: true, absen: true, servisGabung: false };
+const SEMUA_IZIN = { laba: true, modal: true, koreksi: true, batal: true, edit: true, transfer: false, jadwal: false };
 const TANPA_SISA = { servis: 0, hutang: 0 };
 
 // Saklar fitur dan izin yang berlaku. Owner mengisi cabangId untuk melihat saklar cabang itu;

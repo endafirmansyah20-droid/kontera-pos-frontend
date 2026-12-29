@@ -68,7 +68,7 @@ export default function KeuanganServisOwner({ range, cabangId, muatUlang }) {
     <div className="space-y-4">
       <div style={PANEL_STYLE} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Kartu label="Kas Tunai Servis" value={formatRupiah(data.kasTunai)} icon={Wallet} warna="#2563eb"
-          sub="Pemasukan − pengeluaran" />
+          sub={data.digabung ? 'Hanya uang yang masih terpisah' : 'Pemasukan − pengeluaran'} />
         <Kartu label="Total Pengeluaran" value={formatRupiah(data.totalPengeluaran)} icon={TrendingDown} warna="#dc2626"
           sub="Sparepart & operasional" />
         <Kartu label="Laba Bersih" value={formatRupiah(data.labaBersih)} icon={TrendingUp} warna="#047857"
@@ -106,7 +106,7 @@ export default function KeuanganServisOwner({ range, cabangId, muatUlang }) {
                         <td className="text-sm text-slate-600 whitespace-nowrap">{formatDate(c.date)}</td>
                         <td><Tipe tipe={c.type} /></td>
                         <td className="text-sm text-slate-600 capitalize">{c.category}</td>
-                        <td className="text-sm text-slate-800">{c.description}</td>
+                        <td className="text-sm text-slate-800">{c.description}{c.digabung && <span className="block text-xs font-semibold text-blue-700">Digabung ke retail</span>}</td>
                         <td className="text-sm text-slate-600">{c.cabang?.nama || '-'}</td>
                         <td className="text-right whitespace-nowrap">
                           <span className={`font-bold text-sm ${warnaNominal(c)}`}>{nominal(c)}</span>
@@ -127,7 +127,7 @@ export default function KeuanganServisOwner({ range, cabangId, muatUlang }) {
                     <div className="flex items-end justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-slate-800 break-words">{c.description}</p>
-                        <p className="text-xs text-slate-500 capitalize">{c.category} · {c.cabang?.nama || '-'}</p>
+                        <p className="text-xs text-slate-500 capitalize">{c.category} · {c.cabang?.nama || '-'}{c.digabung && ' · Digabung ke retail'}</p>
                       </div>
                       <span className={`font-bold text-sm whitespace-nowrap ${warnaNominal(c)}`}>{nominal(c)}</span>
                     </div>

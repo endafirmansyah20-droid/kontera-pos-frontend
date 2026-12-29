@@ -11,6 +11,7 @@ import api from '../services/api';
 import { authAPI, kritikSaranAPI, backupAPI } from '../services/api';
 import { backupBermasalah } from './BackupDatabase';
 import ProfilOwner from './ProfilOwner';
+import useKembali from '../hooks/useKembali';
 import { NAMA_VERSI, VERSI } from '../utils/versi';
 import toast from 'react-hot-toast';
 
@@ -95,6 +96,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
   const navigate  = useNavigate();
   const location  = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  useKembali(drawerOpen, () => setDrawerOpen(false));
   const [pendingPayment, setPendingPayment] = useState(0);
   const [jumlahSaran, setJumlahSaran] = useState(0);
   const [masalahBackup, setMasalahBackup] = useState(false);
@@ -156,6 +158,7 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
 
   // Ganti password sendiri — bisa diakses semua role dari sidebar
   const [showChangePw, setShowChangePw] = useState(false);
+  useKembali(showChangePw, () => setShowChangePw(false));
   const [changePwForm, setChangePwForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
   const [changingPw, setChangingPw]     = useState(false);
 
