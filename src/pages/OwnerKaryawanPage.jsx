@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { RefreshCw, Users, Search, Shield, UserCheck, UserX, AlertTriangle } from 'lucide-react';
+import { RefreshCw, Users, Search, Shield, UserCheck, UserX, UserPlus, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import useCabangTerpilih from '../hooks/useCabangTerpilih';
 import { PANEL_STYLE, CARD_BG } from '../utils/ownerTheme';
+import TambahKaryawan from '../components/TambahKaryawan';
 import VersiKaryawan, { perluPerbarui } from '../components/VersiKaryawan';
 
 
@@ -78,6 +79,7 @@ export default function OwnerKaryawanPage() {
   const [cabangId, setCabangId] = useCabangTerpilih();
   const [search, setSearch]         = useState('');
   const [hanyaLama, setHanyaLama]   = useState(false);
+  const [tambah, setTambah]         = useState(false);
 
   const loadCabangs = useCallback(async () => {
     try {
@@ -172,6 +174,9 @@ export default function OwnerKaryawanPage() {
         >
           <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
         </button>
+        <button type="button" className="btn btn-primary w-full sm:w-auto justify-center" onClick={() => setTambah(true)}>
+          <UserPlus size={15} /> Tambah Karyawan
+        </button>
       </div>
 
       {!loading && (jumlahLama > 0 || hanyaLama) && (
@@ -248,6 +253,7 @@ export default function OwnerKaryawanPage() {
           </div>
         )}
       </div>
+      {tambah && <TambahKaryawan cabangAwal={cabangId} onTutup={() => setTambah(false)} onSelesai={() => { setTambah(false); loadUsers(); }} />}
     </div>
   );
 }

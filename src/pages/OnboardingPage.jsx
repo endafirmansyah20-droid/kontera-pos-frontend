@@ -105,8 +105,8 @@ const HALAMAN = [
     isi: (
       <>
         <Cara langkah={[
-          <>Buka menu <b>Pengaturan</b>, cari bagian <b>Manajemen Pengguna</b></>,
-          <>Tekan <b>Tambah User</b></>,
+          <>Buka menu <b>Karyawan</b></>,
+          <>Tekan <b>Tambah Karyawan</b></>,
           <>Isi nama, username, dan password</>,
           <>Pilih perannya dan cabang tempat bekerja, lalu simpan</>,
         ]} />

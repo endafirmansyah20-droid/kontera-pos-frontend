@@ -8,9 +8,10 @@ import { useNavigate } from 'react-router-dom';
 import api, { reportAPI, customerAPI, financeAPI, settingsAPI, authAPI, transactionAPI, serviceAPI, brankasAPI, pointAPI, rewardAPI, productAPI, ownerAPI } from '../services/api';
 import { formatRupiah, formatDate, PAYMENT_LABELS, PAYMENT_COLORS, FINANCE_TYPE_LABELS } from '../utils/helpers';
 import { PageHeader, EmptyState, Loader, Modal, StatCard, SearchInput, ConfirmDialog, RupiahInput } from '../components/UI';
+import TambahKaryawan from '../components/TambahKaryawan';
 import { useAuth, useFitur } from '../context/AuthContext';
 import toast from 'react-hot-toast';
-import { Plus, Trash2, Edit2, Eye, EyeOff, TrendingUp, ShoppingCart, DollarSign, ArrowUpCircle, ArrowDownCircle, ChevronRight, RefreshCw, FileSpreadsheet, FileText, Wrench, UserPlus, Users, Key, X, Settings as SettingsIcon, Gift } from 'lucide-react';
+import { Plus, Trash2, Edit2, Eye, TrendingUp, ShoppingCart, DollarSign, ArrowUpCircle, ArrowDownCircle, ChevronRight, RefreshCw, FileSpreadsheet, FileText, Wrench, UserPlus, Users, Key, X, Settings as SettingsIcon, Gift } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Legend, LineChart, Line
@@ -1369,9 +1370,6 @@ function OwnerUserManagement() {
   const [users, setUsers]                 = useState([]);
   const [activeCabangs, setActiveCabangs] = useState([]);
   const [showAdd, setShowAdd]             = useState(false);
-  const [showPw, setShowPw]               = useState(false);
-  const [form, setForm]                   = useState({ name: '', username: '', password: '', role: 'karyawan', cabangId: '' });
-  const [saving, setSaving]               = useState(false);
 
   // Edit user
   const [editUser, setEditUser]           = useState(null);
@@ -1402,20 +1400,6 @@ function OwnerUserManagement() {
     loadUsers();
     loadCabangs();
   }, [loadUsers, loadCabangs]);
-
-  const handleAdd = async () => {
-    if (!form.name || !form.username || !form.password || !form.cabangId)
-      return toast.error('Semua field wajib diisi');
-    setSaving(true);
-    try {
-      await api.post('/owner/users', form);
-      toast.success('User berhasil ditambahkan!');
-      setShowAdd(false);
-      setForm({ name: '', username: '', password: '', role: 'karyawan', cabangId: '' });
-      loadUsers();
-    } catch (err) { toast.error(err.response?.data?.message || 'Gagal menambah user'); }
-    finally { setSaving(false); }
-  };
 
   const handleToggle = async (userId) => {
     try {
@@ -1545,65 +1529,7 @@ function OwnerUserManagement() {
         )}
       </div>
 
-      {/* Modal Tambah User — dark */}
-      <OwnerDarkModal open={showAdd} onClose={() => setShowAdd(false)} title="Tambah Pengguna" size="sm">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div>
-            <label style={OWNER_DARK_LABEL_STYLE}>Nama Lengkap *</label>
-            <input style={OWNER_DARK_INPUT_STYLE} placeholder="Nama lengkap..."
-              value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
-          </div>
-          <div>
-            <label style={OWNER_DARK_LABEL_STYLE}>Username *</label>
-            <input style={OWNER_DARK_INPUT_STYLE} placeholder="username..."
-              value={form.username}
-              onChange={e => setForm(f => ({ ...f, username: e.target.value.toLowerCase().replace(/\s/g, '') }))} />
-          </div>
-          <div>
-            <label style={OWNER_DARK_LABEL_STYLE}>Password *</label>
-            <div style={{ position: 'relative' }}>
-              <input type={showPw ? 'text' : 'password'}
-                style={{ ...OWNER_DARK_INPUT_STYLE, paddingRight: 40 }}
-                placeholder="Min. 6 karakter"
-                value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
-              <button type="button" onClick={() => setShowPw(!showPw)}
-                style={{
-                  position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
-                  background: 'transparent', border: 'none', color: '#64748b',
-                  cursor: 'pointer', display: 'flex', alignItems: 'center',
-                }}>
-                {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
-          </div>
-          <div>
-            <label style={OWNER_DARK_LABEL_STYLE}>Jabatan</label>
-            <select style={OWNER_DARK_INPUT_STYLE} value={form.role}
-              onChange={e => setForm(f => ({ ...f, role: e.target.value }))}>
-              <option value="karyawan" style={{ color: '#1e293b' }}>Karyawan</option>
-              <option value="admin" style={{ color: '#1e293b' }}>Admin</option>
-            </select>
-          </div>
-          <div>
-            <label style={OWNER_DARK_LABEL_STYLE}>Cabang *</label>
-            <select style={OWNER_DARK_INPUT_STYLE} value={form.cabangId}
-              onChange={e => setForm(f => ({ ...f, cabangId: e.target.value }))}>
-              <option value="" style={{ color: '#1e293b' }}>Pilih Cabang</option>
-              {activeCabangs.map(sub => (
-                <option key={sub.cabang?._id} value={sub.cabang?._id} style={{ color: '#1e293b' }}>
-                  {sub.cabang?.nama}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div style={{ display: 'flex', gap: 10, paddingTop: 4 }}>
-            <OwnerGhostBtn onClick={() => setShowAdd(false)} style={{ flex: 1, padding: '10px 16px' }}>Batal</OwnerGhostBtn>
-            <OwnerPrimaryBtn disabled={saving} onClick={handleAdd} style={{ flex: 1, padding: '10px 16px' }}>
-              {saving ? 'Proses...' : 'Tambah User'}
-            </OwnerPrimaryBtn>
-          </div>
-        </div>
-      </OwnerDarkModal>
+      {showAdd && <TambahKaryawan onTutup={() => setShowAdd(false)} onSelesai={() => { setShowAdd(false); loadUsers(); }} />}
 
       {/* Modal Edit User — dark */}
       <OwnerDarkModal open={!!editUser} onClose={() => setEditUser(null)}
