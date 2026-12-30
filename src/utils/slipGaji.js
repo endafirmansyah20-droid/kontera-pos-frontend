@@ -49,11 +49,11 @@ export function rincianSlip({ isi, nomor, dikirimPada }) {
   };
 }
 
-export async function simpanSlipPDF(slip) {
-  const { jsPDF } = await import('jspdf');
+// Menggambar slip di kertas setinggi `tinggi` mm. `akhir` = tinggi yang dibutuhkan isinya.
+function gambarSlip(jsPDF, slip, tinggi) {
   const { isi } = slip;
   const r = rincianSlip(slip);
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const doc = new jsPDF({ unit: 'mm', format: [210, tinggi] });
   const K = 15, W = 180, T = K + W / 2; // tepi kiri, lebar, garis tengah
   const huruf = (ukuran, gaya = 'normal', warna = [30, 41, 59]) => { doc.setFont('helvetica', gaya); doc.setFontSize(ukuran); doc.setTextColor(...warna); };
   const abu = [71, 85, 105];
@@ -109,6 +109,16 @@ export async function simpanSlipPDF(slip) {
   doc.text('Penerima', K + 45, y, { align: 'center' }); doc.text(r.disetujui, T + 45, y, { align: 'center' });
   huruf(10, 'bold');
   doc.text(isi.nama, K + 45, y + 24, { align: 'center' }); doc.text(isi.penyetuju, T + 45, y + 24, { align: 'center' });
+  return { doc, akhir: Math.ceil(y + 24 + 15) };
+}
+
+export async function simpanSlipPDF(slip) {
+  const { jsPDF } = await import('jspdf');
+  const { isi } = slip;
+  const A4 = 297;
+  let { doc, akhir } = gambarSlip(jsPDF, slip, A4);
+  // Baris pendapatan/potongan sangat banyak: kertas dipanjangkan supaya total dan tanda tangan tidak terpotong.
+  if (akhir > A4) ({ doc } = gambarSlip(jsPDF, slip, akhir));
 
   const berkas = `Slip Gaji ${isi.periode} - ${isi.nama}.pdf`.replace(/[\\/:*?"<>|]/g, '');
   if (!Capacitor.isNativePlatform()) { doc.save(berkas); return; }
