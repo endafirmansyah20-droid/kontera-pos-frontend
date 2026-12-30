@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Activity, Banknote, Package, ShoppingCart, X } from 'lucide-react';
+import { ArrowLeftRight, Banknote, Coins, Cpu, CreditCard, Gamepad2, Package, ShoppingCart, Smartphone, Wallet, Wifi, Wrench, X, Zap } from 'lucide-react';
 import api from '../services/api';
 import useKembali from '../hooks/useKembali';
 import { formatRupiah } from '../utils/helpers';
@@ -23,47 +23,64 @@ function formatRelativeTime(dateStr) {
   return `${then.getDate()}/${then.getMonth() + 1}`;
 }
 
-const ACTIVITY_TYPE_META = {
-  penjualan:   { icon: ShoppingCart, bg: '#ede9fe', color: '#7c3aed' },
-  pembelian:   { icon: Package,      bg: '#fef3c7', color: '#b45309' },
-  tarik_tunai: { icon: Banknote,     bg: '#d1fae5', color: '#047857' },
-};
-const getActivityMeta = (type) =>
-  ACTIVITY_TYPE_META[type] || { icon: Activity, bg: '#f1f5f9', color: '#475569' };
+const UNGU = { bg: '#ede9fe', color: '#7c3aed' }, BIRU = { bg: '#dbeafe', color: '#1d4ed8' }, HIJAU = { bg: '#d1fae5', color: '#047857' };
+const KUNING = { bg: '#fef3c7', color: '#b45309' }, LANGIT = { bg: '#cffafe', color: '#0e7490' }, MERAH = { bg: '#ffe4e6', color: '#be123c' };
 
-// besar: untuk layar penuh. warna: warna cabangnya, dipakai tipis sebagai latar.
-export function ActivityRow({ item, besar, warna }) {
-  const meta = getActivityMeta(item.type);
+// Ikon menurut kategori barang pertama. Nama kategori bisa dibuat sendiri oleh toko, jadi dicocokkan dari katanya.
+const IKON = [
+  [/^servis/i, Wrench, KUNING],
+  [/^tarik_tunai|tarik tunai/i, Banknote, HIJAU],
+  [/^(jasa_)?transfer/i, ArrowLeftRight, BIRU],
+  [/pulsa/i, Smartphone, UNGU],
+  [/kuota|(paket|voucher)[ _]data|internet/i, Wifi, LANGIT],
+  [/wallet/i, Wallet, HIJAU],
+  [/listrik|token|pln/i, Zap, KUNING],
+  [/game/i, Gamepad2, MERAH],
+  [/tagihan/i, CreditCard, LANGIT],
+  [/perdana|kartu sim|sim card/i, Cpu, UNGU],
+  [/jasa/i, Coins, KUNING],
+];
+const getActivityMeta = ({ type, kategori = '', jenisItem }) => {
+  if (type === 'pembelian') return { icon: Package, ...KUNING };
+  const cocok = IKON.find(([kata]) => kata.test(kategori));
+  if (cocok) return { icon: cocok[1], ...cocok[2] };
+  if (type === 'tarik_tunai') return { icon: Banknote, ...HIJAU };
+  if (jenisItem === 'jasa') return { icon: Coins, ...KUNING };
+  return { icon: ShoppingCart, ...UNGU };
+};
+
+// Dua baris: isi transaksi dan total, lalu kasir, cabang, nomor invoice, dan waktu. besar: untuk layar penuh.
+export function ActivityRow({ item, besar }) {
+  const meta = getActivityMeta(item);
   const Icon = meta.icon;
+  // Empat angka terakhir invoice; mulai lagi dari 0001 tiap hari di tiap cabang.
+  const nomor = item.judul && item.invoiceNumber?.split('-').pop();
+  const kecil = besar ? 'text-xs lg:text-base' : 'text-xs';
   return (
-    <div className={`flex items-center gap-3 px-5 ${besar ? 'py-4 lg:py-5' : 'py-3.5'}`} style={{ background: warna && `${warna}1f` }}>
-      <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+    <div className={`flex items-center gap-2.5 lg:gap-3 px-3 ${besar ? 'lg:px-5 py-3 lg:py-4' : 'lg:px-5 py-2.5'}`} style={{ background: '#fdf2f8' }}>
+      <div className="w-8 h-8 lg:w-9 lg:h-9 rounded-full flex items-center justify-center shrink-0"
         style={{ background: meta.bg, color: meta.color }}>
         <Icon size={16} />
       </div>
       <div className="flex-1 min-w-0">
-        <p className={`font-semibold ${besar ? 'break-words text-sm lg:text-xl' : 'truncate text-sm'}`} style={{ color: '#1e293b' }}>
-          {item.invoiceNumber || item.cabang?.nama || '—'}
-        </p>
-        <p className={`mt-0.5 ${besar ? 'break-words text-xs lg:text-base' : 'truncate text-xs'}`} style={{ color: '#475569' }}>
-          {item.cashierName || '—'} · {item.cabang?.nama || '—'}
-        </p>
-      </div>
-      <div className="text-right shrink-0 ml-2">
-        <div className="flex items-center gap-1.5 justify-end">
-          <p className={`font-bold ${besar ? 'text-base lg:text-2xl' : 'text-sm'}`} style={{
-            color: item.isVoid ? '#64748b' : '#1e293b',
-            textDecoration: item.isVoid ? 'line-through' : 'none',
-          }}>
+        <div className="flex items-baseline justify-between gap-2" style={{ color: '#1e293b' }}>
+          <p className={`font-semibold min-w-0 ${besar ? 'break-words text-sm lg:text-xl' : 'line-clamp-2 break-words text-sm'}`}>
+            {item.judul || item.invoiceNumber || item.cabang?.nama || '—'}
+          </p>
+          <p className={`font-bold shrink-0 ${besar ? 'text-base lg:text-2xl' : 'text-sm'} ${item.isVoid ? 'line-through text-slate-500' : ''}`}>
             {formatRupiah(item.total || 0)}
           </p>
-          {item.isVoid && (
-            <span className="badge badge-red text-[10px] px-1.5 py-0.5">VOID</span>
-          )}
         </div>
-        <p className={`mt-0.5 ${besar ? 'text-xs lg:text-base' : 'text-xs'}`} style={{ color: '#475569' }}>
-          {formatRelativeTime(item.transactionDate)}
-        </p>
+        <div className={`mt-0.5 flex items-center justify-between gap-2 ${kecil}`} style={{ color: '#475569' }}>
+          <p className="flex items-baseline gap-1.5 min-w-0">
+            <span className="truncate">{item.cashierName || '—'}, {item.cabang?.nama || '—'}</span>
+            {nomor && <span className={`shrink-0 ${besar ? 'text-[11px] lg:text-sm' : 'text-[11px]'}`} title={item.invoiceNumber}>#{nomor}</span>}
+          </p>
+          <p className="shrink-0 flex items-center gap-1.5">
+            {item.isVoid && <span className="badge badge-red text-[10px] px-1.5 py-0">VOID</span>}
+            {formatRelativeTime(item.transactionDate)}
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -75,7 +92,7 @@ export const mintaLayarPenuh = () => { document.documentElement.requestFullscree
 
 const JEDA_LIVE = 15 * 1000;
 
-export default function AktivitasPenuh({ awal, warnaUntuk, onTutup }) {
+export default function AktivitasPenuh({ awal, onTutup }) {
   const [daftar, setDaftar] = useState(awal || []);
   const [putus, setPutus] = useState(false);
   const [diperbarui, setDiperbarui] = useState(null);
@@ -114,6 +131,13 @@ export default function AktivitasPenuh({ awal, warnaUntuk, onTutup }) {
     return () => { document.removeEventListener('fullscreenchange', berubah); document.removeEventListener('keydown', tombol); };
   }, []);
 
+  // Penggeser halaman di belakang ikut hilang selama layar penuh terbuka.
+  useEffect(() => {
+    const gaya = document.documentElement.style, lama = gaya.overflow;
+    gaya.overflow = 'hidden';
+    return () => { gaya.overflow = lama; };
+  }, []);
+
   // Layar tidak mati sendiri selama dipantau, bila perangkat mendukung.
   useEffect(() => {
     let kunci = null, hidup = true;
@@ -136,10 +160,10 @@ export default function AktivitasPenuh({ awal, warnaUntuk, onTutup }) {
         </p>
         <button type="button" onClick={tutup} aria-label="Tutup layar penuh" className="w-10 h-10 -mr-2 rounded-lg flex items-center justify-center hover:bg-white/20"><X size={20} /></button>
       </header>
-      <div className="flex-1 overflow-y-auto overscroll-contain" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <div className="filter-scroll flex-1 overflow-y-auto overscroll-contain" tabIndex={0} aria-label="Daftar aktivitas" style={{ scrollbarWidth: 'none', outline: 'none', paddingBottom: 'env(safe-area-inset-bottom)' }}>
         {daftar.length === 0 ? <p className="p-10 text-center text-slate-600">Belum ada aktivitas. Transaksi baru akan muncul di sini.</p> : (
-          <div className="max-w-5xl mx-auto divide-y divide-white">
-            {daftar.map(t => <ActivityRow key={t._id} item={t} warna={warnaUntuk(t.cabang?._id)} besar />)}
+          <div className="max-w-5xl mx-auto divide-y divide-pink-200">
+            {daftar.map(t => <ActivityRow key={t._id} item={t} besar />)}
           </div>
         )}
       </div>

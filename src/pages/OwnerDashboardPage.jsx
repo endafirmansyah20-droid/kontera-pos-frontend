@@ -134,7 +134,7 @@ function MetricCard({ label, value, sub, delta, icon: Icon, accent = 'blue', spa
 }
 
 // ── Aktivitas Terbaru ─────────────────────────────────────────────
-function RecentActivity({ items, loading, warnaUntuk }) {
+function RecentActivity({ items, loading }) {
   const [penuh, setPenuh] = useState(false);
   const list = Array.isArray(items) ? items.slice(0, 10) : [];
   return (
@@ -161,11 +161,11 @@ function RecentActivity({ items, loading, warnaUntuk }) {
           <p className="text-sm" style={{ color: '#64748b' }}>Belum ada aktivitas</p>
         </div>
       ) : (
-        <div className="divide-y divide-white">
-          {list.map(item => <ActivityRow key={item._id} item={item} warna={warnaUntuk(item.cabang?._id)} />)}
+        <div className="divide-y divide-pink-200">
+          {list.map(item => <ActivityRow key={item._id} item={item} />)}
         </div>
       )}
-      {penuh && <AktivitasPenuh awal={items} warnaUntuk={warnaUntuk} onTutup={() => setPenuh(false)} />}
+      {penuh && <AktivitasPenuh awal={items} onTutup={() => setPenuh(false)} />}
     </div>
   );
 }
@@ -198,7 +198,7 @@ function DashToko({ cabangList, period, recentActivity, loadingActivity, putaran
     return () => { alive = false; };
   }, [period, putaran]);
 
-  // Satu cabang satu warna di grafik omset, grafik laba, dan Aktivitas Terbaru.
+  // Satu cabang satu warna di grafik omset dan grafik laba.
   const warnaUntuk = (id) => {
     const urut = chartData.series.findIndex(s => s.id === String(id));
     return warnaCabang(urut < 0 ? cabangList.findIndex(c => String(c._id) === String(id)) : urut);
@@ -261,7 +261,7 @@ function DashToko({ cabangList, period, recentActivity, loadingActivity, putaran
       </div>
 
       <div style={PANEL_STYLE}>
-        <RecentActivity items={recentActivity} loading={loadingActivity} warnaUntuk={warnaUntuk} />
+        <RecentActivity items={recentActivity} loading={loadingActivity} />
       </div>
     </div>
   );
