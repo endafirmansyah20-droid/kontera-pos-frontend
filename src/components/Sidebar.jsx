@@ -125,7 +125,11 @@ export default function Sidebar({ lowStockCount = 0, notifBell = null, loncengSa
   useEffect(() => {
     if (!isSuperAdmin) return undefined;
     const hitung = () => api.get('/superadmin/langganan')
-      .then(r => setPendingPayment(r.data.data.langganan.filter(l => l.keadaan === 'menunggu').length))
+      .then(r => {
+        const { langganan, transfer = [] } = r.data.data;
+        const dikirim = new Set(transfer.map(b => String(b.owner))); // yang sudah kirim bukti jangan dihitung dua kali
+        setPendingPayment(transfer.length + langganan.filter(l => l.keadaan === 'menunggu' && !dikirim.has(String(l._id))).length);
+      })
       .catch(() => {});
     hitung();
     window.addEventListener('langganan-berubah', hitung);

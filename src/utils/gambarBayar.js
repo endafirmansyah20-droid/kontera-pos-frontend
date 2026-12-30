@@ -34,18 +34,6 @@ function kanvasBaru(tinggi, judul, jumlah) {
   return { k, c, tulis };
 }
 
-export async function simpanQr(q, habisPada) {
-  const img = new Image();
-  img.src = q.gambar;
-  await img.decode();
-  const { k, c, tulis } = kanvasBaru(900, 'Langganan KonterA', q.jumlah);
-  c.imageSmoothingEnabled = false;
-  c.drawImage(img, 80, 210, 560, 560);
-  tulis('Pindai dengan m-banking atau e-wallet apa saja', LEBAR / 2, 820, { rata: 'center' });
-  tulis(`Berlaku sampai pukul ${pukul(habisPada)} WIB`, LEBAR / 2, 860, { rata: 'center', warna: '#475569' });
-  await simpan(k, `QRIS KonterA ${q.orderId}.png`);
-}
-
 export async function simpanBukti(q) {
   const baris = [
     ...q.rincian.map(r => [r.nama, rp(r.jumlah)]),

@@ -45,16 +45,22 @@ function Rincian({ t }) {
   );
 }
 
-export function KartuTagihan({ tagihan: t, onBayar }) {
+export function KartuTagihan({ tagihan: t, bukti, onBayar }) {
   if (!t || !ditagih(t).length) return null;
-  const mendesak = tagihanMendesak(t);
+  const dicek = bukti?.status === 'menunggu';
+  const mendesak = tagihanMendesak(t) && !dicek;
   return (
     <section className="rounded-2xl bg-white shadow-md p-4 sm:p-5 mb-4 grid gap-4 sm:grid-cols-2">
       <div className="flex flex-col items-start">
         <h2 className="text-sm font-bold text-slate-700 flex items-center gap-2"><Receipt size={17} className="text-blue-600" /> {t.keadaan === 'menunggu' ? 'Menunggu pembayaran' : 'Tagihan berikutnya'}</h2>
         <p className="text-3xl font-black text-slate-800 mt-1">{rp(t.jumlah)}</p>
         <p className={`text-sm mt-1 mb-3 ${t.keadaan === 'lewat' ? 'text-red-700 font-semibold' : 'text-slate-600'}`}>{keterangan(t)}</p>
-        <button type="button" onClick={onBayar} className={`btn mt-auto ${mendesak ? 'btn-primary' : 'btn-outline bg-white'}`}>{mendesak ? 'Bayar sekarang' : 'Lihat cara bayar'}</button>
+        {bukti && (
+          <p className={`rounded-xl border px-3 py-2 mb-3 text-sm break-words ${dicek ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-red-50 border-red-200 text-red-900'}`}>
+            {dicek ? 'Bukti transfer Anda sedang dicek, paling lama 1x24 jam.' : `Bukti transfer ditolak: ${bukti.alasan}. Silakan kirim lagi.`}
+          </p>
+        )}
+        <button type="button" onClick={onBayar} className={`btn mt-auto ${mendesak ? 'btn-primary' : 'btn-outline bg-white'}`}>{dicek ? 'Lihat status' : mendesak ? 'Bayar sekarang' : 'Lihat cara bayar'}</button>
       </div>
       <div className="border-t sm:border-t-0 sm:border-l border-slate-200 pt-3 sm:pt-0 sm:pl-5">
         <p className="text-xs font-semibold text-slate-600 mb-2">{susulan(t) ? 'Susulan cabang' : `Untuk ${t.jumlahCabang} cabang, 1 bulan`}</p>

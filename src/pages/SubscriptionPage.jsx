@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { superadminAPI } from '../services/api';
 import { ConfirmDialog } from '../components/UI';
+import TransferMasuk from '../components/TransferMasuk';
 import { formatInputRupiah, formatRupiah } from '../utils/helpers';
 import {
   Angka, Cari, DaftarRincian, Halaman, Hero, JudulRincian, LencanaKeadaan, ModalIsian, Muat, REDUP, Saringan, TEKS, TombolWA,
@@ -84,8 +85,9 @@ export default function SubscriptionPage() {
   return (
     <Halaman>
       <div className={pilihan.buka ? 'hidden lg:block' : ''}>
-        <Hero label="Menunggu konfirmasi Anda" judul={`${n('menunggu')} pembayaran`}
+        <Hero label={data.transfer?.length ? 'Perlu dicek' : 'Menunggu konfirmasi Anda'} judul={data.transfer?.length ? `${data.transfer.length} transfer` : `${n('menunggu')} pembayaran`}
           angka={[[n('aktif', 'hampir'), 'aktif'], [n('hampir'), 'hampir habis'], [n('lewat'), 'masa habis'], [n('gratis'), 'gratis']]} />
+        <TransferMasuk daftar={data.transfer} onSelesai={selesai} />
         {data.qrisPeriksa?.length > 0 && (
           <section className="my-4 rounded-2xl border border-amber-300 bg-amber-50 dark:bg-amber-950 dark:border-amber-700 p-4 text-sm text-amber-950 dark:text-amber-100">
             <h2 className="font-extrabold">Uang QRIS masuk, perlu diperiksa</h2>

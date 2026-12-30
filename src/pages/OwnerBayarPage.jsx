@@ -1,21 +1,23 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Clock, Copy, Download, Receipt, RefreshCw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Clock, Download, ExternalLink, Receipt, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api, { pembayaranAPI } from '../services/api';
 import { Loader } from '../components/UI';
 import { barisTagihan, rp, tagihanMendesak, tglPanjang } from '../components/TagihanOwner';
+import { BuktiMenunggu, TransferBank } from '../components/BuktiTransfer';
 import { HERO_STYLE } from '../utils/ownerTheme';
-import { pukul, simpanBukti, simpanQr } from '../utils/gambarBayar';
+import { pukul, simpanBukti } from '../utils/gambarBayar';
 
 const JEDA_CEK = 4000;
+const JEDA_BUKTI = 30000;
 const KARTU = 'rounded-2xl bg-white shadow-md';
 const masuk = (q) => ['lunas', 'periksa', 'ditangani'].includes(q?.status);
 const tglPendek = (d) => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
 const hitungMundur = (d) => `${Math.floor(d / 60)}.${String(d % 60).padStart(2, '0')}`;
 
 // Satu pembayaran untuk semua cabang. Nomor pembayaran disimpan di alamat halaman, supaya
-// halaman yang dimuat ulang setelah lunas tetap menampilkan buktinya, bukan QR baru.
+// halaman yang dimuat ulang setelah lunas tetap menampilkan buktinya, bukan tagihan baru.
 export default function OwnerBayarPage() {
   const navigate = useNavigate();
   const [cari, setCari] = useSearchParams();
@@ -27,6 +29,7 @@ export default function OwnerBayarPage() {
   const [salah, setSalah] = useState('');
   const [sisa, setSisa] = useState(0);
   const [bulan, setBulan] = useState(null); // lama bayar yang dipilih, kosong = paling sedikit
+  const [diterima, setDiterima] = useState(false); // bukti transfernya baru saja diterima
   const habisPada = useRef(0);
 
   const terima = useCallback((baru) => {
@@ -58,12 +61,29 @@ export default function OwnerBayarPage() {
       const d = (await api.get('/owner/dashboard')).data.data;
       setData(d);
       if (lama && (masuk(lama) || (lama.status === 'menunggu' && lama.sisaDetik > 0))) { terima(lama); setBulan(lama.bulan); }
-      else if (d.qris && d.tagihan?.jumlah > 0 && tagihanMendesak(d.tagihan)) buat(d.tagihan.minBulan);
+      else if (d.qrisHalaman && !d.buktiTransfer && d.tagihan?.jumlah > 0 && tagihanMendesak(d.tagihan)) buat(d.tagihan.minBulan);
     } catch { setGagal(true); }
   }, [buat, terima]);
 
   const mulai = useRef(false);
   useEffect(() => { if (!mulai.current) { mulai.current = true; muat(); } }, [muat]);
+
+  // Setelah bukti dikirim, atau kembali ke halaman ini selama buktinya masih dicek.
+  const dicek = data?.buktiTransfer?.status === 'menunggu';
+  const segarkan = useCallback(async () => {
+    try {
+      const d = (await api.get('/owner/dashboard')).data.data;
+      if (dicek && !d.buktiTransfer) setDiterima(true);
+      setData(d);
+    } catch { /* tampilan lama tetap dipakai */ }
+  }, [dicek]);
+  useEffect(() => {
+    if (!dicek) return undefined;
+    const cek = () => { if (!document.hidden) segarkan(); };
+    const a = setInterval(cek, JEDA_BUKTI);
+    document.addEventListener('visibilitychange', cek);
+    return () => { clearInterval(a); document.removeEventListener('visibilitychange', cek); };
+  }, [dicek, segarkan]);
 
   const nomor = q?.orderId;
   const menunggu = q?.status === 'menunggu';
@@ -96,14 +116,15 @@ export default function OwnerBayarPage() {
   if (!data) return <Loader />;
 
   const pilihan = data.tagihan?.pilihan || [];
-  const pilih = pilihan.find(p => p.bulan === bulan) || pilihan[0];
+  const bukti = data.buktiTransfer;
+  const pilih = pilihan.find(p => p.bulan === (dicek ? bukti.bulan : bulan)) || pilihan[0];
   // Tagihan sesuai lama bayar yang dipilih.
   const t = pilih ? { ...data.tagihan, minBulan: pilih.bulan, jumlah: pilih.jumlah, setelahBayar: pilih.sampai } : data.tagihan;
   const buatLagi = () => buat(t.minBulan);
   const gantiBulan = (b) => {
     if (b === t.minBulan) return;
     setBulan(b);
-    if (q || salah) { setQ(null); buat(b); } // QR yang tampil harus selalu sesuai pilihan
+    if (q || salah) { setQ(null); buat(b); } // halaman bayarnya harus selalu sesuai pilihan
   };
   const sudah = masuk(q);
   const adaTagihan = t?.jumlahCabang > 0 && t.jumlah > 0;
@@ -113,6 +134,11 @@ export default function OwnerBayarPage() {
     <div className="p-4 lg:p-6 max-w-4xl mx-auto pb-24 lg:pb-6">
       <button type="button" onClick={() => navigate('/owner/cabang')} className="flex items-center gap-1.5 py-2 text-sm font-bold text-blue-700"><ArrowLeft size={16} /> Kembali ke Cabang</button>
 
+      {diterima && (
+        <p className="flex items-center gap-2 rounded-2xl bg-green-50 border border-green-200 text-green-900 text-sm font-semibold p-4 mt-2 mb-4" role="status">
+          <Check size={18} className="shrink-0" /> Transfer Anda sudah diterima dan langganan sudah diperpanjang. Terima kasih.
+        </p>
+      )}
       {!adaTagihan && !sudah ? (
         <div className={`${KARTU} p-8 text-center mt-2`}>
           <p className="font-bold text-slate-800">Tidak ada yang perlu dibayar</p>
@@ -121,7 +147,7 @@ export default function OwnerBayarPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 items-start mt-2">
           <div className="space-y-3">
-            {!sudah && pilihan.length > 1 && <PilihBulan pilihan={pilihan} nilai={t.minBulan} terkunci={proses} onPilih={gantiBulan} />}
+            {!sudah && !dicek && pilihan.length > 1 && <PilihBulan pilihan={pilihan} nilai={t.minBulan} terkunci={proses} onPilih={gantiBulan} />}
             <Struk t={t} q={q} sudah={sudah} />
           </div>
           <div className="space-y-3">
@@ -132,15 +158,17 @@ export default function OwnerBayarPage() {
                 </span>
                 <h2 className="text-lg font-extrabold text-slate-800">Pembayaran diterima</h2>
                 <p className="text-sm text-slate-600 mt-1">QRIS, {tglPanjang(q.dibayarPada)} pukul {pukul(q.dibayarPada)}</p>
-                {q.status === 'periksa' && <p className="text-sm text-slate-700 mt-3">Tagihan Anda berubah setelah kode QR dibuat, jadi masa aktifnya kami cocokkan dulu. Uang Anda sudah tercatat, tidak perlu bayar lagi.</p>}
+                {q.status === 'periksa' && <p className="text-sm text-slate-700 mt-3">Tagihan Anda berubah setelah halaman bayar dibuat, jadi masa aktifnya kami cocokkan dulu. Uang Anda sudah tercatat, tidak perlu bayar lagi.</p>}
                 <button type="button" onClick={() => navigate('/owner/cabang')} className="btn btn-primary w-full justify-center mt-4">Kembali ke Cabang</button>
                 <button type="button" onClick={() => simpan(() => simpanBukti(q))} className="btn btn-outline w-full justify-center mt-2"><Download size={16} /> Simpan bukti bayar</button>
               </section>
             )}
 
-            {!sudah && data.qris && (
+            {!sudah && dicek && <BuktiMenunggu b={bukti} />}
+
+            {!sudah && !dicek && data.qrisHalaman && (
               <section className={`${KARTU} p-5 text-center`}>
-                <h2 className="font-extrabold text-slate-800">Pindai QRIS</h2>
+                <h2 className="font-extrabold text-slate-800">Bayar pakai QRIS</h2>
                 {proses ? <div className="h-[250px] grid place-items-center"><Loader /></div>
                   : salah ? (
                     <div className="py-6">
@@ -154,22 +182,25 @@ export default function OwnerBayarPage() {
                     </div>
                   ) : habis ? (
                     <div className="py-6">
-                      <p className="text-sm text-slate-700 mb-3">Waktu kode QR ini sudah habis. Kalau Anda baru saja membayar, tunggu sebentar di halaman ini.</p>
-                      <button type="button" onClick={buatLagi} className="btn btn-primary"><RefreshCw size={16} /> Buat kode baru</button>
+                      <p className="text-sm text-slate-700 mb-3">Waktu halaman bayar ini sudah habis. Kalau Anda baru saja membayar, tunggu sebentar di halaman ini.</p>
+                      <button type="button" onClick={buatLagi} className="btn btn-primary"><RefreshCw size={16} /> Buat lagi</button>
                     </div>
                   ) : (
                     <>
-                      <img src={q.gambar} alt={`Kode QRIS untuk membayar ${rp(q.jumlah)}`} className="block mx-auto my-3 w-[230px] h-[230px] object-contain border border-slate-200 rounded-2xl p-2.5 bg-white" />
-                      <p className="text-sm text-slate-600">Bisa dari m-banking atau e-wallet apa saja</p>
-                      <p className="inline-flex items-center gap-2 text-sm text-slate-600 mt-2"><span className="w-2.5 h-2.5 rounded-full bg-amber-600 motion-safe:animate-pulse" aria-hidden="true" />Menunggu, berlaku <b className="tabular-nums text-slate-800">{hitungMundur(sisa)}</b></p>
-                      <button type="button" onClick={() => simpan(() => simpanQr(q, habisPada.current))} className="btn btn-outline w-full justify-center mt-3"><Download size={16} /> Simpan gambar QR</button>
-                      <p className="text-[13px] text-slate-600 mt-2">Bayar dari HP ini? Simpan gambarnya, lalu unggah di menu QRIS aplikasi bank atau e-wallet Anda.</p>
+                      <p className="text-sm text-slate-600 mt-1">Bisa dari m-banking atau e-wallet apa saja</p>
+                      <a href={q.halaman} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full justify-center mt-4"><ExternalLink size={16} /> Buka halaman bayar iPaymu</a>
+                      <ol className="mt-4 space-y-2 text-left text-sm text-slate-700">
+                        {['Pilih QRIS, centang syarat dan ketentuan, lalu tekan Bayar Sekarang.', `Pindai kode QR yang muncul dan bayar ${rp(q.jumlah)}.`, 'Kembali ke halaman ini. Tandanya berubah sendiri menjadi lunas.'].map((teks, i) => (
+                          <li key={teks} className="flex gap-2.5"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-blue-50 text-[13px] font-bold text-blue-700">{i + 1}</span><span>{teks}</span></li>
+                        ))}
+                      </ol>
+                      <p className="inline-flex items-center gap-2 text-sm text-slate-600 mt-4"><span className="w-2.5 h-2.5 rounded-full bg-amber-600 motion-safe:animate-pulse" aria-hidden="true" />Menunggu pembayaran, berlaku <b className="tabular-nums text-slate-800">{hitungMundur(sisa)}</b></p>
                     </>
                   )}
               </section>
             )}
 
-            {!sudah && <Transfer rekening={data.rekening} terbuka={!data.qris} />}
+            {!sudah && !dicek && <TransferBank rekening={data.rekening} t={t} ditolak={bukti?.status === 'ditolak' ? bukti : null} onTerkirim={segarkan} />}
           </div>
         </div>
       )}
@@ -222,36 +253,6 @@ function Struk({ t, q, sudah }) {
           </div>
         )}
       </div>
-    </section>
-  );
-}
-
-function Transfer({ rekening, terbuka }) {
-  const [buka, setBuka] = useState(terbuka);
-  const salin = (no) => navigator.clipboard.writeText(no).then(() => toast.success('Nomor rekening disalin'), () => toast.error('Gagal menyalin'));
-  return (
-    <section className={KARTU}>
-      <button type="button" onClick={() => setBuka(b => !b)} aria-expanded={buka} className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left">
-        <span className="text-sm font-bold text-slate-800">Transfer bank<small className="block text-[13px] font-medium text-slate-600">Dikonfirmasi dalam 1x24 jam</small></span>
-        <ChevronDown size={18} className={`text-slate-600 transition-transform ${buka ? 'rotate-180' : ''}`} />
-      </button>
-      {buka && (
-        <div className="px-5 pb-5">
-          <p className="text-sm text-slate-600 mb-3">Transfer ke salah satu rekening ini, lalu kirim buktinya lewat WhatsApp.</p>
-          <div className="space-y-2.5">
-            {(rekening || []).map(r => (
-              <div key={r.bank} className="flex items-center justify-between gap-3 border border-slate-200 rounded-xl p-3">
-                <div className="min-w-0">
-                  <p className="font-bold text-slate-700 text-sm">{r.bank}</p>
-                  <p className="text-lg font-mono font-black text-blue-700 break-all">{r.no}</p>
-                  <p className="text-xs text-slate-600">a.n. {r.nama}</p>
-                </div>
-                <button type="button" onClick={() => salin(r.no)} aria-label={`Salin nomor ${r.bank}`} className="p-3 bg-slate-100 hover:bg-slate-200 rounded-xl"><Copy size={16} className="text-slate-600" /></button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </section>
   );
 }

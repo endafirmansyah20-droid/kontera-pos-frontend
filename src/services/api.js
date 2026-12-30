@@ -195,6 +195,7 @@ export const reportAPI = {
 export const pembayaranAPI = {
   buatQris:  (bulan) => api.post('/pembayaran/qris', { bulan }),
   lihatQris: (nomor) => api.get(`/pembayaran/qris/${encodeURIComponent(nomor)}`),
+  kirimTransfer: (fd) => api.post('/pembayaran/transfer', fd, { headers: { 'Content-Type': 'multipart/form-data' } }),
 };
 export const superadminAPI = {
   dashboard:  () => api.get('/superadmin/dashboard'),
@@ -203,6 +204,9 @@ export const superadminAPI = {
   konfirmasi: (id, d) => api.put(`/owner/subscriptions/${id}/konfirmasi`, d),
   gratis:     (id) => api.put(`/superadmin/langganan/${id}/gratis`),
   qrisDitangani: (id) => api.put(`/superadmin/qris/${id}/ditangani`),
+  fotoTransfer:   (id) => api.get(`/superadmin/transfer/${id}/foto`, { responseType: 'blob' }),
+  terimaTransfer: (id) => api.put(`/superadmin/transfer/${id}/terima`),
+  tolakTransfer:  (id, alasan) => api.put(`/superadmin/transfer/${id}/tolak`, { alasan }),
   harga:      () => api.get('/superadmin/harga'),
   ubahHarga:  (d) => api.put('/superadmin/harga', d),
   ubahPromo:  (promo) => api.put('/superadmin/promo', { promo }),

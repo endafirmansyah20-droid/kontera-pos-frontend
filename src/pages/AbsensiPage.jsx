@@ -3,6 +3,7 @@ import { absensiAPI } from '../services/api';
 import { formatDate } from '../utils/helpers';
 import { isIOS, isStandalonePWA } from '../utils/device';
 import { getGPS } from '../utils/gps';
+import kecilkanGambar from '../utils/kecilkanGambar';
 import { PageHeader, Modal, Loader, EmptyState } from '../components/UI';
 import InputTanggal from '../components/InputTanggal';
 import { useFitur } from '../context/AuthContext';
@@ -34,36 +35,6 @@ const STATUS_ABSENSI_BADGE = {
   sakit: { label: 'Sakit', cls: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300' },
   cuti:  { label: 'Cuti',  cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' },
 };
-
-// Kompres file gambar ke max width 1280px + JPEG quality 0.7 via canvas.
-// Return: Promise<Blob>
-function compressImage(file, maxWidth = 1280, quality = 0.7) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-        const w = Math.round(img.width * scale);
-        const h = Math.round(img.height * scale);
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-        canvas.toBlob(
-          (blob) => blob ? resolve(blob) : reject(new Error('Kompresi gagal')),
-          'image/jpeg',
-          quality
-        );
-      };
-      img.onerror = () => reject(new Error('File bukan gambar valid'));
-      img.src = reader.result;
-    };
-    reader.onerror = () => reject(new Error('Gagal membaca file'));
-    reader.readAsDataURL(file);
-  });
-}
 
 // Format jam HH:MM dari ISO string / null
 function formatJam(iso) {
@@ -290,7 +261,7 @@ function IzinModal({ open, onClose, onSuccess }) {
         // Kompres jika file gambar; kalau bukan gambar (misal PDF surat sakit),
         // kirim as-is
         if (lampiran.type.startsWith('image/')) {
-          const blob = await compressImage(lampiran);
+          const blob = await kecilkanGambar(lampiran);
           fd.append('lampiran', blob, 'lampiran.jpg');
         } else {
           fd.append('lampiran', lampiran);

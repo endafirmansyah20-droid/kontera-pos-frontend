@@ -138,7 +138,7 @@ export default function OwnerCabangPage() {
         {sisaSlot > 0 && <button type="button" onClick={() => setShowAdd(true)} className="btn btn-primary shrink-0"><Plus size={16} /> Tambah Cabang</button>}
       </div>
 
-      <KartuTagihan tagihan={data?.tagihan} onBayar={() => keBayar()} />
+      <KartuTagihan tagihan={data?.tagihan} bukti={data?.buktiTransfer} onBayar={() => keBayar()} />
 
       {/* ── Search + Sort ── */}
       <div className="flex gap-2 mb-4 flex-wrap">

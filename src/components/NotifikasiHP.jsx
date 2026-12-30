@@ -27,6 +27,8 @@ export default function NotifikasiHP() {
       } else if (notification?.data?.jenis === 'pengumuman') {
         if (role === 'owner') navigate('/owner/notifikasi');
         else bukaPengumuman();
+      } else if (role === 'owner' && notification?.data?.jenis === 'langganan') {
+        navigate('/owner/cabang/bayar');
       } else if (role === 'owner' && notification?.data?.jenis === 'stok_habis' && cabang) {
         navigate(`/owner/stok?cabang=${encodeURIComponent(cabang)}`);
       } else if (role === 'owner' && notification?.data?.jenis === 'transfer_kurang') {
