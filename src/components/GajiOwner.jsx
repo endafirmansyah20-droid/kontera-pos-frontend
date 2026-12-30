@@ -8,6 +8,7 @@ import { bulanWIB, labelBulan } from '../utils/slipGaji';
 import { LembarSlip, TombolPDF } from './SlipGaji';
 import { ConfirmDialog, EmptyState, Loader, Modal } from './UI';
 import InputTanggal from './InputTanggal';
+import { BuatanOwner, IsianRp, JENIS_BARIS, KhususBulanIni } from './BarisGaji';
 
 const pesanGagal = (err, cadangan) => toast.error(err.response?.data?.message || cadangan);
 const keAngka = (v) => (v === '' || v == null ? 0 : Number(v));
@@ -19,18 +20,6 @@ function Isian({ label, ket, children }) {
       {children}
       {ket && <span className="block text-xs text-slate-600 mt-1">{ket}</span>}
     </label>
-  );
-}
-
-function IsianRp({ nilai, onUbah, placeholder = '0', className = '', ...rest }) {
-  return (
-    <span className={`flex items-center rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-600 focus-within:ring-2 focus-within:ring-blue-300 ${className}`}>
-      Rp
-      <input inputMode="numeric" autoComplete="off" placeholder={placeholder} {...rest}
-        className="w-full min-w-0 bg-transparent py-2.5 pl-2 font-bold text-slate-800 outline-none placeholder:font-medium placeholder:text-slate-500"
-        value={nilai === '' || nilai == null ? '' : Number(nilai).toLocaleString('id-ID')}
-        onChange={e => { const t = e.target.value.replace(/\D/g, '').slice(0, 9); onUbah(t === '' ? '' : Number(t)); }} />
-    </span>
   );
 }
 
@@ -69,7 +58,10 @@ function FormData({ d, onTutup, onSelesai }) {
 }
 
 function FormKoreksi({ d, bulan, onTutup, onSelesai }) {
-  const baris = [...d.isi.pendapatan.map(b => ({ ...b, grup: 'Pendapatan' })), ...d.isi.potongan.map(b => ({ ...b, grup: 'Potongan' }))];
+  // Bonus dan Potongan lain dari cara lama hanya tampil kalau sudah terisi; yang baru memakai baris bernama.
+  const tampil = (b) => !b.tambahan && (!b.manual || d.koreksi[b.kode] > 0);
+  const baris = JENIS_BARIS.flatMap(([grup]) => d.isi[grup].filter(tampil).map(b => ({ ...b, grup })));
+  const [tambahan, setTambahan] = useState((d.koreksi.tambahan || []).map((b, i) => ({ ...b, kunci: `lama-${i}` })));
   const [f, setF] = useState(d.koreksi);
   const [jam, setJam] = useState(d.koreksi.menitLembur ? String(d.koreksi.menitLembur / 60).replace('.', ',') : '');
   const [proses, setProses] = useState(false);
@@ -78,8 +70,11 @@ function FormKoreksi({ d, bulan, onTutup, onSelesai }) {
     e.preventDefault();
     const menitLembur = Math.round(Number(jam.replace(',', '.') || 0) * 60);
     if (!Number.isFinite(menitLembur)) return toast.error('Jam lembur tidak valid');
+    const terisi = tambahan.filter(b => b.nama.trim() || b.nilai);
+    const kurang = terisi.find(b => !b.nama.trim() || !b.nilai);
+    if (kurang) return toast.error(kurang.nama.trim() ? `Isi besar ${kurang.nama.trim()}` : `Tulis keterangan ${kurang.jenis} tambahan`);
     setProses(true);
-    const koreksi = Object.fromEntries(Object.entries({ ...f, ...(d.tanpaAbsen && { menitLembur }) }).filter(([, v]) => v !== '' && v != null));
+    const koreksi = Object.fromEntries(Object.entries({ ...f, ...(d.tanpaAbsen && { menitLembur }), tambahan: terisi.map(({ jenis, nama, nilai }) => ({ jenis, nama: nama.trim(), nilai })) }).filter(([, v]) => v !== '' && v != null));
     try { await gajiAPI.koreksi(d.user, bulan, koreksi); toast.success('Koreksi disimpan'); onSelesai(); }
     catch (err) { pesanGagal(err, 'Gagal menyimpan'); setProses(false); }
   };
@@ -98,12 +93,12 @@ function FormKoreksi({ d, bulan, onTutup, onSelesai }) {
             <p className="col-span-2 text-xs">Absen dimatikan, jadi dianggap masuk penuh. Uang harian dan premi ikut angka ini.</p>
           </div>
         )}
-        {['Pendapatan', 'Potongan'].map(g => (
+        {JENIS_BARIS.map(([g, judul]) => (
           <fieldset key={g} className="space-y-3">
-            <legend className="text-sm font-bold text-slate-800 mb-2">{g}</legend>
+            <legend className="text-sm font-bold text-slate-800 mb-2">{judul}</legend>
             {baris.filter(b => b.grup === g).map(b => (
               <div key={b.kode}>
-                <Isian label={b.nama} ket={b.manual ? '' : `Hitungan otomatis ${formatRupiah(b.otomatis)}${b.ketOtomatis ? `, ${b.ketOtomatis}` : ''}`}>
+                <Isian label={b.nama} ket={b.manual ? '' : b.buatan ? `Dari Aturan Gaji ${formatRupiah(b.otomatis)}. Isi 0 kalau bulan ini tidak dihitung.` : `Hitungan otomatis ${formatRupiah(b.otomatis)}${b.ketOtomatis ? `, ${b.ketOtomatis}` : ''}`}>
                   <IsianRp nilai={f[b.kode]} onUbah={v => ubah(b.kode, v)} placeholder={b.manual ? '0' : 'Otomatis'} />
                 </Isian>
                 {b.manual && f[b.kode] > 0 && (
@@ -112,6 +107,7 @@ function FormKoreksi({ d, bulan, onTutup, onSelesai }) {
                 )}
               </div>
             ))}
+            <KhususBulanIni jenis={g} daftar={tambahan} onUbah={setTambahan} />
           </fieldset>
         ))}
         <button type="submit" className="btn btn-primary w-full justify-center" disabled={proses}>{proses && <Loader2 size={15} className="animate-spin" />} Simpan koreksi</button>
@@ -279,14 +275,17 @@ const Hari = ({ nilai, onUbah, satuan = 'hari', ...rest }) => (
   </span>
 );
 
+const denganKunci = (a) => ({ ...a, buatan: (a.buatan || []).map(b => ({ ...b, kunci: b._id })) });
+
 export function AturanGajiOwner() {
   const [f, setF] = useState(null);
+  const [karyawan, setKaryawan] = useState([]);
   const [gagal, setGagal] = useState(false);
   const [proses, setProses] = useState(false);
 
   const muat = useCallback(async () => {
     setGagal(false);
-    try { const { data } = await gajiAPI.aturan(); setF(data.data); } catch { setGagal(true); }
+    try { const { data } = await gajiAPI.aturan(); setF(denganKunci(data.data)); setKaryawan(data.karyawan || []); } catch { setGagal(true); }
   }, []);
   useEffect(() => { muat(); }, [muat]);
 
@@ -298,6 +297,9 @@ export function AturanGajiOwner() {
   const simpan = async (e) => {
     e.preventDefault();
     if (f.hariKerja === '' || f.liburSebulan === '') return toast.error('Isi hari kerja dan jatah libur dulu');
+    const buatan = f.buatan.filter(b => b.nama.trim() || b.nilai);
+    const kurang = buatan.find(b => !b.nama.trim() || !b.nilai || (!b.semua && !b.orang.length));
+    if (kurang) return toast.error(!kurang.nama.trim() ? `Tulis nama ${kurang.jenis} buatan sendiri` : !kurang.nilai ? `Isi besar ${kurang.nama.trim()}` : `Pilih siapa yang mendapat ${kurang.nama.trim()}`);
     setProses(true);
     const nilai = (k) => ({ aktif: f[k].aktif, nilai: keAngka(f[k].nilai) });
     try {
@@ -305,8 +307,9 @@ export function AturanGajiOwner() {
         hariKerja: f.hariKerja, liburSebulan: f.liburSebulan, uangHarian: nilai('uangHarian'), premiHadir: nilai('premiHadir'), lembur: nilai('lembur'),
         tunjangan: { aktif: f.tunjangan.aktif, tingkat: tingkat.map(t => ({ tahun: keAngka(t.tahun), nilai: keAngka(t.nilai) })) },
         minus: f.minus, cuti: { aktif: f.cuti.aktif, jatah: keAngka(f.cuti.jatah) },
+        buatan: buatan.map(({ _id, jenis, nama, nilai: besar, semua, orang }) => ({ _id, jenis, nama: nama.trim(), nilai: besar, semua, orang })),
       });
-      setF(data.data); toast.success('Aturan Gaji disimpan');
+      setF(denganKunci(data.data)); toast.success('Aturan Gaji disimpan');
     } catch (err) { pesanGagal(err, 'Gagal menyimpan'); }
     setProses(false);
   };
@@ -351,6 +354,7 @@ export function AturanGajiOwner() {
       <Aturan judul="Cuti dibayar" ket="Kalau mati, cuti dihitung tidak masuk." aktif={f.cuti.aktif} onAktif={v => bagian('cuti', { aktif: v })}>
         <Hari satuan="hari setahun" aria-label="Jatah cuti setahun" nilai={f.cuti.jatah} onUbah={v => bagian('cuti', { jatah: v })} />
       </Aturan>
+      {JENIS_BARIS.map(([jenis]) => <BuatanOwner key={jenis} jenis={jenis} daftar={f.buatan} karyawan={karyawan.filter(k => k.aktif || f.buatan.some(b => b.orang.includes(k._id)))} onUbah={v => ubah('buatan', v)} />)}
       <button type="submit" className="btn btn-primary w-full justify-center mt-2" disabled={proses}>{proses && <Loader2 size={15} className="animate-spin" />} Simpan Aturan Gaji</button>
     </form>
   );
