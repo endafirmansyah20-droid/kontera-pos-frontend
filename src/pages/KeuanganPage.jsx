@@ -448,6 +448,33 @@ const cellStyleDark = {
 
 const defaultForm = { type: 'pengeluaran', category: '', description: '', amount: '', date: tanggalLokal(), relatedParty: '', dueDate: '', isPaid: false, sumberDana: '', sumberDanaName: '' };
 
+// Akun yang saldonya ikut berubah oleh catatan ini. Dipakai form admin dan Owner; kosong = Kas Tunai.
+function PilihAkun({ form, F, saldos }) {
+  if (form.type !== 'pengeluaran' && form.type !== 'pemasukan') return null;
+  const keluar = form.type === 'pengeluaran';
+  return (
+    <div>
+      <label className="label" htmlFor="akun-keuangan">{keluar ? 'Sumber Dana' : 'Masuk ke Akun'}</label>
+      <select id="akun-keuangan" className="input bg-white" value={form.sumberDana}
+        onChange={e => {
+          const akun = saldos.find(s => s.akunId === e.target.value);
+          F('sumberDana', e.target.value);
+          F('sumberDanaName', akun?.namaAkun || '');
+        }}>
+        <option value="">💵 Kas Tunai (default)</option>
+        {/* Catatan lama yang akunnya sudah dinonaktifkan: tetap tampil, supaya tidak terlihat seperti Kas Tunai. */}
+        {form.sumberDana && !saldos.some(s => s.akunId === form.sumberDana) && (
+          <option value={form.sumberDana}>{form.sumberDanaName || form.sumberDana}</option>
+        )}
+        {saldos.map(s => (
+          <option key={s.akunId} value={s.akunId}>{s.namaAkun} — {formatRupiah(s.saldo)}</option>
+        ))}
+      </select>
+      <p className="text-xs text-slate-500 mt-1">Saldo akun yang dipilih akan {keluar ? 'berkurang' : 'bertambah'} otomatis</p>
+    </div>
+  );
+}
+
 // Range default halaman keuangan: tanggal 1 s/d akhir bulan ini, lokal.
 // Pakai komponen lokal (y/m/d), bukan toISOString().slice(0,10) — di TZ +7
 // konversi UTC bikin start-of-month mundur 1 hari.
@@ -799,7 +826,7 @@ function KeuanganOwner() {
   const openAdd  = () => { setEditRecord(null); setForm({ ...defaultForm }); setShowModal(true); };
   const openEdit = (r) => {
     setEditRecord(r);
-    setForm({ type: r.type, category: r.category, description: r.description, amount: r.amount, date: r.date?.slice(0,10)||'', relatedParty: r.relatedParty||'', dueDate: r.dueDate?.slice(0,10)||'', isPaid: r.isPaid });
+    setForm({ type: r.type, category: r.category, description: r.description, amount: r.amount, date: r.date?.slice(0,10)||'', relatedParty: r.relatedParty||'', dueDate: r.dueDate?.slice(0,10)||'', isPaid: r.isPaid, sumberDana: r.sumberDana||'', sumberDanaName: r.sumberDanaName||'' });
     setShowModal(true);
   };
 
@@ -977,7 +1004,7 @@ function KeuanganOwner() {
             <table className="w-full text-sm" style={{ borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ background: '#f8fafc' }}>
-                  {['Tanggal','Tipe','Kategori','Deskripsi','Pihak Terkait','Nominal','Status','Aksi'].map(h => (
+                  {['Tanggal','Tipe','Kategori','Deskripsi','Pihak Terkait','Akun','Nominal','Status','Aksi'].map(h => (
                     <th key={h} style={{
                       padding: '12px 16px', textAlign: 'left',
                       fontSize: 10, fontWeight: 700, letterSpacing: '0.06em',
@@ -992,7 +1019,7 @@ function KeuanganOwner() {
               <tbody>
                 {records.length === 0 ? (
                   <tr>
-                    <td colSpan={8} style={{ padding: 32 }}>
+                    <td colSpan={9} style={{ padding: 32 }}>
                       <div className="flex flex-col items-center justify-center gap-2 py-6">
                         <DollarSign size={28} style={{ color: '#94a3b8' }} />
                         <p className="text-sm" style={{ color: '#64748b' }}>
@@ -1018,6 +1045,9 @@ function KeuanganOwner() {
                     <td style={{ ...cellStyleDark, color: '#64748b', fontSize: 12 }}>{r.category}</td>
                     <td style={{ ...cellStyleDark, color: '#334155', fontWeight: 500 }}>{r.description}</td>
                     <td style={{ ...cellStyleDark, color: '#64748b', fontSize: 12 }}>{r.relatedParty || '-'}</td>
+                    <td style={{ ...cellStyleDark, color: '#475569', fontSize: 12 }}>
+                      {r.sumberDanaName || (r.type === 'pemasukan' || r.type === 'pengeluaran' || r.isPaid ? 'Kas Tunai' : '-')}
+                    </td>
                     <td style={{
                       ...cellStyleDark,
                       fontWeight: 700,
@@ -1125,6 +1155,7 @@ function KeuanganOwner() {
             </div>
             <div><label className="label">Tanggal</label><InputTanggal className="input" value={form.date} onChange={e => F('date', e.target.value)} /></div>
           </div>
+          <PilihAkun form={form} F={F} saldos={saldos} />
           {(form.type==='hutang'||form.type==='piutang') && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><label className="label">Nama Pihak</label><input className="input" value={form.relatedParty} onChange={e => F('relatedParty', e.target.value)} placeholder="Nama supplier/pelanggan" /></div>
@@ -1561,46 +1592,7 @@ export default function KeuanganPage() {
             </div>
             <div><label className="label">Tanggal</label><InputTanggal className="input" value={form.date} onChange={e => F('date', e.target.value)} /></div>
           </div>
-          {form.type === 'pengeluaran' && (
-            <div>
-              <label className="label">Sumber Dana</label>
-              <select className="input bg-white"
-                value={form.sumberDana}
-                onChange={e => {
-                  const akun = saldos.find(s => s.akunId === e.target.value);
-                  F('sumberDana', e.target.value);
-                  F('sumberDanaName', akun?.namaAkun || '');
-                }}>
-                <option value="">💵 Kas Tunai (default)</option>
-                {saldos.map(s => (
-                  <option key={s.akunId} value={s.akunId}>
-                    {s.namaAkun} — {formatRupiah(s.saldo)}
-                  </option>
-                ))}
-              </select>
-              <p className="text-xs text-slate-400 mt-1">Saldo akun yang dipilih akan berkurang otomatis</p>
-            </div>
-          )}
-          {form.type === 'pemasukan' && (
-            <div>
-              <label className="label">Masuk ke Akun</label>
-              <select className="input bg-white"
-                value={form.sumberDana}
-                onChange={e => {
-                  const akun = saldos.find(s => s.akunId === e.target.value);
-                  F('sumberDana', e.target.value);
-                  F('sumberDanaName', akun?.namaAkun || '');
-                }}>
-                <option value="">💵 Kas Tunai (default)</option>
-                {saldos.map(s => (
-                  <option key={s.akunId} value={s.akunId}>
-                    {s.namaAkun} — {formatRupiah(s.saldo)}
-                  </option>
-                ))}
-              </select>
-              <p className="text-xs text-slate-400 mt-1">Saldo akun yang dipilih akan bertambah otomatis</p>
-            </div>
-          )}
+          <PilihAkun form={form} F={F} saldos={saldos} />
           {(form.type === 'hutang' || form.type === 'piutang') && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><label className="label">Nama Pihak</label><input className="input" value={form.relatedParty} onChange={e => F('relatedParty', e.target.value)} placeholder="Nama supplier/pelanggan" /></div>
