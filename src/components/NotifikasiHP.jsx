@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { CARD_BG } from '../utils/ownerTheme';
 import { bukaPengumuman } from './Pengumuman';
+import { bukaTransaksiMinus } from '../utils/helpers';
 import { Push, adaDiHP, notifDimatikan, aktifkanNotif, matikanNotif } from '../utils/notifHP';
 
 // Berjalan diam-diam di APK: mendaftarkan HP yang sedang masuk akun, dan membuka
@@ -24,6 +25,8 @@ export default function NotifikasiHP() {
       if (role === 'superadmin') {
         if (['backup_gagal', 'database_penuh'].includes(notification?.data?.jenis)) navigate('/database');
         if (notification?.data?.jenis === 'langganan') navigate('/subscriptions');
+      } else if (role === 'owner' && notification?.data?.transaksi && cabang) {
+        bukaTransaksiMinus(navigate, cabang, notification.data.transaksi);
       } else if (notification?.data?.jenis === 'pengumuman') {
         if (role === 'owner') navigate('/owner/notifikasi');
         else bukaPengumuman();
@@ -84,7 +87,7 @@ export function KartuNotifikasiHP() {
           <h3 id="judul-notif-hp" className="text-sm font-bold text-slate-800">Notifikasi di HP</h3>
           <p className="text-xs text-slate-600 mt-0.5">
             {diHP
-              ? 'HP ini diberi tahu saat ada barang habis atau pengumuman dari KonterA, walaupun aplikasi tidak dibuka.'
+              ? 'HP ini diberi tahu saat ada barang habis, transaksi minus, atau pengumuman dari KonterA, walaupun aplikasi tidak dibuka.'
               : 'Hanya tersedia di aplikasi Android KonterA. Nyalakan dari Pengaturan di aplikasi itu.'}
           </p>
         </div>

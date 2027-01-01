@@ -1,14 +1,15 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Bell, RefreshCw, Filter, CreditCard, Package, Ban, Wrench,
-  Coins, Calculator, Inbox, TrendingDown, Megaphone, Cpu, ArrowLeftRight,
+  Coins, Calculator, Inbox, TrendingDown, Megaphone, Cpu, ArrowLeftRight, Receipt,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useNavigate } from 'react-router-dom';
 import { notificationAPI, pengumumanAPI } from '../services/api';
 import {
   SEVERITY_COLORS, severityIcon, formatRelativeID,
 } from '../components/Layout';
-import { formatDateTime } from '../utils/helpers';
+import { formatDateTime, bukaTransaksiMinus } from '../utils/helpers';
 import { PANEL_STYLE } from '../utils/ownerTheme';
 
 
@@ -18,6 +19,7 @@ const CATEGORIES = [
   ['',                    'Semua',        Bell],
   ['pengumuman',          'Pengumuman',   Megaphone],
   ['subscription',        'Tagihan', CreditCard],
+  ['profit_minus',        'Transaksi Minus', Receipt],
   ['harga_rugi',          'Harga Rugi',   TrendingDown],
   ['low_stock',           'Stok',         Package],
   ['transfer_cabang',     'Transfer',     ArrowLeftRight],
@@ -74,6 +76,7 @@ function CategoryTabs({ value, onChange, counts }) {
 }
 
 function NotifCard({ item }) {
+  const navigate = useNavigate();
   const sev  = SEVERITY_COLORS[item.severity] || SEVERITY_COLORS.info;
   const Icon = severityIcon(item.severity);
   const cabangNama = item.meta?.cabangNama;
@@ -134,6 +137,12 @@ function NotifCard({ item }) {
             {formatDateTime(item.createdAt)}
           </span>
         </div>
+        {item.meta?.transaksiId && (
+          <button type="button" className="btn btn-outline mt-2 py-1.5 px-3 text-xs"
+            onClick={() => bukaTransaksiMinus(navigate, item.meta.cabangId, item.meta.transaksiId)}>
+            Lihat transaksi
+          </button>
+        )}
       </div>
     </div>
   );

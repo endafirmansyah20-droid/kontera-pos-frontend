@@ -12,7 +12,7 @@ import {
   AlertTriangle, X, Package, Bell, RefreshCw, Calendar,
   Info, AlertCircle, ArrowRight, TrendingDown,
 } from 'lucide-react';
-import { formatRupiah } from '../utils/helpers';
+import { formatRupiah, bukaTransaksiMinus } from '../utils/helpers';
 import { useAuth, useFitur } from '../context/AuthContext';
 
 // ── Notifikasi Stok Menipis ──────────────────────────────────────
@@ -328,8 +328,12 @@ function NotifBell({ mobile = false }) {
               const sev = SEVERITY_COLORS[n.severity] || SEVERITY_COLORS.info;
               const Icon = severityIcon(n.severity);
               return (
-                <div key={n.id || n._id || i} style={{
-                  padding: '10px 14px',
+                <div key={n.id || n._id || i} {...(n.meta?.transaksiId && {
+                  role: 'button', tabIndex: 0,
+                  onClick: () => { setOpen(false); bukaTransaksiMinus(navigate, n.meta.cabangId, n.meta.transaksiId); },
+                  onKeyDown: (e) => { if (e.key === 'Enter') e.currentTarget.click(); },
+                })} style={{
+                  padding: '10px 14px', cursor: n.meta?.transaksiId ? 'pointer' : 'default',
                   display: 'flex', gap: 10, alignItems: 'flex-start',
                   borderBottom: i < top5.length - 1 ? `1px solid ${BAR.line}` : 'none',
                 }}>

@@ -106,3 +106,8 @@ export const parseInputRupiah = (formatted) => {
   if (!formatted) return '';
   return formatted.toString().replace(/\./g, '').replace(/,/g, '');
 };
+
+// Dari notifikasi Owner ke rincian transaksinya di halaman kasir cabang itu.
+export const bukaTransaksiMinus = (navigate, cabangId, transaksiId) => (
+  navigate(`/owner/transaksi?cabang=${encodeURIComponent(cabangId)}`, { state: { bukaTransaksi: transaksiId } })
+);

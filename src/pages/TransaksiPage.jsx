@@ -10,7 +10,7 @@ import useKartuSim from '../hooks/useKartuSim';
 import useKembali from '../hooks/useKembali';
 import { useAuth, useFitur } from '../context/AuthContext';
 import PilihAkun, { iconSrc } from '../components/PilihAkun';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ShoppingCart, Search, Plus, Minus, X, CheckCircle2, Loader2,
   History, Package, Printer, Trash2, Eye, AlertTriangle,
@@ -513,6 +513,17 @@ export default function TransaksiPage({ cabang = null }) {
       window.history.replaceState({}, document.title);
     }
   }, []); // eslint-disable-line
+  // Dari notifikasi transaksi minus: langsung buka rinciannya, termasuk kalau sudah dibatalkan.
+  const navigate = useNavigate();
+  const bukaTransaksi = location.state?.bukaTransaksi;
+  useEffect(() => {
+    if (!bukaTransaksi) return;
+    navigate(location.pathname + location.search, { replace: true, state: null }); // supaya tidak terbuka lagi saat dimuat ulang
+    setActiveMainTab('riwayat');
+    transactionAPI.getById(bukaTransaksi)
+      .then(({ data }) => { setSelectedTx(data.data); setShowDetail(true); })
+      .catch(() => toast.error('Transaksi tidak bisa dibuka'));
+  }, [bukaTransaksi]); // eslint-disable-line
   const isPrivileged = isAdmin || isOwner || isSuperAdmin; // boleh void transaksi lama
   const [activeMainTab, setActiveMainTab] = useState('kasir');
   const [activeTab, setActiveTab] = useState('fisik');
