@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   RefreshCw, History, Calendar, Filter, Package, Calculator,
   ArrowRight, CheckCircle2, TrendingUp, TrendingDown, AlertTriangle, Search,
-  ShoppingBag, BarChart3, PieChart, Printer, DollarSign, Ban,
+  ShoppingBag, BarChart3, PieChart, Printer, DollarSign, Ban, FileSpreadsheet,
 } from 'lucide-react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -14,8 +14,10 @@ import { useAuth } from '../context/AuthContext';
 import useCabangTerpilih from '../hooks/useCabangTerpilih';
 import { Modal } from '../components/UI';
 import InputTanggal from '../components/InputTanggal';
-import { formatRupiah, formatDateTime, PAYMENT_LABELS } from '../utils/helpers';
+import { RincianPenjualan, CaraBayar } from '../components/RincianPenjualan';
+import { formatRupiah, formatDateTime } from '../utils/helpers';
 import { PANEL_STYLE } from '../utils/ownerTheme';
+import { simpanBlob } from '../utils/simpanBlob';
 
 // ── Theme ────────────────────────────────────────────────────
 const PAGE_SIZE = 20;
@@ -1098,8 +1100,6 @@ function BulanRow({ m, lalu, year, onClick }) {
   );
 }
 
-const JENIS_BARANG = { fisik: 'Barang fisik', digital: 'Pulsa dan digital', jasa: 'Jasa' };
-
 function DaftarRinci({ judul, baris }) {
   if (!baris.length) return null;
   return (
@@ -1120,12 +1120,24 @@ function DaftarRinci({ judul, baris }) {
   );
 }
 
-function BulanDetailModal({ detail, year, cabangLabel, onClose }) {
+function BulanDetailModal({ detail, year, cabangId, cabangLabel, onClose }) {
+  const [mengunduh, setMengunduh] = useState(false);
   const isi = detail?.isi;
   const r = isi?.ringkasan;
   const jumlah = (n) => (n || 0).toLocaleString('id-ID');
   const terbaik = isi?.harian.reduce((a, b) => (b.omset > (a?.omset || 0) ? b : a), null);
   const namaBulan = detail ? MONTH_FULL[detail.bulan.bulan - 1] : '';
+  const unduhExcel = async () => {
+    setMengunduh(true);
+    try {
+      const res = await ownerAPI.getMonthlyReportExcel({ year, month: detail.bulan.bulan, ...(cabangId && { cabang: cabangId }) });
+      await simpanBlob(res.data, `Laporan ${namaBulan} ${year} - ${cabangLabel}.xlsx`, 'Simpan atau bagikan file Excel');
+    } catch {
+      toast.error('File Excel gagal dibuat. Coba lagi.');
+    } finally {
+      setMengunduh(false);
+    }
+  };
   return (
     <Modal open={!!detail} onClose={onClose} title={`Laporan ${namaBulan} ${year}`} size="lg">
       {!isi ? (
@@ -1134,7 +1146,13 @@ function BulanDetailModal({ detail, year, cabangLabel, onClose }) {
         </div>
       ) : (
         <div className="space-y-4">
-          <p className="text-sm font-semibold text-slate-700">{cabangLabel}</p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-semibold text-slate-700 min-w-0 break-words">{cabangLabel}</p>
+            <button type="button" onClick={unduhExcel} disabled={mengunduh}
+              className="btn shrink-0 bg-green-700 text-white hover:bg-green-800 disabled:opacity-60">
+              <FileSpreadsheet size={16} /> {mengunduh ? 'Menyiapkan...' : 'Unduh Excel'}
+            </button>
+          </div>
           <div className={`rounded-xl p-3 text-center ${r.labaBersih < 0 ? 'bg-red-50' : 'bg-green-50'}`}>
             <p className="text-xs text-slate-600">Laba bersih</p>
             <p className={`text-2xl font-black ${r.labaBersih < 0 ? 'text-red-600' : 'text-green-700'}`}>{fmtRp(r.labaBersih)}</p>
@@ -1154,10 +1172,8 @@ function BulanDetailModal({ detail, year, cabangLabel, onClose }) {
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <DaftarRinci judul="Cara bayar" baris={isi.byPayment.map(p => [PAYMENT_LABELS[p._id] || p._id, `${jumlah(p.jumlahTx)} transaksi`, fmtRp(p.total)])} />
-            <DaftarRinci judul="Jenis penjualan" baris={isi.byKategoriProduk.map(k => [JENIS_BARANG[k._id] || k._id, `Laba ${fmtRp(k.laba)}`, fmtRp(k.omset)])} />
-          </div>
+          <RincianPenjualan data={isi.rincianJenis || []} ringkasan={r} />
+          <CaraBayar data={isi.byPayment} />
           <DaftarRinci judul="Produk dengan omset terbesar" baris={isi.topProduk.map(p => [p._id, `${jumlah(p.qty)} terjual, laba ${fmtRp(p.laba)}`, fmtRp(p.omset)])} />
           <DaftarRinci judul="Rincian pengeluaran" baris={isi.keuangan.filter(k => k.type === 'pengeluaran')
             .map(k => [k.category || 'Lainnya', k.category === 'Pembelian Stok' ? 'Tidak mengurangi laba, sudah dihitung di modal barang' : `${jumlah(k.count)} catatan`, fmtRp(k.total)])} />
@@ -1279,7 +1295,7 @@ function TabLaporanBulanan({ user, activeCabangs, data, loading, year, setYear, 
         </div>
       )}
 
-      <BulanDetailModal detail={detail} year={year} cabangLabel={cabangLabel} onClose={() => setDetail(null)} />
+      <BulanDetailModal detail={detail} year={year} cabangId={cabangId} cabangLabel={cabangLabel} onClose={() => setDetail(null)} />
     </div>
   );
 }

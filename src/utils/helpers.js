@@ -42,6 +42,9 @@ jasa_transfer: 'Jasa Transfer',
 jasa_lainnya: 'Jasa Lainnya'
 };
 
+// 'tarik_tunai' -> 'Tarik Tunai'
+export const namaKategori = (k) => CATEGORY_LABELS[k] || String(k || '—').replace(/_/g, ' ').replace(/^./, h => h.toUpperCase()).replace(/ ./g, h => h.toUpperCase());
+
 export const PAYMENT_LABELS = {
   cash: 'Tunai', qris: 'QRIS', transfer: 'Transfer Bank', hutang: 'Hutang', campuran: 'Campuran'
 };

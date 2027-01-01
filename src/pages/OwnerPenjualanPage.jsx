@@ -6,7 +6,7 @@ import api from '../services/api';
 import { Loader } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
 import useCabangTerpilih from '../hooks/useCabangTerpilih';
-import { formatRupiah, CATEGORY_LABELS, PAYMENT_LABELS } from '../utils/helpers';
+import { formatRupiah, namaKategori, PAYMENT_LABELS } from '../utils/helpers';
 import { HERO_STYLE, PANEL_STYLE } from '../utils/ownerTheme';
 
 // Warna mengikuti urutan cabang. Cabang ke-9 dan seterusnya abu-abu, namanya tetap tertulis.
@@ -28,8 +28,6 @@ const persen = (v, semua) => {
   if (p > 0 && p < 1) return '<1%';
   return `${p > 99 && p < 100 ? 99 : Math.round(p)}%`;
 };
-// 'tarik_tunai' -> 'Tarik Tunai'
-const namaKategori = (k) => CATEGORY_LABELS[k] || String(k || '—').replace(/_/g, ' ').replace(/^./, h => h.toUpperCase()).replace(/ ./g, h => h.toUpperCase());
 const jam2 = (j) => String(j).padStart(2, '0');
 const ringkas = (v) => (v >= 1e6 ? `${(v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })}\u00a0jt`
   : v >= 1e3 ? `${Math.round(v / 1e3)}\u00a0rb` : v);
